@@ -132,6 +132,25 @@ def load_plan():
     return plan
 
 
+def plan_t0(plan):
+    """Resolve T0 epoch from plan: t0_epoch (int) -> t0 (int) -> t0 (ISO string)."""
+    v = plan.get("t0_epoch")
+    if isinstance(v, int) and v > 0:
+        return int(v)
+    v = plan.get("t0")
+    if isinstance(v, int):
+        return int(v)
+    if isinstance(v, str) and v:
+        import datetime
+        try:
+            return int(datetime.datetime.strptime(
+                v, "%Y-%m-%dT%H:%M:%SZ").replace(
+                tzinfo=datetime.timezone.utc).timestamp())
+        except Exception:
+            return 0
+    return 0
+
+
 def errstr(e):
     try:
         er = getattr(e, "response", {}).get("Error", {})
@@ -602,6 +621,16 @@ def mode_preflight():
             problems.append("acct_sha12 mismatch acct=%s" % acct)
     checks["plan_ok"] = not problems
     checks["problems"] = problems
+    t0_res = plan_t0(plan)
+    checks["plan_t0"] = t0_res
+    env_t0 = int(os.environ.get("T0_EPOCH", "0") or 0)
+    checks["t0_match"] = bool(t0_res) and (not env_t0 or t0_res == env_t0)
+    if not t0_res:
+        problems.append("t0_unresolved")
+    elif env_t0 and t0_res != env_t0:
+        problems.append("t0_mismatch %s vs %s" % (t0_res, env_t0))
+    checks["plan_ok"] = not problems
+    checks["t0_delta_s"] = t0_res - now() if t0_res else None
     # L2 package smoke (offline)
     checks["l2"] = l2_selftest()
     # STS identity + read-only SSC list (no mint at preflight)
@@ -658,7 +687,9 @@ def _sha12(s):
 # ---- wait -------------------------------------------------------------------
 def mode_wait(i):
     plan = load_plan()
-    t0 = int(plan.get("t0") or 0)
+    t0 = plan_t0(plan)
+    if t0 <= 0:
+        raise SystemExit("T0_UNRESOLVED")
     early_tol = int(os.environ.get("EARLY_TOL", "20"))
     d = t0 - now() + early_tol
     if d <= 2:
@@ -673,7 +704,7 @@ def mode_wait(i):
 def mode_fire():
     plan = load_plan()
     creds = plan.get("creds") or []
-    t0 = int(plan.get("t0") or 0)
+    t0 = plan_t0(plan)
     fire_hard = int(os.environ.get("FIRE_HARD", "600"))
     cap = int(os.environ.get("CAP", "200"))
     prop_wait = int(os.environ.get("PROP_WAIT", "150"))
