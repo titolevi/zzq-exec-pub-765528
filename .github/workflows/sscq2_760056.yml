@@ -1,0 +1,177 @@
+name: sscq2_760056
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: "T0 epoch (fixed)"
+        required: false
+        default: "1796400600"
+jobs:
+  sscq2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    environment: opscale
+    env:
+      INTENT: "760056"
+      EXPECT_T0: "2026-12-04T16:10:00Z"
+      T0_EPOCH: "1796400600"
+      PYTHONUNBUFFERED: "1"
+      CAP: "200"
+      WALL: "240"
+      FIRE_HARD: "600"
+      PROP_WAIT: "150"
+      SSCQ2_KEYS: ${{ secrets.SSCQ2_KEYS }}
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: sscq2/760056
+      - name: setup-python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: deps
+        timeout-minutes: 10
+        run: python3 -m pip install --quiet 'boto3>=1.28' 'aws-bedrock-token-generator==1.1.0'
+      - name: t0-assert
+        timeout-minutes: 2
+        run: |
+          python3 -c "import os,datetime;e=datetime.datetime.strptime(os.environ['EXPECT_T0'],'%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=datetime.timezone.utc).timestamp();assert int(e)==int(os.environ['T0_EPOCH']),(e,os.environ['T0_EPOCH']);print('T0_ASSERT_OK',int(e))"
+      - name: static-state
+        timeout-minutes: 8
+        run: |
+          for i in $(seq 1 30); do [ -n "$SSCQ2_KEYS" ] && break; echo "wait_secret $i"; sleep 5; done
+          [ -n "$SSCQ2_KEYS" ] || { echo SECRET_MISSING; exit 1; }
+          python3 runner_sscq2_760056.py parseselftest
+          python3 runner_sscq2_760056.py d1selftest
+          python3 runner_sscq2_760056.py d2selftest
+          python3 runner_sscq2_760056.py l2selftest
+      - name: preflight
+        timeout-minutes: 10
+        run: timeout 560 python3 runner_sscq2_760056.py preflight
+      - name: wait-1
+        continue-on-error: true
+        timeout-minutes: 10
+        run: timeout 580 python3 runner_sscq2_760056.py wait 1
+      - name: wait-2
+        continue-on-error: true
+        timeout-minutes: 10
+        run: timeout 580 python3 runner_sscq2_760056.py wait 2
+      - name: wait-3
+        continue-on-error: true
+        timeout-minutes: 10
+        run: timeout 580 python3 runner_sscq2_760056.py wait 3
+      - name: wait-4
+        continue-on-error: true
+        timeout-minutes: 10
+        run: timeout 580 python3 runner_sscq2_760056.py wait 4
+      - name: wait-5
+        continue-on-error: true
+        timeout-minutes: 10
+        run: timeout 580 python3 runner_sscq2_760056.py wait 5
+      - name: wait-6
+        continue-on-error: true
+        timeout-minutes: 10
+        run: timeout 580 python3 runner_sscq2_760056.py wait 6
+      - name: wait-7
+        continue-on-error: true
+        timeout-minutes: 10
+        run: timeout 580 python3 runner_sscq2_760056.py wait 7
+      - name: wait-8
+        continue-on-error: true
+        timeout-minutes: 10
+        run: timeout 580 python3 runner_sscq2_760056.py wait 8
+      - name: wait-9
+        continue-on-error: true
+        timeout-minutes: 10
+        run: timeout 580 python3 runner_sscq2_760056.py wait 9
+      - name: wait-10
+        continue-on-error: true
+        timeout-minutes: 10
+        run: timeout 580 python3 runner_sscq2_760056.py wait 10
+      - name: wait-11
+        continue-on-error: true
+        timeout-minutes: 10
+        run: timeout 580 python3 runner_sscq2_760056.py wait 11
+      - name: wait-12
+        continue-on-error: true
+        timeout-minutes: 10
+        run: timeout 580 python3 runner_sscq2_760056.py wait 12
+      - name: wait-13
+        continue-on-error: true
+        timeout-minutes: 10
+        run: timeout 580 python3 runner_sscq2_760056.py wait 13
+      - name: wait-14
+        continue-on-error: true
+        timeout-minutes: 10
+        run: timeout 580 python3 runner_sscq2_760056.py wait 14
+      - name: wait-15
+        continue-on-error: true
+        timeout-minutes: 10
+        run: timeout 580 python3 runner_sscq2_760056.py wait 15
+      - name: wait-16
+        continue-on-error: true
+        timeout-minutes: 10
+        run: timeout 580 python3 runner_sscq2_760056.py wait 16
+      - name: wait-17
+        continue-on-error: true
+        timeout-minutes: 10
+        run: timeout 580 python3 runner_sscq2_760056.py wait 17
+      - name: wait-18
+        continue-on-error: true
+        timeout-minutes: 10
+        run: timeout 580 python3 runner_sscq2_760056.py wait 18
+      - name: wait-19
+        continue-on-error: true
+        timeout-minutes: 10
+        run: timeout 580 python3 runner_sscq2_760056.py wait 19
+      - name: wait-20
+        continue-on-error: true
+        timeout-minutes: 10
+        run: timeout 580 python3 runner_sscq2_760056.py wait 20
+      - name: wait-21
+        continue-on-error: true
+        timeout-minutes: 10
+        run: timeout 580 python3 runner_sscq2_760056.py wait 21
+      - name: wait-22
+        continue-on-error: true
+        timeout-minutes: 10
+        run: timeout 580 python3 runner_sscq2_760056.py wait 22
+      - name: wait-23
+        continue-on-error: true
+        timeout-minutes: 10
+        run: timeout 580 python3 runner_sscq2_760056.py wait 23
+      - name: wait-24
+        continue-on-error: true
+        timeout-minutes: 10
+        run: timeout 580 python3 runner_sscq2_760056.py wait 24
+      - name: wait-25
+        continue-on-error: true
+        timeout-minutes: 10
+        run: timeout 580 python3 runner_sscq2_760056.py wait 25
+      - name: wait-26
+        continue-on-error: true
+        timeout-minutes: 10
+        run: timeout 580 python3 runner_sscq2_760056.py wait 26
+      - name: wait-27
+        continue-on-error: true
+        timeout-minutes: 10
+        run: timeout 580 python3 runner_sscq2_760056.py wait 27
+      - name: wait-28
+        continue-on-error: true
+        timeout-minutes: 10
+        run: timeout 580 python3 runner_sscq2_760056.py wait 28
+      - name: fire
+        if: always()
+        timeout-minutes: 24
+        run: timeout 1400 python3 runner_sscq2_760056.py fire
+      - name: sum
+        if: always()
+        timeout-minutes: 3
+        run: python3 runner_sscq2_760056.py sum || true
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sscq2-all
+          path: out_sscq2
