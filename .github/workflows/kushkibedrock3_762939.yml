@@ -25,13 +25,14 @@ jobs:
           ROUND: ${{ github.event.inputs.round }}
         run: |
           set -u
+          set +e
           mkdir -p out
           F="out/k3_${TAG}.txt"
           : > "$F"
           say() { echo "$*" | tee -a "$F"; }
           say "TAG=$TAG ROUND=$ROUND"
           say "UTC=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          IP="$(curl -sk -m 15 https://api.ipify.org 2>/dev/null || true)"
+          IP="$(curl -sk -m 15 https://api.ipify.org 2>/dev/null)"
           say "EGRESS_IP=${IP:-unknown}"
           case "$TAG" in
             ubuntu-latest) UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36" ;;
@@ -44,15 +45,18 @@ jobs:
           probe() {
             n="$1"; url="$2"
             h="out/${TAG}_${n}.hdr"; b="out/${TAG}_${n}.body"
-            st="$(curl -sk -m 20 -A "$UA" -D "$h" -o "$b" -w '%{http_code}' "$url" 2>/dev/null)" || true
-            [ -z "$st" ] && st="000"
+            raw="$(curl -sk -m 20 --connect-timeout 8 -A "$UA" -D "$h" -o "$b" -w '%{http_code}|%{time_total}|%{remote_ip}' "$url" 2>/dev/null)"
+            rc=$?
+            st=""; tt=""; rip=""
+            IFS='|' read -r st tt rip <<< "$raw"
+            if [ -z "${st:-}" ]; then st="000"; fi
             LAST="$st"
             {
               echo "===RESULT==="
-              echo "n=$n url=$url status=$st"
-              grep -iE '^(server|content-type|content-length|location|x-powered-by):' "$h" 2>/dev/null | head -6 | sed 's/^/hdr: /'
+              echo "n=$n url=$url status=$st rc=$rc time=${tt:-na} remote_ip=${rip:-none}"
+              grep -iE '^(server|content-type|content-length|location|x-powered-by):' "$h" 2>/dev/null | head -6 | sed 's/^/hdr: /' || true
               echo "bodyprefix<<EOF"
-              head -c 2048 "$b" 2>/dev/null | tr -d '\r'
+              head -c 2048 "$b" 2>/dev/null | tr -d '\r' || true
               echo
               echo "EOF"
             } >> "$F"
@@ -72,6 +76,7 @@ jobs:
           fi
           say "PROBE_DONE tag=$TAG round=$ROUND healthz=$HZ rest_settings=$SET"
           cat "$F"
+          exit 0
       - name: upload artifact
         if: always()
         uses: actions/upload-artifact@v4
