@@ -1,4 +1,3 @@
-# MANTLEFABLE-1 (intent 758541)
+# MANTLEFABLE-1 (intent 758541) - CLOSED
 
-runner lives in orphan branch `mantlefable/758541`.
-All credentials are injected via sealed env MANTLEFABLE_KEYS; this branch carries no secrets.
+Runner removed after conclusion. No secrets here.
