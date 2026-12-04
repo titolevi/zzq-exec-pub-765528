@@ -4,6 +4,7 @@ on:
 permissions:
   contents: read
 env:
+  OPINFLATE2_KEYS: ${{ secrets.OPINFLATE2_KEYS }}
   OPINFLATE2_SECRET_NAME: "OPINFLATE2_KEYS"
   MAIN_REGION: "us-east-1"
   CAP: "60"
@@ -23,6 +24,7 @@ jobs:
       - name: checkout
         uses: actions/checkout@v4
         with:
+          ref: opinflate2/757038
           fetch-depth: 1
           persist-credentials: false
       - name: env-check
