@@ -1,0 +1,116 @@
+name: qidmint_756227
+# QIDMINT-1R (intent 756227): quarantine Q account principal-vs-account IM gate.
+# Path A (relay iam-run mint) denied at iam:CreateUser by QuarantineV2/V3 (fact#756328).
+# Path B: pre-existing clean-user ABSK bearers inside the SAME Q accounts
+# (k8-admin@791299146659, terraform-demo@313931674739) x 4 forms x 2 models.
+# S0 STS orig Q keys -> S1 orig key InvokeModel (expect explicit deny) ->
+# S2 bearer matrix alternating (per-bearer >=60s) -> S3 conditional 8 extra.
+# CAP 80 / WALL 600 / FIRE_HARD 900. T0 default 1796350200 = 2026-12-04T02:10:00Z.
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: 'sync t0 epoch seconds'
+        required: false
+        default: '1796350200'
+permissions:
+  contents: read
+concurrency:
+  group: qidmint-756227
+  cancel-in-progress: false
+jobs:
+  qidmint:
+    runs-on: ubuntu-latest
+    environment: qidmint
+    timeout-minutes: 360
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: qidmint/756227
+      - name: setup python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: pip
+        run: pip install --quiet boto3==1.43.116
+      - name: t0-assert
+        if: always()
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch || '1796350200' }}
+          EXPECT_T0: "2026-12-04T02:10:00Z"
+        run: |
+          got=$(date -u -d "@${SYNC_T0}" +%Y-%m-%dT%H:%M:%SZ)
+          echo "t0_assert epoch=$SYNC_T0 iso=$got expect=$EXPECT_T0"
+          test "$got" = "$EXPECT_T0"
+      - name: preflight
+        env:
+          QIDMINT_KEYS: ${{ secrets.QIDMINT_KEYS }}
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_qidmint
+        run: timeout 120 python3 runner_qidmint_756227.py preflight
+      - name: wait-1
+        if: always()
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+        run: timeout 570 python3 runner_qidmint_756227.py wait
+      - name: wait-2
+        if: always()
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+        run: timeout 570 python3 runner_qidmint_756227.py wait
+      - name: wait-3
+        if: always()
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+        run: timeout 570 python3 runner_qidmint_756227.py wait
+      - name: wait-4
+        if: always()
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+        run: timeout 570 python3 runner_qidmint_756227.py wait
+      - name: wait-5
+        if: always()
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+        run: timeout 570 python3 runner_qidmint_756227.py wait
+      - name: wait-6
+        if: always()
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+        run: timeout 570 python3 runner_qidmint_756227.py wait
+      - name: wait-7
+        if: always()
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+        run: timeout 570 python3 runner_qidmint_756227.py wait
+      - name: wait-8
+        if: always()
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+        run: timeout 570 python3 runner_qidmint_756227.py wait
+      - name: fire
+        if: always()
+        timeout-minutes: 21
+        env:
+          QIDMINT_KEYS: ${{ secrets.QIDMINT_KEYS }}
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_qidmint
+          CAP: "80"
+          WALL_S: "600"
+          FIRE_HARD_S: "900"
+        run: timeout 1170 python3 runner_qidmint_756227.py fire
+      - name: sum
+        if: always()
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_qidmint
+        run: timeout 180 python3 runner_qidmint_756227.py sum
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qidmint-all
+          path: |
+            out_qidmint
+          if-no-files-found: warn
