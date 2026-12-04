@@ -1,0 +1,203 @@
+name: soakfix_760480
+# SOAKFIX-1 (intent 760480): corrected 600s production soak on the depth-2 / 384-lane tier with the
+# OPFUSION 16K keep-line body (build_prompt(16000) sha256=8119a90a..., byte-identical, fact#759514).
+# Device fixes vs PRODSOAK_PARTIAL (fact#760427): (a) region pool = 8 empirically live OP-200 regions only
+# (us-east-2/eu-north-1/us-west-1/us-south-* excluded); (b) time-based cap (full 600s wall, CAP=45000 safety
+# bound, fast-fail 403/429 lanes back off 3-5s; 4xx client errors listed separately, excluded from 429%);
+# (c) Rotator v2: sustained 60s window >=30 samples and 429% >=5% -> COOL one account 90s, standby takes its
+# 32 lanes, SWAPBACK on expiry; standby-exhausted => HALF_RATE (never global cold, never idle lanes);
+# (d) S0_GATE gate_skip on missing region key (no FATAL).
+# 12 main accounts x 16 buckets (8 regions x 2 models) x depth 2 = 384 lanes, 600s = 10 x 60s buckets.
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: 'sync t0 epoch seconds'
+        required: false
+        default: '1796404200'
+permissions:
+  contents: read
+concurrency:
+  group: soakfix-760480
+  cancel-in-progress: false
+jobs:
+  soakfix:
+    runs-on: ubuntu-latest
+    environment: opscale
+    timeout-minutes: 355
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: soakfix/760480
+      - name: setup python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: pip
+        run: pip install --quiet boto3==1.43.116
+      - name: t0-assert
+        if: always()
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch || '1796404200' }}
+          EXPECT_T0: "2026-12-04T17:10:00Z"
+        run: |
+          got=$(date -u -d "@${SYNC_T0}" +%Y-%m-%dT%H:%M:%SZ)
+          echo "t0_assert epoch=$SYNC_T0 iso=$got expect=$EXPECT_T0"
+          test "$got" = "$EXPECT_T0"
+      - name: preflight
+        env:
+          SOAKFIX_KEYS: ${{ secrets.SOAKFIX_KEYS }}
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_soakfix
+        run: timeout 150 python3 runner_soakfix_760480.py preflight
+      - name: wait-1
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_soakfix
+        run: timeout 580 python3 runner_soakfix_760480.py wait
+      - name: wait-2
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_soakfix
+        run: timeout 580 python3 runner_soakfix_760480.py wait
+      - name: wait-3
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_soakfix
+        run: timeout 580 python3 runner_soakfix_760480.py wait
+      - name: wait-4
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_soakfix
+        run: timeout 580 python3 runner_soakfix_760480.py wait
+      - name: wait-5
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_soakfix
+        run: timeout 580 python3 runner_soakfix_760480.py wait
+      - name: wait-6
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_soakfix
+        run: timeout 580 python3 runner_soakfix_760480.py wait
+      - name: wait-7
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_soakfix
+        run: timeout 580 python3 runner_soakfix_760480.py wait
+      - name: wait-8
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_soakfix
+        run: timeout 580 python3 runner_soakfix_760480.py wait
+      - name: wait-9
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_soakfix
+        run: timeout 580 python3 runner_soakfix_760480.py wait
+      - name: wait-10
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_soakfix
+        run: timeout 580 python3 runner_soakfix_760480.py wait
+      - name: wait-11
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_soakfix
+        run: timeout 580 python3 runner_soakfix_760480.py wait
+      - name: wait-12
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_soakfix
+        run: timeout 580 python3 runner_soakfix_760480.py wait
+      - name: wait-13
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_soakfix
+        run: timeout 580 python3 runner_soakfix_760480.py wait
+      - name: wait-14
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_soakfix
+        run: timeout 580 python3 runner_soakfix_760480.py wait
+      - name: wait-15
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_soakfix
+        run: timeout 580 python3 runner_soakfix_760480.py wait
+      - name: wait-16
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_soakfix
+        run: timeout 580 python3 runner_soakfix_760480.py wait
+      - name: wait-17
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_soakfix
+        run: timeout 580 python3 runner_soakfix_760480.py wait
+      - name: wait-18
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_soakfix
+        run: timeout 580 python3 runner_soakfix_760480.py wait
+      - name: wait-19
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_soakfix
+        run: timeout 580 python3 runner_soakfix_760480.py wait
+      - name: wait-20
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_soakfix
+        run: timeout 580 python3 runner_soakfix_760480.py wait
+      - name: wait-21
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_soakfix
+        run: timeout 580 python3 runner_soakfix_760480.py wait
+      - name: wait-22
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_soakfix
+        run: timeout 580 python3 runner_soakfix_760480.py wait
+      - name: wait-23
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_soakfix
+        run: timeout 580 python3 runner_soakfix_760480.py wait
+      - name: wait-24
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_soakfix
+        run: timeout 580 python3 runner_soakfix_760480.py wait
+      - name: wait-25
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_soakfix
+        run: timeout 580 python3 runner_soakfix_760480.py wait
+      - name: fire
+        if: always()
+        timeout-minutes: 33
+        env:
+          SOAKFIX_KEYS: ${{ secrets.SOAKFIX_KEYS }}
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_soakfix
+          SOAKFIX_CAP: "45000"
+          SOAKFIX_WALL: "1200"
+          SOAKFIX_FIRE_HARD: "1800"
+        run: timeout 1830 python3 runner_soakfix_760480.py fire
+      - name: sum
+        if: always()
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_soakfix
+        run: timeout 180 python3 runner_soakfix_760480.py sum
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: soakfix-all
+          path: |
+            out_soakfix
+          if-no-files-found: warn
