@@ -1,0 +1,59 @@
+name: ghverify_758352
+# GHVERIFY-1 (intent 758352): lock-tier -> model-face -> channel conversion for
+# 1 fresh AKIA pair (Aayush-2910/VAANI) + 3 fresh ABSK (6sz8/tbhj/hbep).
+# S0 STS -> S1 InvokeModel opus-5-5/fable-5-2 x2 -> S2 conditional cross-region
+# fanout (>=10 fires no-429 acceptance) -> S3 ABSK mantle (/v1/models,
+# /anthropic/v1/messages x opus-5-5/anthropic.claude-fable-5, /openai/v1/chat/completions).
+on:
+  workflow_dispatch:
+    inputs:
+      note:
+        description: 'freeform note'
+        required: false
+        default: 'ghverify-758352'
+permissions:
+  contents: read
+concurrency:
+  group: ghverify-758352
+  cancel-in-progress: false
+jobs:
+  ghverify:
+    runs-on: ubuntu-latest
+    environment: opscale
+    timeout-minutes: 30
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ghverify/758352
+      - name: setup python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: pip
+        run: pip install --quiet 'boto3==1.43.116'
+      - name: preflight
+        env:
+          GHVERIFY_KEYS: ${{ secrets.GHVERIFY_KEYS }}
+          OUT_DIR: out_ghverify
+        run: timeout 120 python3 runner_ghverify_758352.py preflight
+      - name: fire
+        if: always()
+        timeout-minutes: 22
+        env:
+          GHVERIFY_KEYS: ${{ secrets.GHVERIFY_KEYS }}
+          OUT_DIR: out_ghverify
+        run: timeout 1260 python3 runner_ghverify_758352.py fire
+      - name: sum
+        if: always()
+        env:
+          OUT_DIR: out_ghverify
+        run: timeout 180 python3 runner_ghverify_758352.py sum
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ghverify-all
+          path: |
+            out_ghverify
+          if-no-files-found: warn
