@@ -1,0 +1,163 @@
+name: opscale2_757263
+# OPSCALE2-1 (intent 757263): push production rung 192 -> 288 lanes under the
+# per-account <=16-lane cap on an expanded clean OP-200 roster (22 candidates).
+# S0 STS -> S0_GATE bait gate -> adaptive ladder from clean N:
+#   N>=18 [96,192,240,288] | 15<=N<18 [96,192,240] | N<15 [192] fallback.
+# S4 (288) only if S3 (240) 429% <=10%. S2 top-tier region x model re-probe.
+# CAP 3000 / WALL 900 / FIRE_HARD 1200 / LEVEL_WALL 50s.
+# Parse layer = i750311 _iter_stream (EventStream-aware), chars must be > 0.
+# T0 default 1796365200 = 2026-12-04T06:20:00Z.
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: 'sync t0 epoch seconds'
+        required: false
+        default: '1796365200'
+permissions:
+  contents: read
+concurrency:
+  group: opscale2-757263
+  cancel-in-progress: false
+jobs:
+  opscale2:
+    runs-on: ubuntu-latest
+    environment: opscale
+    timeout-minutes: 360
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: opscale2/757263
+      - name: setup python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: pip
+        run: pip install --quiet boto3==1.43.116
+      - name: t0-assert
+        if: always()
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch || '1796365200' }}
+          EXPECT_T0: "2026-12-04T06:20:00Z"
+        run: |
+          got=$(date -u -d "@${SYNC_T0}" +%Y-%m-%dT%H:%M:%SZ)
+          echo "t0_assert epoch=$SYNC_T0 iso=$got expect=$EXPECT_T0"
+          test "$got" = "$EXPECT_T0"
+      - name: preflight
+        env:
+          OPSCALE2_KEYS: ${{ secrets.OPSCALE2_KEYS }}
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opscale2
+        run: timeout 120 python3 runner_opscale2_757263.py preflight
+      - name: wait-1
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opscale2
+        run: timeout 580 python3 runner_opscale2_757263.py wait
+      - name: wait-2
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opscale2
+        run: timeout 580 python3 runner_opscale2_757263.py wait
+      - name: wait-3
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opscale2
+        run: timeout 580 python3 runner_opscale2_757263.py wait
+      - name: wait-4
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opscale2
+        run: timeout 580 python3 runner_opscale2_757263.py wait
+      - name: wait-5
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opscale2
+        run: timeout 580 python3 runner_opscale2_757263.py wait
+      - name: wait-6
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opscale2
+        run: timeout 580 python3 runner_opscale2_757263.py wait
+      - name: wait-7
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opscale2
+        run: timeout 580 python3 runner_opscale2_757263.py wait
+      - name: wait-8
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opscale2
+        run: timeout 580 python3 runner_opscale2_757263.py wait
+      - name: wait-9
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opscale2
+        run: timeout 580 python3 runner_opscale2_757263.py wait
+      - name: wait-10
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opscale2
+        run: timeout 580 python3 runner_opscale2_757263.py wait
+      - name: wait-11
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opscale2
+        run: timeout 580 python3 runner_opscale2_757263.py wait
+      - name: wait-12
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opscale2
+        run: timeout 580 python3 runner_opscale2_757263.py wait
+      - name: wait-13
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opscale2
+        run: timeout 580 python3 runner_opscale2_757263.py wait
+      - name: wait-14
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opscale2
+        run: timeout 580 python3 runner_opscale2_757263.py wait
+      - name: wait-15
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opscale2
+        run: timeout 580 python3 runner_opscale2_757263.py wait
+      - name: wait-16
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opscale2
+        run: timeout 580 python3 runner_opscale2_757263.py wait
+      - name: wait-17
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opscale2
+        run: timeout 580 python3 runner_opscale2_757263.py wait
+      - name: fire
+        if: always()
+        timeout-minutes: 21
+        env:
+          OPSCALE2_KEYS: ${{ secrets.OPSCALE2_KEYS }}
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opscale2
+          CAP: "3000"
+          LEVEL_WALL_S: "50"
+          WALL_S: "900"
+          FIRE_HARD_S: "1200"
+        run: timeout 1170 python3 runner_opscale2_757263.py fire
+      - name: sum
+        if: always()
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opscale2
+        run: timeout 180 python3 runner_opscale2_757263.py sum
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: opscale2-all
+          path: |
+            out_opscale2
+          if-no-files-found: warn
