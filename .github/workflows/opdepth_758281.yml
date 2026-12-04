@@ -1,0 +1,134 @@
+name: opdepth_758281
+# OPDEPTH-1 (intent 758281): per-(account x bucket) concurrency depth ladder.
+# S1 18 clean x 16 buckets x D1 = 288 lanes (OPSCALE2 baseline reproduction, expect 429% ~5.26)
+# S2 top-12 (lowest S1 429%) x 16 x D2 = 384 lanes (50s)
+# S3 same 12 x 16 x D3 = 576 lanes (50s, client concurrency capped at 576)
+# S4 highest no-knee tier sustain 300s with 60s buckets (or D1 if D2/D3 both >10%).
+# CAP 30000 / WALL 1800 / FIRE_HARD 1800 / LEVEL_WALL 50s / S4 300s.
+# Parse layer = i750311 _iter_stream; body byte-identical to OPSCALE2 (XL_PROMPT/XL_PROMPT2).
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: 'sync t0 epoch seconds'
+        required: false
+        default: '1796371800'
+permissions:
+  contents: read
+concurrency:
+  group: opdepth-758281
+  cancel-in-progress: false
+jobs:
+  opdepth:
+    runs-on: ubuntu-latest
+    environment: opscale
+    timeout-minutes: 360
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: opdepth/758281
+      - name: setup python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: pip
+        run: pip install --quiet boto3==1.43.116
+      - name: t0-assert
+        if: always()
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch || '1796371800' }}
+          EXPECT_T0: "2026-12-04T08:10:00Z"
+        run: |
+          got=$(date -u -d "@${SYNC_T0}" +%Y-%m-%dT%H:%M:%SZ)
+          echo "t0_assert epoch=$SYNC_T0 iso=$got expect=$EXPECT_T0"
+          test "$got" = "$EXPECT_T0"
+      - name: preflight
+        env:
+          OPDEPTH_KEYS: ${{ secrets.OPDEPTH_KEYS }}
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opdepth
+        run: timeout 120 python3 runner_opdepth_758281.py preflight
+      - name: wait-1
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opdepth
+        run: timeout 580 python3 runner_opdepth_758281.py wait
+      - name: wait-2
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opdepth
+        run: timeout 580 python3 runner_opdepth_758281.py wait
+      - name: wait-3
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opdepth
+        run: timeout 580 python3 runner_opdepth_758281.py wait
+      - name: wait-4
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opdepth
+        run: timeout 580 python3 runner_opdepth_758281.py wait
+      - name: wait-5
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opdepth
+        run: timeout 580 python3 runner_opdepth_758281.py wait
+      - name: wait-6
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opdepth
+        run: timeout 580 python3 runner_opdepth_758281.py wait
+      - name: wait-7
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opdepth
+        run: timeout 580 python3 runner_opdepth_758281.py wait
+      - name: wait-8
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opdepth
+        run: timeout 580 python3 runner_opdepth_758281.py wait
+      - name: wait-9
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opdepth
+        run: timeout 580 python3 runner_opdepth_758281.py wait
+      - name: wait-10
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opdepth
+        run: timeout 580 python3 runner_opdepth_758281.py wait
+      - name: wait-11
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opdepth
+        run: timeout 580 python3 runner_opdepth_758281.py wait
+      - name: fire
+        if: always()
+        timeout-minutes: 33
+        env:
+          OPDEPTH_KEYS: ${{ secrets.OPDEPTH_KEYS }}
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opdepth
+          CAP: "30000"
+          LEVEL_WALL_S: "50"
+          S4_WALL_S: "300"
+          S4_BUCKET_S: "60"
+          WALL_S: "1800"
+          FIRE_HARD_S: "1800"
+        run: timeout 1830 python3 runner_opdepth_758281.py fire
+      - name: sum
+        if: always()
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opdepth
+        run: timeout 180 python3 runner_opdepth_758281.py sum
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: opdepth-all
+          path: |
+            out_opdepth
+          if-no-files-found: warn
