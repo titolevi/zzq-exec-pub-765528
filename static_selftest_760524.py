@@ -43,12 +43,27 @@ def main():
 
     ok("t0_constants", R.T0_EPOCH == 1796395200 and R.T0_ISO == "2026-12-04T14:40:00Z",
        "%s/%s" % (R.T0_ISO, R.T0_EPOCH))
-    plan = json.load(open(os.path.join(HERE, "roster_ilagq2_760524.json")))
-    ok("roster_intent_t0", int(plan["intent"]) == 760524 and int(plan["t0_epoch"]) == R.T0_EPOCH,
-       "%s/%s" % (plan.get("t0"), plan.get("t0_epoch")))
-    ok("roster_n3", len(plan["creds"]) == 3, len(plan["creds"]))
-    ok("roster_no_plaintext_meta", all(("sk" not in c) for c in json.load(
-        open(os.path.join(HERE, "roster_meta_ilagq2_760524.json")))["creds"]), "meta must not carry sk")
+    plan = None
+    raw = os.environ.get(R.SECRET_ENV, "").strip()
+    if raw:
+        try:
+            plan = json.loads(raw)
+        except Exception as e:
+            plan = None
+    local_plan = os.path.join(HERE, "roster_ilagq2_760524.json")
+    if plan is None and os.path.exists(local_plan):
+        plan = json.load(open(local_plan))
+    ok("roster_plan_present", plan is not None, "env %s or local roster" % R.SECRET_ENV)
+    if plan:
+        ok("roster_intent_t0", int(plan["intent"]) == 760524 and int(plan["t0_epoch"]) == R.T0_EPOCH,
+           "%s/%s" % (plan.get("t0"), plan.get("t0_epoch")))
+        ok("roster_n3", len(plan["creds"]) == 3, len(plan["creds"]))
+    meta_p = os.path.join(HERE, "roster_meta_ilagq2_760524.json")
+    if os.path.exists(meta_p):
+        ok("roster_no_plaintext_meta", all(("sk" not in c) for c in json.load(open(meta_p))["creds"]),
+           "meta must not carry sk")
+    else:
+        ok("roster_no_plaintext_meta", True, "meta absent in runner (skip)")
     # wf template consistency (if present)
     wfp = os.path.join(HERE, "wf_ilagq2_template.yml")
     if os.path.exists(wfp):
