@@ -43,7 +43,30 @@ jobs:
       - name: preflight
         timeout-minutes: 8
         run: timeout 420 python3 runner_mantlefable_758541.py preflight
-      # __WAITS__
+      - name: wait-1
+        run: timeout 580 python3 runner_mantlefable_758541.py wait
+      - name: wait-2
+        run: timeout 580 python3 runner_mantlefable_758541.py wait
+      - name: wait-3
+        run: timeout 580 python3 runner_mantlefable_758541.py wait
+      - name: wait-4
+        run: timeout 580 python3 runner_mantlefable_758541.py wait
+      - name: wait-5
+        run: timeout 580 python3 runner_mantlefable_758541.py wait
+      - name: wait-6
+        run: timeout 580 python3 runner_mantlefable_758541.py wait
+      - name: wait-7
+        run: timeout 580 python3 runner_mantlefable_758541.py wait
+      - name: wait-8
+        run: timeout 580 python3 runner_mantlefable_758541.py wait
+      - name: wait-9
+        run: timeout 580 python3 runner_mantlefable_758541.py wait
+      - name: wait-10
+        run: timeout 580 python3 runner_mantlefable_758541.py wait
+      - name: wait-11
+        run: timeout 580 python3 runner_mantlefable_758541.py wait
+      - name: wait-12
+        run: timeout 580 python3 runner_mantlefable_758541.py wait
       - name: fire
         timeout-minutes: 20
         run: timeout 1140 python3 runner_mantlefable_758541.py fire
