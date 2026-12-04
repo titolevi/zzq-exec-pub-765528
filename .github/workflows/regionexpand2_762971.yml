@@ -1,0 +1,152 @@
+name: regionexpand2_762971
+# REGIONEXPAND2 (intent 762971): 16K body x 720 lane joint grid
+# (36 clean accounts x 10 OP-allowlisted regions x 2 bare models x depth 1), 300 s sustain.
+# Material new mechanism: the live ledger (REGIONCLEAN8 -> REGION9 -> JOINT576FIX -> FLEET9)
+# only ever wired 8 regions = 576 lanes, and that 8 already contained ap-southeast-2.
+# The 10-region OP allowlist (fact#698743/REGSET2) also contains ca-central-1 and ap-south-1
+# (ap-south-1 proven long-output 200: fact#698605/713811/724051). This arm measures whether
+# the expansion regions add independent 429 buckets (576 -> 720) or the per-key global
+# ceiling binds (fact#715494).
+# S0 STS -> S0_GATE bait gate -> REGION_MATRIX (36 x 10 x 2 = 720 lanes, depth 1) -> S1 run_level(720, 300 s).
+# WALL 420 / FIRE_HARD 900 / LEVEL_WALL 300s / CAP 45000.
+# Body = OPFUSION 16K prompt, byte-for-byte (sha256 8119a90a5e84492e4f13fe81f4454cc05b5ea2752b3c6c622a021273351eeb44).
+# Linear expectation: 549,841 x 720/576 = 687,301 chars/s; threshold 0.8x = 545,432 chars/s.
+# T0 default 1796428800 = 2026-12-05T00:00:00Z.
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: 'sync t0 epoch seconds'
+        required: false
+        default: '1796428800'
+permissions:
+  contents: read
+concurrency:
+  group: regionexpand2-762971
+  cancel-in-progress: false
+jobs:
+  regionexpand2:
+    runs-on: ubuntu-latest
+    environment: opscale
+    timeout-minutes: 360
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: regionexpand2/762971
+      - name: setup python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: pip
+        run: pip install --quiet boto3==1.43.116
+      - name: t0-assert
+        if: always()
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch || '1796428800' }}
+          EXPECT_T0: "2026-12-05T00:00:00Z"
+        run: |
+          got=$(date -u -d "@${SYNC_T0}" +%Y-%m-%dT%H:%M:%SZ)
+          echo "t0_assert epoch=$SYNC_T0 iso=$got expect=$EXPECT_T0"
+          test "$got" = "$EXPECT_T0"
+      - name: preflight
+        env:
+          REGIONEXPAND2_KEYS: ${{ secrets.REGIONEXPAND2_KEYS }}
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_regionexpand2
+        run: timeout 120 python3 runner_regionexpand2_762971.py preflight
+      - name: firepath-preflight
+        env:
+          OUT_DIR: out_regionexpand2
+        run: timeout 240 python3 runner_regionexpand2_762971.py firepathselftest
+      - name: wait-1
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_regionexpand2
+        run: timeout 580 python3 runner_regionexpand2_762971.py wait
+      - name: wait-2
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_regionexpand2
+        run: timeout 580 python3 runner_regionexpand2_762971.py wait
+      - name: wait-3
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_regionexpand2
+        run: timeout 580 python3 runner_regionexpand2_762971.py wait
+      - name: wait-4
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_regionexpand2
+        run: timeout 580 python3 runner_regionexpand2_762971.py wait
+      - name: wait-5
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_regionexpand2
+        run: timeout 580 python3 runner_regionexpand2_762971.py wait
+      - name: wait-6
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_regionexpand2
+        run: timeout 580 python3 runner_regionexpand2_762971.py wait
+      - name: wait-7
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_regionexpand2
+        run: timeout 580 python3 runner_regionexpand2_762971.py wait
+      - name: wait-8
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_regionexpand2
+        run: timeout 580 python3 runner_regionexpand2_762971.py wait
+      - name: wait-9
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_regionexpand2
+        run: timeout 580 python3 runner_regionexpand2_762971.py wait
+      - name: wait-10
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_regionexpand2
+        run: timeout 580 python3 runner_regionexpand2_762971.py wait
+      - name: wait-11
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_regionexpand2
+        run: timeout 580 python3 runner_regionexpand2_762971.py wait
+      - name: wait-12
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_regionexpand2
+        run: timeout 580 python3 runner_regionexpand2_762971.py wait
+      - name: wait-13
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_regionexpand2
+        run: timeout 580 python3 runner_regionexpand2_762971.py wait
+      - name: fire
+        if: always()
+        timeout-minutes: 30
+        env:
+          REGIONEXPAND2_KEYS: ${{ secrets.REGIONEXPAND2_KEYS }}
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_regionexpand2
+          CAP: "45000"
+          LEVEL_WALL_S: "300"
+          WALL_S: "420"
+          FIRE_HARD_S: "900"
+        run: timeout 1500 python3 runner_regionexpand2_762971.py fire
+      - name: sum
+        if: always()
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_regionexpand2
+        run: timeout 180 python3 runner_regionexpand2_762971.py sum
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: regionexpand2-all
+          path: |
+            out_regionexpand2
+          if-no-files-found: warn
