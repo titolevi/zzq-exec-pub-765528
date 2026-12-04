@@ -1,0 +1,123 @@
+name: fleet9_762821
+# FLEET9 (intent 762821): 16K body x 576 lane joint grid (36 clean accounts x 16 buckets x depth 1), 900 s sustain.
+# Production long-run validation on top of JOINT576FIX_LINEAR_576 (fact#762794: 576 lane x 16K x 300 s
+# => 549,841 chars/s measured, 429% = 4.74%, linear over 288-lane OPFUSION baseline).
+# Config identical to joint576fix (bare anthropic.* model IDs, 8 live regions incl eu-west-2, no ap-northeast-1).
+# S0 STS -> S0_GATE bait gate -> FLEET9 matrix (36x8x2 = 576 lanes, depth 1) -> S1 run_level(576, 900 s).
+# WALL 1200 / FIRE_HARD 1800 / LEVEL_WALL 900s / CAP 60000.
+# Body = OPFUSION 16K prompt, byte-for-byte (sha256 8119a90a5e84492e4f13fe81f4454cc05b5ea2752b3c6c622a021273351eeb44).
+# Linear expectation: 549,841 chars/s (JOINT576FIX measured); threshold 0.8x = 439,873 chars/s.
+# T0 default 1796423400 = 2026-12-04T22:30:00Z.
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: 'sync t0 epoch seconds'
+        required: false
+        default: '1796423400'
+permissions:
+  contents: read
+concurrency:
+  group: fleet9-762821
+  cancel-in-progress: false
+jobs:
+  fleet9:
+    runs-on: ubuntu-latest
+    environment: opscale
+    timeout-minutes: 360
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: fleet9/762821
+      - name: setup python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: pip
+        run: pip install --quiet boto3==1.43.116
+      - name: t0-assert
+        if: always()
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch || '1796423400' }}
+          EXPECT_T0: "2026-12-04T22:30:00Z"
+        run: |
+          got=$(date -u -d "@${SYNC_T0}" +%Y-%m-%dT%H:%M:%SZ)
+          echo "t0_assert epoch=$SYNC_T0 iso=$got expect=$EXPECT_T0"
+          test "$got" = "$EXPECT_T0"
+      - name: preflight
+        env:
+          FLEET9_KEYS: ${{ secrets.FLEET9_KEYS }}
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_fleet9
+        run: timeout 120 python3 runner_fleet9_762821.py preflight
+      - name: firepath-preflight
+        env:
+          OUT_DIR: out_fleet9
+        run: timeout 240 python3 runner_fleet9_762821.py firepathselftest
+      - name: wait-1
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_fleet9
+        run: timeout 580 python3 runner_fleet9_762821.py wait
+      - name: wait-2
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_fleet9
+        run: timeout 580 python3 runner_fleet9_762821.py wait
+      - name: wait-3
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_fleet9
+        run: timeout 580 python3 runner_fleet9_762821.py wait
+      - name: wait-4
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_fleet9
+        run: timeout 580 python3 runner_fleet9_762821.py wait
+      - name: wait-5
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_fleet9
+        run: timeout 580 python3 runner_fleet9_762821.py wait
+      - name: wait-6
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_fleet9
+        run: timeout 580 python3 runner_fleet9_762821.py wait
+      - name: wait-7
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_fleet9
+        run: timeout 580 python3 runner_fleet9_762821.py wait
+      - name: wait-8
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_fleet9
+        run: timeout 580 python3 runner_fleet9_762821.py wait
+      - name: fire
+        if: always()
+        timeout-minutes: 36
+        env:
+          FLEET9_KEYS: ${{ secrets.FLEET9_KEYS }}
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_fleet9
+          CAP: "60000"
+          LEVEL_WALL_S: "900"
+          WALL_S: "1200"
+          FIRE_HARD_S: "1800"
+        run: timeout 2100 python3 runner_fleet9_762821.py fire
+      - name: sum
+        if: always()
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_fleet9
+        run: timeout 180 python3 runner_fleet9_762821.py sum
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fleet9-all
+          path: |
+            out_fleet9
+          if-no-files-found: warn
