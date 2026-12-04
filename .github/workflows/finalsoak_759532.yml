@@ -1,0 +1,240 @@
+name: finalsoak_759532
+# FINALSOAK-1 (intent 759532): production soak on the OPDEPTH depth-2 production tier with the OPFUSION 16K keep-line body.
+# 12 main accounts x 16 buckets (8 regions x 2 models) x depth 2 = 384 lanes, 600s continuous load
+# split into 10 x 60s buckets, with 429 queue rotation: per-account sliding 60s 429 rate >= 2%
+# -> cool 60s, standby account takes over the slot, SWAPBACK after cooldown; lanes never idle.
+# S0 STS (all creds) -> S0_GATE (decoy users/secrets) -> S1 soak 600s.
+# CAP 18000 / WALL 1200 / FIRE_HARD 1800. Body = build_prompt(16000) sha256=8119a90a... byte-identical to OPFUSION (fact#759514).
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: 'sync t0 epoch seconds'
+        required: false
+        default: '1796397000'
+permissions:
+  contents: read
+concurrency:
+  group: finalsoak-759532
+  cancel-in-progress: false
+jobs:
+  finalsoak:
+    runs-on: ubuntu-latest
+    environment: opscale
+    timeout-minutes: 355
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: finalsoak/759532
+      - name: setup python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: pip
+        run: pip install --quiet boto3==1.43.116
+      - name: t0-assert
+        if: always()
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch || '1796397000' }}
+          EXPECT_T0: "2026-12-04T15:10:00Z"
+        run: |
+          got=$(date -u -d "@${SYNC_T0}" +%Y-%m-%dT%H:%M:%SZ)
+          echo "t0_assert epoch=$SYNC_T0 iso=$got expect=$EXPECT_T0"
+          test "$got" = "$EXPECT_T0"
+      - name: preflight
+        env:
+          FINALSOAK_KEYS: ${{ secrets.FINALSOAK_KEYS }}
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_finalsoak
+        run: timeout 120 python3 runner_finalsoak_759532.py preflight
+      - name: wait-1
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_finalsoak
+        run: timeout 580 python3 runner_finalsoak_759532.py wait
+      - name: wait-2
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_finalsoak
+        run: timeout 580 python3 runner_finalsoak_759532.py wait
+      - name: wait-3
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_finalsoak
+        run: timeout 580 python3 runner_finalsoak_759532.py wait
+      - name: wait-4
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_finalsoak
+        run: timeout 580 python3 runner_finalsoak_759532.py wait
+      - name: wait-5
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_finalsoak
+        run: timeout 580 python3 runner_finalsoak_759532.py wait
+      - name: wait-6
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_finalsoak
+        run: timeout 580 python3 runner_finalsoak_759532.py wait
+      - name: wait-7
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_finalsoak
+        run: timeout 580 python3 runner_finalsoak_759532.py wait
+      - name: wait-8
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_finalsoak
+        run: timeout 580 python3 runner_finalsoak_759532.py wait
+      - name: wait-9
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_finalsoak
+        run: timeout 580 python3 runner_finalsoak_759532.py wait
+      - name: wait-10
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_finalsoak
+        run: timeout 580 python3 runner_finalsoak_759532.py wait
+      - name: wait-11
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_finalsoak
+        run: timeout 580 python3 runner_finalsoak_759532.py wait
+      - name: wait-12
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_finalsoak
+        run: timeout 580 python3 runner_finalsoak_759532.py wait
+      - name: wait-13
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_finalsoak
+        run: timeout 580 python3 runner_finalsoak_759532.py wait
+      - name: wait-14
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_finalsoak
+        run: timeout 580 python3 runner_finalsoak_759532.py wait
+      - name: wait-15
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_finalsoak
+        run: timeout 580 python3 runner_finalsoak_759532.py wait
+      - name: wait-16
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_finalsoak
+        run: timeout 580 python3 runner_finalsoak_759532.py wait
+      - name: wait-17
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_finalsoak
+        run: timeout 580 python3 runner_finalsoak_759532.py wait
+      - name: wait-18
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_finalsoak
+        run: timeout 580 python3 runner_finalsoak_759532.py wait
+      - name: wait-19
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_finalsoak
+        run: timeout 580 python3 runner_finalsoak_759532.py wait
+      - name: wait-20
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_finalsoak
+        run: timeout 580 python3 runner_finalsoak_759532.py wait
+      - name: wait-21
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_finalsoak
+        run: timeout 580 python3 runner_finalsoak_759532.py wait
+      - name: wait-22
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_finalsoak
+        run: timeout 580 python3 runner_finalsoak_759532.py wait
+      - name: wait-23
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_finalsoak
+        run: timeout 580 python3 runner_finalsoak_759532.py wait
+      - name: wait-24
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_finalsoak
+        run: timeout 580 python3 runner_finalsoak_759532.py wait
+      - name: wait-25
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_finalsoak
+        run: timeout 580 python3 runner_finalsoak_759532.py wait
+      - name: wait-26
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_finalsoak
+        run: timeout 580 python3 runner_finalsoak_759532.py wait
+      - name: wait-27
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_finalsoak
+        run: timeout 580 python3 runner_finalsoak_759532.py wait
+      - name: wait-28
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_finalsoak
+        run: timeout 580 python3 runner_finalsoak_759532.py wait
+      - name: wait-29
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_finalsoak
+        run: timeout 580 python3 runner_finalsoak_759532.py wait
+      - name: wait-30
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_finalsoak
+        run: timeout 580 python3 runner_finalsoak_759532.py wait
+      - name: wait-31
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_finalsoak
+        run: timeout 580 python3 runner_finalsoak_759532.py wait
+      - name: wait-32
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_finalsoak
+        run: timeout 580 python3 runner_finalsoak_759532.py wait
+      - name: wait-33
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_finalsoak
+        run: timeout 580 python3 runner_finalsoak_759532.py wait
+      - name: fire
+        if: always()
+        timeout-minutes: 33
+        env:
+          FINALSOAK_KEYS: ${{ secrets.FINALSOAK_KEYS }}
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_finalsoak
+          FINALSOAK_CAP: "18000"
+          FINALSOAK_WALL: "1200"
+          FINALSOAK_FIRE_HARD: "1800"
+        run: timeout 1830 python3 runner_finalsoak_759532.py fire
+      - name: sum
+        if: always()
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_finalsoak
+        run: timeout 180 python3 runner_finalsoak_759532.py sum
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: finalsoak-all
+          path: |
+            out_finalsoak
+          if-no-files-found: warn
