@@ -1,0 +1,65 @@
+name: ilagq2_760524
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: "T0 epoch (fixed)"
+        required: false
+        default: "1796395200"
+jobs:
+  ilagq2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    environment: opscale
+    env:
+      INTENT: "760524"
+      EXPECT_T0: "2026-12-04T14:40:00Z"
+      T0_EPOCH: "1796395200"
+      PYTHONUNBUFFERED: "1"
+      CAP: "60"
+      WALL: "180"
+      FIRE_HARD: "600"
+      ILAGQ2_KEYS: ${{ secrets.ILAGQ2_KEYS }}
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ilagq2/760524
+      - name: setup-python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: deps
+        timeout-minutes: 10
+        run: python3 -m pip install --quiet 'boto3==1.43.116'
+      - name: t0-assert
+        timeout-minutes: 2
+        run: |
+          python3 -c "import os,datetime;e=datetime.datetime.strptime(os.environ['EXPECT_T0'],'%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=datetime.timezone.utc).timestamp();assert int(e)==int(os.environ['T0_EPOCH']),(e,os.environ['T0_EPOCH']);print('T0_ASSERT_OK',int(e))"
+      - name: firepath-selftest
+        timeout-minutes: 5
+        run: python3 runner_ilagq2_760524.py firepathselftest
+      - name: static-state
+        timeout-minutes: 8
+        run: |
+          for i in $(seq 1 30); do [ -n "$ILAGQ2_KEYS" ] && break; echo "wait_secret $i"; sleep 5; done
+          [ -n "$ILAGQ2_KEYS" ] || { echo SECRET_MISSING; exit 1; }
+          python3 static_selftest_760524.py
+      - name: preflight
+        timeout-minutes: 10
+        run: timeout 560 python3 runner_ilagq2_760524.py preflight
+      # __WAITS__
+      - name: fire
+        if: always()
+        timeout-minutes: 24
+        run: timeout 1400 python3 runner_ilagq2_760524.py fire
+      - name: sum
+        if: always()
+        timeout-minutes: 3
+        run: python3 runner_ilagq2_760524.py sum || true
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ilagq2-all
+          path: out_ilagq2
