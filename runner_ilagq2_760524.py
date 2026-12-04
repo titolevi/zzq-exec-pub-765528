@@ -712,12 +712,16 @@ def main(argv):
     if mode == "parseselftest": return parse_selftest()
     if mode == "firepathselftest": return firepath_selftest()
     if mode == "wait":
-        n = int(argv[2]) if len(argv) > 2 else 1
-        ensure_out()
-        for i in range(n):
-            print("WAIT %d/%d %s" % (i + 1, n, iso()))
-            sys.stdout.flush()
-            time.sleep(540)
+        # sleep only until T0 (never overshoot): each GH wait step calls `wait 540`
+        plan = load_plan()
+        delta = float(plan.get("t0_epoch", T0_EPOCH)) - now()
+        if delta <= 0:
+            print("WAIT_T0_PASSED delta=%.1f %s" % (delta, iso()))
+            return 0
+        slp = int(min(540, max(1, delta)))
+        print("WAIT sleep=%ds remain=%ds %s" % (slp, int(delta), iso()))
+        sys.stdout.flush()
+        time.sleep(slp)
         return 0
     if mode == "fire": mode_fire(); return 0
     if mode == "sum": return mode_sum()
