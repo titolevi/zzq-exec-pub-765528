@@ -47,7 +47,7 @@ jobs:
       - name: marker
         run: |
           for m in FIRE_DONE optimize_prompt targetModelId parse_op_stream build_prompt build_plan2 OPINFLATE2_AMP_ OPINFLATE2_FLAT OPINFLATE2_CAP_ OPINFLATE2_MIXED_ OPINFLATE2_BLOCKED OPINFLATE2_PARTIAL; do
-            grep -q "$m" runner_opinflate2_757038.py || { echo "MARKER_MISSING $m"; exit 1; }
+            grep -q "$m" runner_opinflate2_757038.py opinflate2_lib.py || { echo "MARKER_MISSING $m"; exit 1; }
           done
           grep -q 'strat, size, model, m = pick' runner_opinflate2_757038.py
           echo MARKER_OK
