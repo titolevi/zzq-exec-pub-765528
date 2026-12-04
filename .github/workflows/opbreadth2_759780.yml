@@ -1,0 +1,187 @@
+name: opbreadth2_759780
+# OPBREADTH2-2 (intent 759780): breadth axis re-run — N accounts x 16 buckets x depth 1.
+# Runner wiring fixed (phase_s0/phase_gate) + fire-path preflight (stub full fire tree, offline pos/neg control).
+# S0 STS -> S0_GATE bait gate -> breadth ladder from clean N:
+#   N>=36 [288,432,576] (18/27/36 accts) | 27<=N<36 [288,432] | 18<=N<27 [288] | N<18 [max(16,N*16)].
+# Next rung only if previous rung 429% <= 10%. Depth 1 lane/bucket by construction.
+# CAP 6000 / WALL 600 / FIRE_HARD 900 / LEVEL_WALL 60s.
+# Body = XL_PROMPT/XL_PROMPT2 copied verbatim from OPSCALE2 (baseline comparability).
+# T0 default 1796393400 = 2026-12-04T14:10:00Z.
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: 'sync t0 epoch seconds'
+        required: false
+        default: '1796393400'
+permissions:
+  contents: read
+concurrency:
+  group: opbreadth2-759780
+  cancel-in-progress: false
+jobs:
+  opbreadth:
+    runs-on: ubuntu-latest
+    environment: opscale
+    timeout-minutes: 360
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: opbreadth2/759780
+      - name: setup python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: pip
+        run: pip install --quiet boto3==1.43.116
+      - name: t0-assert
+        if: always()
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch || '1796393400' }}
+          EXPECT_T0: "2026-12-04T14:10:00Z"
+        run: |
+          got=$(date -u -d "@${SYNC_T0}" +%Y-%m-%dT%H:%M:%SZ)
+          echo "t0_assert epoch=$SYNC_T0 iso=$got expect=$EXPECT_T0"
+          test "$got" = "$EXPECT_T0"
+      - name: preflight
+        env:
+          OPBREADTH2_KEYS: ${{ secrets.OPBREADTH2_KEYS }}
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opbreadth2
+        run: timeout 120 python3 runner_opbreadth2_759780.py preflight
+      - name: firepath-preflight
+        env:
+          OUT_DIR: out_opbreadth2
+        run: timeout 180 python3 runner_opbreadth2_759780.py firepathselftest
+      - name: wait-1
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opbreadth2
+        run: timeout 580 python3 runner_opbreadth2_759780.py wait
+      - name: wait-2
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opbreadth2
+        run: timeout 580 python3 runner_opbreadth2_759780.py wait
+      - name: wait-3
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opbreadth2
+        run: timeout 580 python3 runner_opbreadth2_759780.py wait
+      - name: wait-4
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opbreadth2
+        run: timeout 580 python3 runner_opbreadth2_759780.py wait
+      - name: wait-5
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opbreadth2
+        run: timeout 580 python3 runner_opbreadth2_759780.py wait
+      - name: wait-6
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opbreadth2
+        run: timeout 580 python3 runner_opbreadth2_759780.py wait
+      - name: wait-7
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opbreadth2
+        run: timeout 580 python3 runner_opbreadth2_759780.py wait
+      - name: wait-8
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opbreadth2
+        run: timeout 580 python3 runner_opbreadth2_759780.py wait
+      - name: wait-9
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opbreadth2
+        run: timeout 580 python3 runner_opbreadth2_759780.py wait
+      - name: wait-10
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opbreadth2
+        run: timeout 580 python3 runner_opbreadth2_759780.py wait
+      - name: wait-11
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opbreadth2
+        run: timeout 580 python3 runner_opbreadth2_759780.py wait
+      - name: wait-12
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opbreadth2
+        run: timeout 580 python3 runner_opbreadth2_759780.py wait
+      - name: wait-13
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opbreadth2
+        run: timeout 580 python3 runner_opbreadth2_759780.py wait
+      - name: wait-14
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opbreadth2
+        run: timeout 580 python3 runner_opbreadth2_759780.py wait
+      - name: wait-15
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opbreadth2
+        run: timeout 580 python3 runner_opbreadth2_759780.py wait
+      - name: wait-16
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opbreadth2
+        run: timeout 580 python3 runner_opbreadth2_759780.py wait
+      - name: wait-17
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opbreadth2
+        run: timeout 580 python3 runner_opbreadth2_759780.py wait
+      - name: wait-18
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opbreadth2
+        run: timeout 580 python3 runner_opbreadth2_759780.py wait
+      - name: wait-19
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opbreadth2
+        run: timeout 580 python3 runner_opbreadth2_759780.py wait
+      - name: wait-20
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opbreadth2
+        run: timeout 580 python3 runner_opbreadth2_759780.py wait
+      - name: wait-21
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opbreadth2
+        run: timeout 580 python3 runner_opbreadth2_759780.py wait
+      - name: fire
+        if: always()
+        timeout-minutes: 21
+        env:
+          OPBREADTH2_KEYS: ${{ secrets.OPBREADTH2_KEYS }}
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opbreadth2
+          CAP: "6000"
+          LEVEL_WALL_S: "60"
+          WALL_S: "600"
+          FIRE_HARD_S: "900"
+        run: timeout 1170 python3 runner_opbreadth2_759780.py fire
+      - name: sum
+        if: always()
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_opbreadth2
+        run: timeout 180 python3 runner_opbreadth2_759780.py sum
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: opbreadth2-all
+          path: |
+            out_opbreadth2
+          if-no-files-found: warn
