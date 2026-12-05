@@ -1,2 +1,1 @@
-# BATCHINFER2FIX intent 767543
-one-shot runner branch; deployed 2026-12-05T12:05:47Z
+STUB batchinf2fix/767543 cleaned (intent 767543)
