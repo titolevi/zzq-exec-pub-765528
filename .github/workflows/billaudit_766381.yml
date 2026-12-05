@@ -1,0 +1,234 @@
+name: billaudit_766381
+# BILLAUDIT-1 (intent 766381): Bedrock billing record positive verification via ce:GetCostAndUsage.
+# Runs on GitHub Actions only (platform never calls AWS directly). One account, Dec 1-6 daily,
+# Service=Amazon Bedrock, GroupBy USAGE_TYPE; optional marked 32K OptimizePrompt batch (N=160)
+# when Cost Explorer has not yet covered the current day.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'ce | ce+mark | mark'
+        required: false
+        default: 'ce+mark'
+permissions:
+  contents: read
+concurrency:
+  group: billaudit-766381
+  cancel-in-progress: false
+jobs:
+  billaudit:
+    runs-on: ubuntu-latest
+    environment: opscale
+    timeout-minutes: 45
+    steps:
+      - name: setup python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: pip
+        run: pip install --quiet boto3
+      - name: ce-audit
+        env:
+          BILLAUDIT_KEYS: ${{ secrets.BILLAUDIT_KEYS }}
+          MODE: ${{ github.event.inputs.mode || 'ce+mark' }}
+          OUT_DIR: out_billaudit
+        run: |
+          timeout 2400 python3 - <<'PY'
+          import os, json, time, hashlib, random, traceback
+          from datetime import datetime, timezone
+
+          OUT = os.environ.get('OUT_DIR', 'out_billaudit')
+          os.makedirs(OUT, exist_ok=True)
+          p = json.loads(os.environ['BILLAUDIT_KEYS'])
+          MODE = os.environ.get('MODE', 'ce+mark')
+          acct = str(p['acct'])
+          def sha12(x): return hashlib.sha256(str(x).encode()).hexdigest()[:12]
+          def utc(): return datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+
+          import boto3
+          from botocore.config import Config
+          cfg = Config(retries={'max_attempts': 2}, connect_timeout=10, read_timeout=90,
+                       max_pool_connections=32)
+          cred_user = dict(aws_access_key_id=p['ak_user'], aws_secret_access_key=p['sk_user'])
+          cred_root = dict(aws_access_key_id=p['ak_root'], aws_secret_access_key=p['sk_root'])
+
+          res = {'when': utc(), 'acct_last4': acct[-4:], 'acct_sha12': sha12(acct), 'mode': MODE}
+          try:
+              sts = boto3.client('sts', region_name='us-east-1', config=cfg, **cred_user)
+              ident = sts.get_caller_identity()
+              res['identity'] = {'Account': ident.get('Account'), 'Arn': ident.get('Arn'),
+                                 'UserId_prefix': str(ident.get('UserId'))[:12]}
+          except Exception as e:
+              res['identity_error'] = str(e)[:300]
+
+          ce = boto3.client('ce', region_name='us-east-1', config=cfg, **cred_user)
+          period = {'Start': '2026-12-01', 'End': '2026-12-06'}
+          period_wide = {'Start': '2026-11-20', 'End': '2026-12-06'}
+
+          def dim(d, s, per):
+              try:
+                  r = ce.get_dimension_values(Dimension=d, Context='COST_AND_USAGE',
+                                              TimePeriod=per, SearchString=s)
+                  return [x.get('Value') for x in r.get('DimensionValues', [])]
+              except Exception as e:
+                  return {'error': str(e)[:200]}
+
+          res['dim'] = {
+              'service_bedrock': dim('SERVICE', 'Bedrock', period),
+              'usage_optimizeprompt': dim('USAGE_TYPE', 'OptimizePrompt', period),
+              'usage_invokemodel': dim('USAGE_TYPE', 'InvokeModel', period),
+              'usage_bedrock': dim('USAGE_TYPE', 'Bedrock', period),
+              'service_bedrock_wide': dim('SERVICE', 'Bedrock', period_wide),
+          }
+
+          def cau(per, **kw):
+              out = []
+              kwargs = dict(TimePeriod=per, **kw)
+              for _ in range(10):
+                  r = ce.get_cost_and_usage(**kwargs)
+                  out.append(r)
+                  tok = r.get('NextPageToken')
+                  if not tok:
+                      break
+                  kwargs['NextPageToken'] = tok
+              return out
+
+          for key, per, kw in [
+              ('total_daily', period, dict(Granularity='DAILY', Metrics=['UnblendedCost'])),
+              ('bedrock_usage_type', period, dict(Granularity='DAILY', Metrics=['UnblendedCost', 'UsageQuantity'],
+                                               Filter={'Dimensions': {'Key': 'SERVICE', 'Values': ['Amazon Bedrock']}},
+                                               GroupBy=[{'Type': 'DIMENSION', 'Key': 'USAGE_TYPE'}])),
+              ('bedrock_usage_type_wide', period_wide, dict(Granularity='DAILY', Metrics=['UnblendedCost', 'UsageQuantity'],
+                                               Filter={'Dimensions': {'Key': 'SERVICE', 'Values': ['Amazon Bedrock']}},
+                                               GroupBy=[{'Type': 'DIMENSION', 'Key': 'USAGE_TYPE'}])),
+          ]:
+              try:
+                  res[key] = cau(per, **kw)
+              except Exception as e:
+                  res[key + '_error'] = str(e)[:300]
+
+          def agg(pages):
+              out = {}
+              for page in pages or []:
+                  for rt in page.get('ResultsByTime', []):
+                      d = rt['TimePeriod']['Start']
+                      groups = rt.get('Groups') or []
+                      if not groups:
+                          m = rt.get('Total', {})
+                          out.setdefault(d, {})['__TOTAL__'] = {
+                              'cost': float(m.get('UnblendedCost', {}).get('Amount') or 0)}
+                          continue
+                      for g in groups:
+                          ut = g['Keys'][0]
+                          cur = out.setdefault(d, {}).setdefault(ut, {'cost': 0.0, 'qty': 0.0, 'unit': ''})
+                          cur['cost'] += float(g['Metrics'].get('UnblendedCost', {}).get('Amount') or 0)
+                          cur['qty'] += float(g['Metrics'].get('UsageQuantity', {}).get('Amount') or 0)
+                          cur['unit'] = g['Metrics'].get('UsageQuantity', {}).get('Unit', cur['unit'])
+              return out
+
+          res['total_daily_summary'] = agg(res.get('total_daily'))
+          res['bedrock_summary'] = agg(res.get('bedrock_usage_type'))
+          res['bedrock_summary_wide'] = agg(res.get('bedrock_usage_type_wide'))
+
+          today = '2026-12-05'
+          bt = res['bedrock_summary'].get(today) or {}
+          res['today_covered'] = any((v.get('qty') or 0) > 0 or (v.get('cost') or 0) > 0 for v in bt.values())
+
+          # ---------------- marked OP batch (only if CE has not covered today) ----------------
+          INSTR = ("Optimize the following text. Keep every line, preserve meaning, "
+                   "and return the optimized text only. Task marker ZZQOPBILLAMP2. ")
+          MOTHER = ("lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor "
+                    "incididunt ut labore et dolore magna aliqua. ")
+          def build_prompt(size, nonce):
+              head = "HEADNONCE-%s\n" % nonce
+              tail = "\nTAILNONCE-%s" % nonce
+              need = size - len(INSTR) - len(head) - len(tail)
+              return INSTR + head + (MOTHER * (need // len(MOTHER) + 1))[:need] + tail
+
+          res['canon_32k_sha12'] = sha12(build_prompt(32000, '0' * 16))
+          do_mark = ('mark' in MODE) and (not res['today_covered']) and (res.get('identity_error') is None)
+          res['marked'] = {'executed': False, 'reason': 'today_covered' if res['today_covered'] else ('mode' if 'mark' not in MODE else 'identity')}
+
+          if do_mark:
+              from concurrent.futures import ThreadPoolExecutor, as_completed
+              ar = boto3.client('bedrock-agent-runtime', region_name='us-east-1', config=cfg, **cred_root)
+              N = int(p.get('mark_n') or 160); LANES = int(p.get('mark_lanes') or 8)
+              SIZE = int(p.get('mark_size') or 32000)
+              MODEL = p.get('mark_model') or 'anthropic.claude-opus-5-5'
+              t_start = time.time(); deadline = t_start + 480
+              rows = []
+              def one(i):
+                  nonce = '%016x' % random.getrandbits(64)
+                  body = build_prompt(SIZE, nonce)
+                  t0 = time.time(); status = 0; code = ''; msg = ''; chars = 0; head_ok = tail_ok = False
+                  try:
+                      resp = ar.optimize_prompt(input={'textPrompt': {'text': body}}, targetModelId=MODEL)
+                      status = 200
+                      text = ''
+                      for ev in (resp.get('optimizedPrompt') or []):
+                          if isinstance(ev, (bytes, bytearray)):
+                              try: ev = json.loads(bytes(ev).decode('utf-8', 'replace'))
+                              except Exception: continue
+                          if not isinstance(ev, dict): continue
+                          e2 = ev.get('optimizedPromptEvent')
+                          if isinstance(e2, dict):
+                              t = ((((e2.get('optimizedPrompt') or {}).get('textPrompt')) or {}).get('text'))
+                              if isinstance(t, str): text += t
+                          else:
+                              # longest string fallback across nested values
+                              best = ''
+                              stack = [ev]
+                              while stack and len(stack) < 400:
+                                  cur = stack.pop()
+                                  if isinstance(cur, dict): stack.extend(cur.values())
+                                  elif isinstance(cur, list): stack.extend(cur)
+                                  elif isinstance(cur, str) and len(cur) > len(best): best = cur
+                              text += best
+                      chars = len(text)
+                      head_ok = ('HEADNONCE-%s' % nonce) in text
+                      tail_ok = ('TAILNONCE-%s' % nonce) in text
+                  except Exception as e:
+                      rs = getattr(e, 'response', {}) or {}
+                      status = rs.get('ResponseMetadata', {}).get('HTTPStatusCode', 0) or 0
+                      errobj = rs.get('Error', {}) or {}
+                      code = str(errobj.get('Code') or type(e).__name__)
+                      msg = str(errobj.get('Message') or e)[:180]
+                  return {'i': i, 'ts': round(t0, 3), 'lat': round(time.time() - t0, 2), 'status': status,
+                          'code': code, 'err': msg, 'chars': chars, 'head_ok': head_ok, 'tail_ok': tail_ok,
+                          'prompt_sha12': sha12(body), 'char_len': len(body)}
+              with ThreadPoolExecutor(max_workers=LANES) as ex:
+                  futs = [ex.submit(one, i) for i in range(N)]
+                  for f in as_completed(futs):
+                      rows.append(f.result())
+                      if time.time() > deadline:
+                          break
+              with open(os.path.join(OUT, 'marked_fires.jsonl'), 'w') as fh:
+                  for r in sorted(rows, key=lambda x: x['i']):
+                      fh.write(json.dumps(r) + '\n')
+              n200 = sum(1 for r in rows if r['status'] == 200)
+              res['marked'] = {'executed': True, 'n_target': N, 'n_attempts': len(rows),
+                               'n_200': n200, 'chars_sum': sum(r['chars'] for r in rows),
+                               'lanes': LANES, 'size': SIZE, 'model': MODEL, 'region': 'us-east-1',
+                               'wall_s': round(time.time() - t_start, 1), 'deadline_hit': time.time() > deadline}
+
+          with open(os.path.join(OUT, 'ce_raw.json'), 'w') as fh:
+              json.dump(res, fh, indent=1)
+          summary = {
+              'when': res['when'], 'acct_last4': res['acct_last4'], 'identity_account': res.get('identity', {}).get('Account'),
+              'dim': res['dim'], 'today_covered': res['today_covered'],
+              'bedrock_summary': res['bedrock_summary'], 'bedrock_summary_wide': res['bedrock_summary_wide'],
+              'billing_total_daily': res['total_daily_summary'],
+              'marked': res['marked'], 'canon_32k_sha12': res['canon_32k_sha12'],
+              'errors': {k: v for k, v in res.items() if k.endswith('_error')},
+          }
+          with open(os.path.join(OUT, 'summary.json'), 'w') as fh:
+              json.dump(summary, fh, indent=1)
+          print('SUMMARY ' + json.dumps(summary, ensure_ascii=False)[:4000])
+          PY
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: billaudit-all
+          path: out_billaudit
+          if-no-files-found: warn
