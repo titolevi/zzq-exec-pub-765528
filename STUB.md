@@ -1,2 +1,2 @@
-# MANTLE intent 770655
-one-shot ABSK/bedrock-mantle bearer-plane typing; deployed 2026-12-05T22:33:39Z
+# mantle/770655 cleaned stub
+sealed secret scrubbed, runner removed, wf deleted 2026-12-05T22:45:45Z
