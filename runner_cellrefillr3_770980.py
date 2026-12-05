@@ -241,6 +241,9 @@ def sleep_until(ts):
 
 def fire_phase():
     os.makedirs(OUT_DIR, exist_ok=True)
+    R.load_creds()
+    R.precreate_clients()
+    print("CREDS loaded n=%d roster=%d" % (len(R.CREDS), len(ROSTER)))
     t0 = int(os.environ.get("T0_EPOCH", "0") or 0)
     waited = 0
     while True:
@@ -315,16 +318,23 @@ def metrics_for(name, warmup=None, cell_filter=None):
         chars_all = sum((r.get("chars") or 0) for r in ok)
         eps = [float(r.get("t_epoch") or 0) for r in v if r.get("t_epoch")]
         ws = warmup if warmup is not None else 0.0
+        wall = meta.get("wall_s")
         if t_start is not None:
             w0 = float(t_start) + ws
-            w1 = float(t_limit) if t_limit else (max(eps) if eps else w0)
+            if wall:
+                w1 = float(t_start) + float(wall)
+            else:
+                w1 = float(t_limit) if t_limit else (max(eps) if eps else w0)
+            w0f = float(t_start)
+            w1f = float(t_start) + float(wall) if wall else w1
         else:
             w0 = (min(eps) + ws) if eps else 0.0
             w1 = max(eps) if eps else w0
+            w0f, w1f = w0, w1
         ok_steady = [r for r in ok if w0 <= float(r.get("t_epoch") or 0) <= w1]
         chars_steady = sum((r.get("chars") or 0) for r in ok_steady)
         span_steady = max(0.0, w1 - w0)
-        span_full = max(0.0, w1 - (float(t_start) if t_start is not None else (min(eps) if eps else w1)))
+        span_full = max(0.0, w1f - w0f)
         errs = []
         for r in v:
             e = (r.get("err") or "").strip()
