@@ -1,0 +1,69 @@
+name: fanout_766515
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: FANOUT T0 epoch
+        required: true
+        default: "1796466000"
+permissions:
+  contents: read
+jobs:
+  fanout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    environment: opscale
+    env:
+      OUT_DIR: out_fanout
+      SYNC_T0: "1796466000"
+      CAP: "30000"
+      STAGE_WALL_S: "300"
+      STAGE_HARD_S: "345"
+      WALL_S: "3000"
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fanout/766515
+      - name: env
+        run: python3 -c "import boto3,sys;print('boto3',boto3.__version__,sys.version.split()[0])"
+      - name: selftest
+        run: timeout 300 python3 runner_fanout_766515.py selftest
+      - name: preflight
+        env:
+          FANOUT_KEYS: ${{ secrets.FANOUT_KEYS }}
+        run: timeout 120 python3 runner_fanout_766515.py preflight
+      - name: wait-1
+        run: timeout 580 python3 runner_fanout_766515.py wait
+      - name: wait-2
+        run: timeout 580 python3 runner_fanout_766515.py wait
+      - name: wait-3
+        run: timeout 580 python3 runner_fanout_766515.py wait
+      - name: wait-4
+        run: timeout 580 python3 runner_fanout_766515.py wait
+      - name: wait-5
+        run: timeout 580 python3 runner_fanout_766515.py wait
+      - name: wait-6
+        run: timeout 580 python3 runner_fanout_766515.py wait
+      - name: wait-7
+        run: timeout 580 python3 runner_fanout_766515.py wait
+      - name: wait-8
+        run: timeout 580 python3 runner_fanout_766515.py wait
+      - name: wait-9
+        run: timeout 580 python3 runner_fanout_766515.py wait
+      - name: wait-10
+        run: timeout 580 python3 runner_fanout_766515.py wait
+      - name: fire
+        env:
+          FANOUT_KEYS: ${{ secrets.FANOUT_KEYS }}
+        run: timeout 3300 python3 runner_fanout_766515.py fire
+      - name: sum
+        if: always()
+        run: timeout 180 python3 runner_fanout_766515.py sum
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fanout-all
+          path: out_fanout/
+          if-no-files-found: warn
