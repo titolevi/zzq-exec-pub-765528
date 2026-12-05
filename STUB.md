@@ -1,2 +1,1 @@
-# COMPOSITE3FIX2 intent 768571
-one-shot runner branch (wait semantics fixed); deployed 2026-12-05T15:20:49Z
+STUB composite3fix2/768571 cleaned by intent 769490 after COMPOSITE3FIX2 collect (run 47535674329)
