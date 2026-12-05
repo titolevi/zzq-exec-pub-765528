@@ -5,31 +5,22 @@ jobs:
   fetch:
     runs-on: ubuntu-latest
     steps:
-      - name: Fetch public pages
+      - name: Crawl docs
         run: |
-          mkdir -p out2
+          mkdir -p out3
           UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
-          fetch() { n="$1"; u="$2"; curl -skL -m 40 -A "$UA" -o "out2/$n" -w "$u -> %{http_code} %{size_download} ct=%{content_type}\n" "$u" || true; }
-          fetch flex.html "https://cognivis.ai/flexible/"
-          fetch site-home-intro.js "https://cognivis.ai/js/site-home-intro.js"
-          fetch site-proof.js "https://cognivis.ai/js/site-proof.js"
-          fetch site-consent.js "https://cognivis.ai/js/site-consent.js"
-          fetch site-consent-ui.js "https://cognivis.ai/js/site-consent-ui.js"
-          fetch site-adaptive-nav.js "https://cognivis.ai/js/site-adaptive-nav.js"
-          fetch pl_llms.txt "https://cognivis.ai/pl/llms.txt"
-          fetch de_llms.txt "https://cognivis.ai/de/llms.txt"
-          fetch flex_index.md "https://cognivis.ai/flexible/workflows/index.md"
-          fetch media_index.md "https://cognivis.ai/hotels/media/index.md"
-          fetch roadmap.md "https://cognivis.ai/hotels/tailored/roadmap/index.md"
-          fetch chat_channel.md "https://cognivis.ai/hotels/platform/channels/responses/chat/index.md"
-          fetch api_get.txt "https://cognivis.ai/api/dpl/contact-form/workflow"
-          echo '--- workflow pages ---'
-          grep -oE '/flexible/workflows/[a-z0-9-]+/' out2/flex.html | sort -u | head -25 > wf_paths.txt
-          cat wf_paths.txt
-          while read p; do n=$(echo "$p" | tr '/' '_'); curl -skL -m 30 -A "$UA" -o "out2/wf$n.html" "https://cognivis.ai$p" -w "$p -> %{http_code} %{size_download}\n" || true; done < wf_paths.txt
+          fetch() { n="$1"; u="$2"; curl -skL -m 20 -A "$UA" -o "out3/$n" -w "$u -> %{http_code} %{size_download}\n" "$u" || true; }
+          fetch docs_index.html "https://cognivis.ai/docs/"
+          fetch sitemap.xml "https://cognivis.ai/sitemap.xml"
+          fetch docs_sitemap.xml "https://cognivis.ai/docs/sitemap.xml"
+          grep -oE 'href="/docs/[^"#?]+' out3/docs_index.html | sed 's/href="//' | sort -u | head -120 > docpaths.txt
+          cat out3/sitemap.xml out3/docs_sitemap.xml 2>/dev/null | grep -oE 'https://cognivis\.ai/docs/[^< "]+' | sed 's#https://cognivis.ai##' | sort -u | head -150 >> docpaths.txt
+          sort -u docpaths.txt -o docpaths.txt
+          echo "doc paths: $(wc -l < docpaths.txt)"
+          while read p; do n=$(echo "$p" | tr '/' '_'); curl -skL -m 15 -A "$UA" -o "out3/d$n.html" "https://cognivis.ai$p" -w "$p %{http_code} %{size_download}\n" || true; sleep 0.15; done < docpaths.txt
           echo '--- hits ---'
-          grep -RoiE 'n8n\.cognivis\.ai[^" <>]*|https?://[^" <>]*n8n[^" <>]*|/form/[A-Za-z0-9_-]+|/webhook[a-zA-Z0-9/_-]*' out2 || true
+          grep -RoiE 'n8n\.cognivis\.ai[^" <>]*|https?://[^" <>]*n8n[^" <>]*|/form/[A-Za-z0-9_-]+|/webhook[a-zA-Z0-9/_-]*' out3 || true
       - uses: actions/upload-artifact@v4
         with:
-          name: fetch764625b
-          path: out2
+          name: fetch764625c
+          path: out3
