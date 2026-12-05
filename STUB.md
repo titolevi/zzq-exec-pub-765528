@@ -1,2 +1,1 @@
-# COMPOSITE3FIX intent 768477
-one-shot runner branch; deployed 2026-12-05T14:57:11Z
+STUB composite3fix/768477 cleaned by intent 768571 (wait-defect arm, run 47533390432)
