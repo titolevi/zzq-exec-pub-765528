@@ -1,0 +1,204 @@
+name: runnershard_764315
+# RUNNERSHARD (intent 764315): 2-job runner split of the FLEET800 760-lane grid.
+# S1/S2 = disjoint 19-account parity shards x 10 OP-allowlisted regions x 2 bare models
+# = 380 lanes per job (depth 1), 16K OPFUSION body sha256=8119a90a..., sustain 900s.
+# Only variable vs FLEET800 single-job run 47455628 = number of runners (client axis).
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: 'sync t0 epoch seconds'
+        required: false
+        type: string
+        default: '1796452200'
+permissions:
+  contents: read
+concurrency:
+  group: runnershard-764315
+  cancel-in-progress: false
+jobs:
+  runnershard:
+    name: ${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    environment: opscale
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [S1, S2]
+    env:
+      OUT_DIR: out_${{ matrix.shard }}
+      SHARD: ${{ matrix.shard }}
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: runnershard/764315
+      - name: setup-python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: pip
+        run: pip install --quiet boto3==1.43.116
+      - name: t0-assert
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+        run: |
+          got=$(date -u -d "@${SYNC_T0}" +%Y-%m-%dT%H:%M:%SZ)
+          echo "t0_assert job=${SHARD} epoch=${SYNC_T0} iso=${got}"
+          test "$got" = "2026-12-05T06:30:00Z"
+      - name: preflight
+        env:
+          RUNNERSHARD_KEYS: ${{ secrets.RUNNERSHARD_KEYS }}
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+        run: timeout 180 python3 runner_runnershard_764315.py preflight
+      - name: firepath-preflight
+        run: timeout 300 python3 runner_runnershard_764315.py firepathselftest
+      - name: wait-1
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+        run: timeout 580 python3 runner_runnershard_764315.py wait
+      - name: wait-2
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+        run: timeout 580 python3 runner_runnershard_764315.py wait
+      - name: wait-3
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+        run: timeout 580 python3 runner_runnershard_764315.py wait
+      - name: wait-4
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+        run: timeout 580 python3 runner_runnershard_764315.py wait
+      - name: wait-5
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+        run: timeout 580 python3 runner_runnershard_764315.py wait
+      - name: wait-6
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+        run: timeout 580 python3 runner_runnershard_764315.py wait
+      - name: wait-7
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+        run: timeout 580 python3 runner_runnershard_764315.py wait
+      - name: wait-8
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+        run: timeout 580 python3 runner_runnershard_764315.py wait
+      - name: wait-9
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+        run: timeout 580 python3 runner_runnershard_764315.py wait
+      - name: wait-10
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+        run: timeout 580 python3 runner_runnershard_764315.py wait
+      - name: wait-11
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+        run: timeout 580 python3 runner_runnershard_764315.py wait
+      - name: wait-12
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+        run: timeout 580 python3 runner_runnershard_764315.py wait
+      - name: wait-13
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+        run: timeout 580 python3 runner_runnershard_764315.py wait
+      - name: wait-14
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+        run: timeout 580 python3 runner_runnershard_764315.py wait
+      - name: wait-15
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+        run: timeout 580 python3 runner_runnershard_764315.py wait
+      - name: wait-16
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+        run: timeout 580 python3 runner_runnershard_764315.py wait
+      - name: wait-17
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+        run: timeout 580 python3 runner_runnershard_764315.py wait
+      - name: wait-18
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+        run: timeout 580 python3 runner_runnershard_764315.py wait
+      - name: wait-19
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+        run: timeout 580 python3 runner_runnershard_764315.py wait
+      - name: wait-20
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+        run: timeout 580 python3 runner_runnershard_764315.py wait
+      - name: wait-21
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+        run: timeout 580 python3 runner_runnershard_764315.py wait
+      - name: wait-22
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+        run: timeout 580 python3 runner_runnershard_764315.py wait
+      - name: wait-23
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+        run: timeout 580 python3 runner_runnershard_764315.py wait
+      - name: wait-24
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+        run: timeout 580 python3 runner_runnershard_764315.py wait
+      - name: wait-25
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+        run: timeout 580 python3 runner_runnershard_764315.py wait
+      - name: wait-26
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+        run: timeout 580 python3 runner_runnershard_764315.py wait
+      - name: wait-27
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+        run: timeout 580 python3 runner_runnershard_764315.py wait
+      - name: wait-28
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+        run: timeout 580 python3 runner_runnershard_764315.py wait
+      - name: wait-29
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+        run: timeout 580 python3 runner_runnershard_764315.py wait
+      - name: wait-30
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+        run: timeout 580 python3 runner_runnershard_764315.py wait
+      - name: wait-31
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+        run: timeout 580 python3 runner_runnershard_764315.py wait
+      - name: fire
+        if: always()
+        timeout-minutes: 40
+        env:
+          RUNNERSHARD_KEYS: ${{ secrets.RUNNERSHARD_KEYS }}
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          CAP: "120000"
+          LEVEL_WALL_S: "900"
+          WALL_S: "1500"
+          FIRE_HARD_S: "2100"
+        run: timeout 2400 python3 runner_runnershard_764315.py fire
+      - name: sum
+        if: always()
+        env:
+          RUNNERSHARD_KEYS: ${{ secrets.RUNNERSHARD_KEYS }}
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+        run: timeout 240 python3 runner_runnershard_764315.py sum
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: runnershard-${{ matrix.shard }}
+          path: out_${{ matrix.shard }}
+          if-no-files-found: warn
