@@ -5,22 +5,18 @@ jobs:
   fetch:
     runs-on: ubuntu-latest
     steps:
-      - name: Crawl docs
+      - name: Crawl sitemaps
         run: |
-          mkdir -p out3
+          mkdir -p out4
           UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
-          fetch() { n="$1"; u="$2"; curl -skL -m 20 -A "$UA" -o "out3/$n" -w "$u -> %{http_code} %{size_download}\n" "$u" || true; }
-          fetch docs_index.html "https://cognivis.ai/docs/"
-          fetch sitemap.xml "https://cognivis.ai/sitemap.xml"
-          fetch docs_sitemap.xml "https://cognivis.ai/docs/sitemap.xml"
-          grep -oE 'href="/docs/[^"#?]+' out3/docs_index.html | sed 's/href="//' | sort -u | head -120 > docpaths.txt
-          cat out3/sitemap.xml out3/docs_sitemap.xml 2>/dev/null | grep -oE 'https://cognivis\.ai/docs/[^< "]+' | sed 's#https://cognivis.ai##' | sort -u | head -150 >> docpaths.txt
-          sort -u docpaths.txt -o docpaths.txt
-          echo "doc paths: $(wc -l < docpaths.txt)"
-          while read p; do n=$(echo "$p" | tr '/' '_'); curl -skL -m 15 -A "$UA" -o "out3/d$n.html" "https://cognivis.ai$p" -w "$p %{http_code} %{size_download}\n" || true; sleep 0.15; done < docpaths.txt
+          for sm in en pl de es fr media; do curl -skL -m 20 -A "$UA" -o "out4/sm_$sm.xml" "https://cognivis.ai/$sm/sitemap.xml" -w "$sm %{http_code} %{size_download}\n" || true; done
+          cat out4/sm_*.xml | grep -oE '<loc>[^<]+' | sed 's/<loc>//' | sort -u > urls.txt
+          echo "urls: $(wc -l < urls.txt)"
+          head -200 urls.txt > urls200.txt
+          while read u; do n=$(echo "$u" | sed 's#https://##; s#[/?&=]#_#g'); curl -skL -m 15 -A "$UA" -o "out4/$n.html" "$u" -w "$u %{http_code} %{size_download}\n" || true; sleep 0.1; done < urls200.txt
           echo '--- hits ---'
-          grep -RoiE 'n8n\.cognivis\.ai[^" <>]*|https?://[^" <>]*n8n[^" <>]*|/form/[A-Za-z0-9_-]+|/webhook[a-zA-Z0-9/_-]*' out3 || true
+          grep -RoiE 'n8n\.cognivis\.ai[^" <>]*|https?://[^" <>]*n8n[^" <>]*|/form/[A-Za-z0-9_-]+|/webhook[a-zA-Z0-9/_-]*' out4 || true
       - uses: actions/upload-artifact@v4
         with:
-          name: fetch764625c
-          path: out3
+          name: fetch764625d
+          path: out4
