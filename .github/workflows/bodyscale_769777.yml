@@ -1,0 +1,47 @@
+name: bodyscale_769777
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: "nominal t0 epoch (runner fires on start; no wait chain)"
+        required: false
+        default: "0"
+permissions:
+  contents: read
+jobs:
+  bodyscale:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: opscale
+    env:
+      BODYSCALE_OUT: out_bodyscale
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: bodyscale/769777
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: deps
+        run: pip install -q boto3
+      - name: preflight
+        env:
+          BODYSCALE_KEYS: ${{ secrets.BODYSCALE_KEYS }}
+        run: timeout 180 python3 runner_bodyscale_769777.py preflight
+      - name: selftest
+        env:
+          BODYSCALE_KEYS: ${{ secrets.BODYSCALE_KEYS }}
+        run: timeout 300 python3 runner_bodyscale_769777.py selftest
+      - name: fire
+        env:
+          BODYSCALE_KEYS: ${{ secrets.BODYSCALE_KEYS }}
+        run: timeout 2400 python3 runner_bodyscale_769777.py fire
+      - name: sum
+        if: always()
+        run: timeout 120 python3 runner_bodyscale_769777.py sum
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bodyscale-all
+          path: out_bodyscale/
+          if-no-files-found: warn
