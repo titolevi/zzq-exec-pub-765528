@@ -1,2 +1,1 @@
-# ASYNCINV2CLOSE intent 767651
-one-shot residual cleaner branch; deployed 2026-12-05T12:24:45Z
+STUB asyncinv2close/767651 cleaned (intent 767651) 2026-12-05T12:25:38Z
