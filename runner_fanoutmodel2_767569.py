@@ -777,7 +777,7 @@ def sum_phase():
             detail["cross_region"] = cross_summary
             detail["cross_generalizes"] = all(v["generalizes"] for v in cross_summary.values()) if cross_summary else None
     res["verdict"] = verdict
-    res["verdict_full"] = "FANOUTMODEL_%s" % verdict
+    res["verdict_full"] = "FANOUTMODEL2_%s" % verdict
     res["detail"] = detail
     with open(os.path.join(OUT_DIR, "FINAL.json"), "w", encoding="utf-8") as f:
         json.dump(res, f, ensure_ascii=False, indent=2, default=str)
