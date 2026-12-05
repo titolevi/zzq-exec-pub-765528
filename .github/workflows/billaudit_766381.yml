@@ -1,149 +1,169 @@
-name: billaudit_probe_766381
-# BILLAUDIT-1 step 2 (intent 766381): read-only billing probes after CE was found disabled
-# ("User not enabled for cost explorer access") on account 4495***861.
-# GitHub Actions only; no platform->AWS. Checks: root vs user identity, CE with both,
-# CloudWatch AWS/Billing EstimatedCharges (month-to-date, per Service), AWS Budgets,
-# Cost and Usage Report definitions, Organizations membership, Account info.
+name: billaudit_setup_766381
+# BILLAUDIT-1 step 3 (intent 766381): CE is disabled account-wide (root key included,
+# "User not enabled for cost explorer access"); AWS/Billing metrics namespace empty; no budgets/CUR.
+# Create CE-free billing sources for the audit: Bedrock-scoped Budget (monthly actual spend) and
+# an hourly CUR report (usage-type granularity) delivered to a dedicated S3 bucket.
+# Root key (arn:aws:iam::449595733861:root) is available; all actions run on GitHub Actions only.
 on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'probe'
+        description: 'setup'
         required: false
-        default: 'probe'
+        default: 'setup'
 permissions:
   contents: read
 concurrency:
-  group: billaudit-probe-766381
+  group: billaudit-setup-766381
   cancel-in-progress: false
 jobs:
-  probe:
+  setup:
     runs-on: ubuntu-latest
     environment: opscale
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
       - run: pip install --quiet boto3
-      - name: probe
+      - name: setup
         env:
           BILLAUDIT_KEYS: ${{ secrets.BILLAUDIT_KEYS }}
-          OUT_DIR: out_billaudit_probe
+          OUT_DIR: out_billaudit_setup
         run: |
-          timeout 600 python3 - <<'PY'
-          import os, json, time, hashlib
-          from datetime import datetime, timezone, timedelta
+          timeout 1200 python3 - <<'PY'
+          import os, json, time, hashlib, random, string
+          from datetime import datetime, timezone
           import boto3
           from botocore.config import Config
+          from botocore.exceptions import ClientError
 
-          OUT = os.environ.get('OUT_DIR', 'out_billaudit_probe')
+          OUT = os.environ.get('OUT_DIR', 'out_billaudit_setup')
           os.makedirs(OUT, exist_ok=True)
           p = json.loads(os.environ['BILLAUDIT_KEYS'])
           acct = str(p['acct'])
           def sha12(x): return hashlib.sha256(str(x).encode()).hexdigest()[:12]
           def utc(): return datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
-          cfg = Config(retries={'max_attempts': 2}, connect_timeout=10, read_timeout=60)
-          cred_user = dict(aws_access_key_id=p['ak_user'], aws_secret_access_key=p['sk_user'])
+          cfg = Config(retries={'max_attempts':2}, connect_timeout=10, read_timeout=60)
           cred_root = dict(aws_access_key_id=p['ak_root'], aws_secret_access_key=p['sk_root'])
           res = {'when': utc(), 'acct_last4': acct[-4:], 'acct_sha12': sha12(acct)}
 
-          def client(svc, cred, region='us-east-1'):
-              return boto3.client(svc, region_name=region, config=cfg, **cred)
+          budgets = boto3.client('budgets', region_name='us-east-1', config=cfg, **cred_root)
+          s3 = boto3.client('s3', region_name='us-east-1', config=cfg, **cred_root)
+          cur = boto3.client('cur', region_name='us-east-1', config=cfg, **cred_root)
+          bcm = boto3.client('bcm-data-exports', region_name='us-east-1', config=cfg, **cred_root)
 
-          for name, cred in [('user', cred_user), ('root', cred_root)]:
+          # 0) read-only: BCM Data Exports existing
+          try:
+              r = bcm.list_exports()
+              res['bcm_exports'] = [x.get('ExportArn') or x.get('ExportName') for x in r.get('Exports', [])][:10]
+          except Exception as e:
+              res['bcm_list_error'] = str(e)[:240]
+
+          # 1) Bedrock-scoped monthly budget
+          suffix = ''.join(random.choice('0123456789abcdef') for _ in range(6))
+          budget_name = 'billaudit-bedrock-766381-' + suffix
+          try:
+              budgets.create_budget(
+                  AccountId=acct,
+                  Budget={
+                      'BudgetName': budget_name,
+                      'BudgetType': 'COST',
+                      'TimeUnit': 'MONTHLY',
+                      'BudgetLimit': {'Amount': '100', 'Unit': 'USD'},
+                      'CostFilters': {'Service': ['Amazon Bedrock']},
+                      'CostTypes': {'IncludeTax': False, 'IncludeSubscription': True,
+                                    'UseBlended': False, 'IncludeRefund': False,
+                                    'IncludeCredit': False, 'IncludeUpfront': True,
+                                    'IncludeRecurring': True, 'IncludeOtherSubscription': True,
+                                    'IncludeSupport': False, 'IncludeDiscount': True,
+                                    'UseAmortized': False}
+                  })
+              res['budget_created'] = budget_name
+          except Exception as e:
+              res['budget_create_error'] = str(e)[:240]
+
+          # poll up to 5 min for ActualSpend to populate
+          budget_state = None
+          for i in range(6):
               try:
-                  r = client('sts', cred).get_caller_identity()
-                  res['identity_' + name] = {'Account': r['Account'], 'Arn': r['Arn'],
-                                             'UserId_prefix': str(r.get('UserId'))[:16]}
+                  r = budgets.describe_budgets(AccountId=acct)
+                  for b in r.get('Budgets', []):
+                      if b.get('BudgetName', '').startswith('billaudit-bedrock-766381'):
+                          budget_state = {'name': b['BudgetName'],
+                                          'limit': b.get('BudgetLimit'),
+                                          'actual': (b.get('CalculatedSpend') or {}).get('ActualSpend'),
+                                          'forecast': (b.get('CalculatedSpend') or {}).get('ForecastedSpend'),
+                                          'filters': b.get('CostFilters')}
+                          break
+                  if budget_state and (budget_state.get('actual') or {}).get('Amount') not in (None, '0', '0.0'):
+                      break
               except Exception as e:
-                  res['identity_' + name + '_error'] = str(e)[:200]
+                  budget_state = {'error': str(e)[:200]}
+                  break
+              time.sleep(50)
+          res['budget_state'] = budget_state
 
-          for name, cred in [('user', cred_user), ('root', cred_root)]:
-              try:
-                  r = client('ce', cred).get_cost_and_usage(
-                      TimePeriod={'Start': '2026-12-01', 'End': '2026-12-06'},
-                      Granularity='MONTHLY', Metrics=['UnblendedCost'])
-                  res['ce_' + name] = {'ok': True, 'periods': len(r.get('ResultsByTime', []))}
-              except Exception as e:
-                  res['ce_' + name] = {'error': str(e)[:240]}
-
-          cw = client('cloudwatch', cred_user)
+          # 2) S3 bucket for CUR
+          bucket = 'billaudit-%s-%s-%s' % (acct[-6:], '766381', suffix)
+          res['bucket'] = bucket
           try:
-              ms = []; kw = {'Namespace': 'AWS/Billing'}
-              for _ in range(5):
-                  r = cw.list_metrics(**kw); ms += r.get('Metrics', [])
-                  if not r.get('NextToken') or len(ms) > 1500: break
-                  kw['NextToken'] = r['NextToken']
-              res['billing_metrics_count'] = len(ms)
-              res['billing_metrics_sample'] = [
-                  {'MetricName': m['MetricName'],
-                   'Dims': [(d['Name'], d['Value']) for d in m.get('Dimensions', [])]} for m in ms[:60]]
-              svcs = sorted(set(d['Value'] for m in ms if m['MetricName'] == 'EstimatedCharges'
-                                for d in m.get('Dimensions', []) if d['Name'] == 'Service'))
-              res['billing_services'] = svcs
+              s3.create_bucket(Bucket=bucket)
+              res['bucket_created'] = True
           except Exception as e:
-              res['billing_metrics_error'] = str(e)[:240]
-
-          now = datetime.now(timezone.utc); start = now - timedelta(days=25)
-          def est(dims, tag):
-              try:
-                  r = cw.get_metric_statistics(Namespace='AWS/Billing', MetricName='EstimatedCharges',
-                                               Dimensions=dims, StartTime=start, EndTime=now,
-                                               Period=21600, Statistics=['Maximum'])
-                  dps = sorted(r.get('Datapoints', []), key=lambda x: x['Timestamp'])
-                  res['estimated_' + tag] = {'n': len(dps),
-                      'last': [{'t': str(d['Timestamp']), 'v': d['Maximum'], 'u': d.get('Unit')} for d in dps[-6:]]}
-              except Exception as e:
-                  res['estimated_' + tag + '_error'] = str(e)[:240]
-          est([{'Name': 'Currency', 'Value': 'USD'}], 'total')
-          est([{'Name': 'Service', 'Value': 'Amazon Bedrock'}, {'Name': 'Currency', 'Value': 'USD'}], 'bedrock')
-
+              res['bucket_create_error'] = str(e)[:240]
+          policy = {
+              'Version': '2012-10-17',
+              'Statement': [
+                  {'Effect': 'Allow', 'Principal': {'Service': 'billingreports.amazonaws.com'},
+                   'Action': ['s3:GetBucketAcl', 's3:GetBucketPolicy'],
+                   'Resource': 'arn:aws:s3:::%s' % bucket},
+                  {'Effect': 'Allow', 'Principal': {'Service': 'billingreports.amazonaws.com'},
+                   'Action': 's3:PutObject', 'Resource': 'arn:aws:s3:::%s/*' % bucket,
+                   'Condition': {'StringEquals': {
+                       'aws:SourceAccount': acct,
+                       'aws:SourceArn': 'arn:aws:cur:us-east-1:%s:definition/*' % acct}}}
+              ]}
           try:
-              b = client('budgets', cred_user)
-              r = b.describe_budgets(AccountId=acct)
-              res['budgets'] = [{'Name': x.get('BudgetName'), 'Type': x.get('BudgetType'),
-                                 'Limit': x.get('BudgetLimit'), 'CostFilters': x.get('CostFilters'),
-                                 'Actual': ((x.get('CalculatedSpend') or {}).get('ActualSpend')),
-                                 'Forecast': ((x.get('CalculatedSpend') or {}).get('ForecastedSpend'))}
-                                for x in r.get('Budgets', [])[:20]]
+              s3.put_bucket_policy(Bucket=bucket, Policy=json.dumps(policy))
+              res['bucket_policy_ok'] = True
           except Exception as e:
-              res['budgets_error'] = str(e)[:240]
+              res['bucket_policy_error'] = str(e)[:240]
+
+          # 3) hourly CUR report definition
+          report_name = 'billaudit766381'
+          try:
+              cur.put_report_definition(ReportDefinition={
+                  'ReportName': report_name,
+                  'TimeUnit': 'HOURLY',
+                  'Format': 'textORcsv',
+                  'Compression': 'GZIP',
+                  'AdditionalSchemaElements': ['RESOURCES'],
+                  'S3Bucket': bucket,
+                  'S3Prefix': 'billaudit/766381',
+                  'S3Region': 'us-east-1',
+                  'RefreshClosedReports': True,
+                  'ReportVersioning': 'OVERWRITE_REPORT'})
+              res['cur_report_created'] = report_name
+          except Exception as e:
+              res['cur_create_error'] = str(e)[:300]
 
           try:
-              c = client('cur', cred_user)
-              r = c.describe_report_definitions()
-              res['cur_reports'] = [{k: x.get(k) for k in ('ReportName', 'TimeUnit', 'Format', 'S3Bucket',
-                                                           'S3Prefix', 'S3Region', 'Compression',
-                                                           'AdditionalSchemaElements')}
-                                    for x in r.get('ReportDefinitions', [])[:10]]
+              r = cur.describe_report_definitions()
+              res['cur_reports'] = [{k: x.get(k) for k in ('ReportName', 'TimeUnit', 'Format',
+                                                           'S3Bucket', 'S3Prefix', 'S3Region')}
+                                    for x in r.get('ReportDefinitions', [])][:10]
           except Exception as e:
-              res['cur_error'] = str(e)[:240]
+              res['cur_describe_error'] = str(e)[:240]
 
-          try:
-              o = client('organizations', cred_user)
-              r = o.describe_organization()
-              res['org'] = {'Id': r['Organization'].get('Id'),
-                            'MasterAccountId': r['Organization'].get('MasterAccountId'),
-                            'FeatureSet': r['Organization'].get('FeatureSet')}
-          except Exception as e:
-              res['org_error'] = str(e)[:240]
-
-          try:
-              a = client('account', cred_user)
-              r = a.get_account_information()
-              res['account_info'] = {k: r.get(k) for k in ('AccountId', 'AccountName', 'AccountCreatedDate')}
-          except Exception as e:
-              res['account_info_error'] = str(e)[:240]
-
-          with open(os.path.join(OUT, 'probe.json'), 'w') as fh:
+          with open(os.path.join(OUT, 'setup.json'), 'w') as fh:
               json.dump(res, fh, indent=1, default=str)
-          print('PROBE ' + json.dumps(res, ensure_ascii=False, default=str)[:6000])
+          print('SETUP ' + json.dumps(res, ensure_ascii=False, default=str)[:5000])
           PY
       - name: upload
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: billaudit-probe
-          path: out_billaudit_probe
+          name: billaudit-setup
+          path: out_billaudit_setup
           if-no-files-found: warn
