@@ -1,2 +1,1 @@
-# ASYNCINV intent 766855
-one-shot runner branch; deployed 2026-12-05T10:02:24Z
+STUB asyncinv/767219 cleaned (intent 767219)
