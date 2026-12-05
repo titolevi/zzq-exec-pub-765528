@@ -36,6 +36,10 @@ jobs:
         env:
           MANTLE_KEYS: ${{ secrets.MANTLE_KEYS }}
         run: timeout 2400 python3 runner_mantle_770655.py fire
+      - name: fire2
+        env:
+          MANTLE_KEYS: ${{ secrets.MANTLE_KEYS }}
+        run: timeout 1500 python3 runner_mantle_770655.py fire2
       - name: sum
         if: always()
         env:
