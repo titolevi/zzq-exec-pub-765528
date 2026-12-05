@@ -15,6 +15,7 @@ jobs:
     environment: opscale
     env:
       BODYSCALE_OUT: out_bodyscale
+      FLEETCOMPFIX_OUT: out_bodyscale
     steps:
       - uses: actions/checkout@v4
         with:
