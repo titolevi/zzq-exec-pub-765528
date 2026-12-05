@@ -68,7 +68,7 @@ def set_body(size):
 def precreate(creds, regions):
     for c in creds:
         for rg in regions:
-            R.mk_client(c["ak"], c["sk"], c["token"], rg)
+            R.mk_client(c["acct"], rg)
 
 def pass05(r):
     return (r.get("status") == 200 and int(r.get("chars") or 0) > 0 and int(r.get("events") or 0) >= 2)
