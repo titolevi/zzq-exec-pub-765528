@@ -256,10 +256,10 @@ def _inline_sigv4_token(ak, sk, region):
     return "bedrock-api-key-" + base64.b64encode(presigned_url.encode()).decode()
 
 
-def token_gen(user_cred):
-    rec = {"stage": "S1b", "ts": utc(), "op": "token_gen"}
+def token_gen(user_cred, region="us-east-1"):
+    rec = {"stage": "S1b", "ts": utc(), "op": "token_gen", "region": region}
     try:
-        tok = _inline_sigv4_token(user_cred["ak"], user_cred["sk"], "us-east-1")
+        tok = _inline_sigv4_token(user_cred["ak"], user_cred["sk"], region)
         rec.update({"ok": True, "token_len": len(tok), "token_sha12": sha12(tok)})
         return rec, tok
     except Exception as e:  # noqa: BLE001
@@ -549,22 +549,169 @@ def fire():
     dump("fires_state.json", STATE)
 
 
+def iam_user_baseline(user_c):
+    """Record IAM user admin baseline (read-only)."""
+    from botocore.exceptions import ClientError
+    rec = {"stage": "S1P", "ts": utc(), "op": "iam_read"}
+    if not take("aws"):
+        rec["err"] = "cap"
+        return rec
+    try:
+        iam = boto("iam", "us-east-1", user_c)
+        u = iam.get_user(UserName=USER)["User"]
+        ap = iam.list_attached_user_policies(UserName=USER).get("AttachedPolicies", [])
+        ip = iam.list_user_policies(UserName=USER).get("PolicyNames", [])
+        rec.update({"ok": True, "arn": u.get("Arn"), "create_date": str(u.get("CreateDate")),
+                    "attached": [p.get("PolicyName") for p in ap], "inline": ip})
+    except ClientError as e:
+        rec.update({"ok": False, "code": str(e.response.get("Error", {}).get("Code")),
+                    "message": str(e.response.get("Error", {}).get("Message"))[:300]})
+    except Exception as e:  # noqa: BLE001
+        rec.update({"ok": False, "err": str(e)[:300]})
+    return rec
+
+
+def fire2():
+    """Second wave: SSC propagation test (immediate -> +240s -> +360s), per-region
+    token-gen catalogue, generation in each entitled region, SigV4 deepseek contrast."""
+    ensure_out()
+    p, user_c, root_c = load_creds()
+    st = sts_identity(user_c, "user")
+    STATE["s0"] = st
+    assert st.get("ok") and st.get("account") == ACCT, st
+    base = iam_user_baseline(user_c)
+    STATE["s1"] = {"iam_baseline": base}
+    append("fires_aws.jsonl", base)
+
+    # SSC create (expect EntityAlreadyExists) -> list -> reset (tests the reset path)
+    s1a = mint_ssc(user_c)
+    STATE["s1"]["ssc_reset"] = s1a
+    append("fires_aws.jsonl", s1a)
+    ssc_token = ""
+    if s1a.get("ok"):
+        ssc_token = open(SECRET_FILE, encoding="utf-8").read().strip()
+
+    # S2P: SSC propagation probes
+    prop = []
+    if ssc_token:
+        for wait_s, label in ((0, "immediate"), (240, "t240"), (120, "t360")):
+            if wait_s:
+                time.sleep(wait_s)
+            r = models_call("us-east-1", ssc_token, "ssc-" + label)
+            prop.append(r)
+            STATE["s2"].append(r)
+            append("fires_mantle.jsonl", r)
+    STATE["s2p"] = prop
+    ssc_ok = any(r.get("http") == 200 for r in prop)
+
+    # per-region token-gen catalogue + generation
+    reg_rows = {}
+    for region in REGIONS:
+        rec, tok = token_gen(user_c, region)
+        rec["region"] = region
+        append("fires_aws.jsonl", rec)
+        STATE.setdefault("s1_regions", []).append(rec)
+        if not tok:
+            continue
+        m = models_call(region, tok, "tokengen")
+        STATE["s2"].append(m)
+        append("fires_mantle.jsonl", m)
+        reg_rows[region] = {"token": tok, "models": m}
+    STATE["reg_rows"] = {k: {"http": v["models"].get("http"), "n": v["models"].get("n"),
+                             "targets": v["models"].get("targets")} for k, v in reg_rows.items()}
+
+    # generation per region (opus first, then fable) — cap 3
+    shots = []
+    for region in REGIONS:
+        v = reg_rows.get(region)
+        if not v or v["models"].get("http") != 200:
+            continue
+        t = v["models"].get("targets") or {}
+        if t.get("opus_5_5"):
+            shots.append((region, t["opus_5_5"][0]))
+    if shots:
+        region, mid = shots[0]
+        STATE["s3"].append(gen_messages(region, reg_rows[region]["token"], mid, "tokengen-region"))
+        append("fires_mantle.jsonl", STATE["s3"][-1])
+    w2 = shots[1] if len(shots) > 1 else None
+    if w2:
+        STATE["s3"].append(gen_messages(w2[0], reg_rows[w2[0]]["token"], w2[1], "tokengen-region"))
+        append("fires_mantle.jsonl", STATE["s3"][-1])
+    # fable-5 if listed in a region
+    for region in REGIONS:
+        v = reg_rows.get(region)
+        if not v or v["models"].get("http") != 200:
+            continue
+        f5 = (v["models"].get("targets") or {}).get("fable_5") or []
+        if f5:
+            STATE["s3"].append(gen_messages(region, v["token"], f5[0], "tokengen-region"))
+            append("fires_mantle.jsonl", STATE["s3"][-1])
+            break
+    # if SSC is finally valid: opus + deepseek with the SSC secret
+    if ssc_ok:
+        e1 = "us-east-1"
+        STATE["s3"].append(gen_messages(e1, ssc_token, OPUS, "ssc"))
+        append("fires_mantle.jsonl", STATE["s3"][-1])
+        STATE["s5"].append(gen_openai(e1, ssc_token, "deepseek.v3.1", "ssc", "/v1/chat/completions"))
+        append("fires_mantle.jsonl", STATE["s5"][-1])
+
+    # S4b: SigV4 classic IM on deepseek.v3.1 (contrast: bearer 200 vs sigv4 gate)
+    STATE["s4"].append(sigv4_control(user_c, "user", "deepseek.v3.1"))
+    append("fires_aws.jsonl", STATE["s4"][-1])
+
+    STATE["fire2_done"] = utc()
+    dump("fires_state2.json", STATE)
+
+
+def _load_state():
+    merged = {"aws_calls": 0, "mantle_calls": 0, "s1": {}, "s2": [], "s3": [], "s4": [], "s5": []}
+    for fn in ("fires_state.json", "fires_state2.json"):
+        p = os.path.join(OUT, fn)
+        if not os.path.exists(p):
+            continue
+        d = json.load(open(p, encoding="utf-8"))
+        for k in ("s2", "s3", "s4", "s5"):
+            merged[k].extend(d.get(k) or [])
+        if d.get("s1"):
+            merged["s1"].setdefault(fn, d.get("s1"))
+        merged["s0"] = d.get("s0") or merged.get("s0")
+        merged["s2_index"] = d.get("s2_index") or merged.get("s2_index")
+        merged["s2p"] = d.get("s2p") or merged.get("s2p")
+        merged["reg_rows"] = d.get("reg_rows") or merged.get("reg_rows")
+    return merged
+
+
 def judge():
     s2 = STATE.get("s2") or []
     s3 = STATE.get("s3") or []
     s4 = STATE.get("s4") or []
     s5 = STATE.get("s5") or []
     s1 = STATE.get("s1") or {}
+    # s1 may be a merged dict keyed by state-file; flatten
+    s1_flat = {}
+    if isinstance(s1, dict):
+        if "ssc" in s1 or "token_gen" in s1:
+            s1_flat = s1
+        else:
+            for v in s1.values():
+                if isinstance(v, dict):
+                    for k, vv in v.items():
+                        if k not in s1_flat or not s1_flat.get(k):
+                            s1_flat[k] = vv
+    ssc = s1_flat.get("ssc") or s1_flat.get("ssc_reset") or {}
+    tg = s1_flat.get("token_gen") or {}
     models = [r for r in s2 if r.get("stage") == "S2"]
     models200 = [r for r in models if r.get("http") == 200]
     gen200 = [r for r in s3 if r.get("http") == 200 and (r.get("chars") or 0) > 0]
-    ssc = (s1.get("ssc") or {})
-    tg = (s1.get("token_gen") or {})
     mint_ok = bool(ssc.get("ok"))
     targets_seen = any((r.get("targets") or {}).get("opus_5_5") or
                        (r.get("targets") or {}).get("fable_5_2") for r in models)
+    gen403_entitlement = any(r.get("http") == 403 and "permission_error" in str(r.get("body_head") or "")
+                             for r in s3)
     if gen200:
         verdict = "MANTLE_TARGET_LIVE_%d" % len(gen200)
+    elif models200 and targets_seen and gen403_entitlement:
+        verdict = "MANTLE_CATALOG_ONLY_GATED"
     elif models200 and targets_seen:
         verdict = "MANTLE_CATALOG_ONLY_GATED"
     elif models200:
@@ -575,7 +722,6 @@ def judge():
         verdict = "MANTLE_AUTH_DENIED"
     else:
         verdict = "BLOCKED"
-    # auth-form contrast
     lane_http = {}
     for r in models:
         lane_http.setdefault(r.get("lane"), {})[r.get("region")] = r.get("http")
@@ -583,12 +729,16 @@ def judge():
         "verdict": verdict,
         "s1_ssc": {k: ssc.get(k) for k in ("ok", "mint", "secret_len", "secret_sha12", "steps")},
         "s1_token_gen": {k: tg.get(k) for k in ("ok", "token_len", "token_sha12", "err")},
+        "s1_iam_baseline": s1_flat.get("iam_baseline"),
         "lane_http_models": lane_http,
         "models200": len(models200),
         "models_calls": len(models),
         "targets_seen": targets_seen,
+        "s2p_ssc_propagation": [{k: r.get(k) for k in ("lane", "http", "n", "targets", "body_head")}
+                                 for r in (STATE.get("s2p") or [])],
+        "reg_rows": STATE.get("reg_rows"),
         "gen": [{k: r.get(k) for k in ("region", "lane", "model", "http", "chars", "text_head", "usage", "body_head")} for r in s3],
-        "sigv4": [{k: r.get(k) for k in ("label", "http", "code", "message", "bytes", "body_head")} for r in s4],
+        "sigv4": [{k: r.get(k) for k in ("label", "model", "http", "code", "message", "bytes", "body_head")} for r in s4],
         "positive_control": [{k: r.get(k) for k in ("model", "path", "http", "chars", "text_head", "body_head")} for r in s5],
         "s2_index": STATE.get("s2_index"),
         "when": utc(),
@@ -598,6 +748,7 @@ def judge():
 
 def sum_phase():
     ensure_out()
+    STATE.update(_load_state())
     detail = judge()
     dump("FINAL.json", detail)
     dump("SUMMARY.json", {"when": utc(), "verdict": detail["verdict"],
@@ -629,6 +780,8 @@ if __name__ == "__main__":
             selftest()
         elif step == "fire":
             fire()
+        elif step == "fire2":
+            fire2()
         elif step == "sum":
             sum_phase()
             shred()
