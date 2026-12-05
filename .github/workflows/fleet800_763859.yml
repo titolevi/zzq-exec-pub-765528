@@ -1,0 +1,233 @@
+name: fleet800_763859
+# FLEET800 (intent 763859): 16K body x 780-800 lane grid
+# (39 clean accounts actual [36 REGIONEXPAND2 + 3 OP-200-proven clean-40 additions]
+#  x 10 OP-allowlisted regions x 2 bare models x depth 1), 900 s sustain.
+# Design ceiling 40 accts -> 800 lanes; one clean-40 survivor (294252701629) is
+# excluded for lack of any OP-200 history, so the fired grid is 780 lanes.
+# Material new mechanism: REGIONEXPAND2 proved 10-region x 720 lane linear at 300 s
+# (fact#763835); FLEET9 proved 576 lane x 900 s no decay (fact#763344). This arm is
+# the first joint grid: do the region multiplier (x1.25) and account multiplier
+# (40/36) stack, and does 900 s sustain hold at ~800 lanes?
+# S0 STS -> S0_GATE bait gate -> REGION_MATRIX (39 x 10 x 2 = 780 lanes, depth 1) -> S1 run_level(780, 900 s).
+# WALL 1500 / FIRE_HARD 2100 / LEVEL_WALL 900s / CAP 120000.
+# Body = OPFUSION 16K prompt, byte-for-byte (sha256 8119a90a5e84492e4f13fe81f4454cc05b5ea2752b3c6c622a021273351eeb44).
+# Linear expectation: 554,949.8 x lanes/576; at 780 lanes = 751,494.5 chars/s; 0.8x = 601,195.6.
+# T0 default 1796445000 = 2026-12-05T04:30:00Z.
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: 'sync t0 epoch seconds'
+        required: false
+        default: '1796445000'
+permissions:
+  contents: read
+concurrency:
+  group: fleet800-763859
+  cancel-in-progress: false
+jobs:
+  fleet800:
+    runs-on: ubuntu-latest
+    environment: opscale
+    timeout-minutes: 360
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: fleet800/763859
+      - name: setup python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: pip
+        run: pip install --quiet boto3==1.43.116
+      - name: t0-assert
+        if: always()
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch || '1796445000' }}
+          EXPECT_T0: "2026-12-05T04:30:00Z"
+        run: |
+          got=$(date -u -d "@${SYNC_T0}" +%Y-%m-%dT%H:%M:%SZ)
+          echo "t0_assert epoch=$SYNC_T0 iso=$got expect=$EXPECT_T0"
+          test "$got" = "$EXPECT_T0"
+      - name: preflight
+        env:
+          FLEET800_KEYS: ${{ secrets.FLEET800_KEYS }}
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_fleet800
+        run: timeout 120 python3 runner_fleet800_763859.py preflight
+      - name: firepath-preflight
+        env:
+          OUT_DIR: out_fleet800
+        run: timeout 300 python3 runner_fleet800_763859.py firepathselftest
+      - name: wait-1
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_fleet800
+        run: timeout 580 python3 runner_fleet800_763859.py wait
+      - name: wait-2
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_fleet800
+        run: timeout 580 python3 runner_fleet800_763859.py wait
+      - name: wait-3
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_fleet800
+        run: timeout 580 python3 runner_fleet800_763859.py wait
+      - name: wait-4
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_fleet800
+        run: timeout 580 python3 runner_fleet800_763859.py wait
+      - name: wait-5
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_fleet800
+        run: timeout 580 python3 runner_fleet800_763859.py wait
+      - name: wait-6
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_fleet800
+        run: timeout 580 python3 runner_fleet800_763859.py wait
+      - name: wait-7
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_fleet800
+        run: timeout 580 python3 runner_fleet800_763859.py wait
+      - name: wait-8
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_fleet800
+        run: timeout 580 python3 runner_fleet800_763859.py wait
+      - name: wait-9
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_fleet800
+        run: timeout 580 python3 runner_fleet800_763859.py wait
+      - name: wait-10
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_fleet800
+        run: timeout 580 python3 runner_fleet800_763859.py wait
+      - name: wait-11
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_fleet800
+        run: timeout 580 python3 runner_fleet800_763859.py wait
+      - name: wait-12
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_fleet800
+        run: timeout 580 python3 runner_fleet800_763859.py wait
+      - name: wait-13
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_fleet800
+        run: timeout 580 python3 runner_fleet800_763859.py wait
+      - name: wait-14
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_fleet800
+        run: timeout 580 python3 runner_fleet800_763859.py wait
+      - name: wait-15
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_fleet800
+        run: timeout 580 python3 runner_fleet800_763859.py wait
+      - name: wait-16
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_fleet800
+        run: timeout 580 python3 runner_fleet800_763859.py wait
+      - name: wait-17
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_fleet800
+        run: timeout 580 python3 runner_fleet800_763859.py wait
+      - name: wait-18
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_fleet800
+        run: timeout 580 python3 runner_fleet800_763859.py wait
+      - name: wait-19
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_fleet800
+        run: timeout 580 python3 runner_fleet800_763859.py wait
+      - name: wait-20
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_fleet800
+        run: timeout 580 python3 runner_fleet800_763859.py wait
+      - name: wait-21
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_fleet800
+        run: timeout 580 python3 runner_fleet800_763859.py wait
+      - name: wait-22
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_fleet800
+        run: timeout 580 python3 runner_fleet800_763859.py wait
+      - name: wait-23
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_fleet800
+        run: timeout 580 python3 runner_fleet800_763859.py wait
+      - name: wait-24
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_fleet800
+        run: timeout 580 python3 runner_fleet800_763859.py wait
+      - name: wait-25
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_fleet800
+        run: timeout 580 python3 runner_fleet800_763859.py wait
+      - name: wait-26
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_fleet800
+        run: timeout 580 python3 runner_fleet800_763859.py wait
+      - name: wait-27
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_fleet800
+        run: timeout 580 python3 runner_fleet800_763859.py wait
+      - name: wait-28
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_fleet800
+        run: timeout 580 python3 runner_fleet800_763859.py wait
+      - name: wait-29
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_fleet800
+        run: timeout 580 python3 runner_fleet800_763859.py wait
+      - name: fire
+        if: always()
+        timeout-minutes: 40
+        env:
+          FLEET800_KEYS: ${{ secrets.FLEET800_KEYS }}
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_fleet800
+          CAP: "120000"
+          LEVEL_WALL_S: "900"
+          WALL_S: "1500"
+          FIRE_HARD_S: "2100"
+        run: timeout 2400 python3 runner_fleet800_763859.py fire
+      - name: sum
+        if: always()
+        env:
+          SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OUT_DIR: out_fleet800
+        run: timeout 240 python3 runner_fleet800_763859.py sum
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fleet800-all
+          path: |
+            out_fleet800
+          if-no-files-found: warn
