@@ -202,8 +202,9 @@ def cmd_preflight():
 
 # -------------------------------------------------------------------- wait
 def cmd_wait():
-    sealed = load_sealed()
-    t0 = int(os.environ.get("SYNC_T0") or sealed.get("t0") or 0)
+    t0 = int(os.environ.get("SYNC_T0") or 0)
+    if not t0:
+        t0 = int(load_sealed().get("t0") or 0)
     left = t0 - now()
     if left > 30:
         time.sleep(min(535, int(left) - 10))
