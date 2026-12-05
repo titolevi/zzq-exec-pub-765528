@@ -1,2 +1,1 @@
-# BODYAMP2 intent 764720
-one-shot runner branch; deployed 2026-12-05T03:32:57Z
+# STUB - bodyamp2/764720 closed by CLEAN i766164
