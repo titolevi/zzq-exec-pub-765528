@@ -417,7 +417,21 @@ def phase_selftest():
         make_client = real_make
         STAGE_WALL_S, STAGE_HARD_S = real_wall, real_hard
     ok += 1
-    print("SELFTEST_OK %d/5 PROMPT_SHA=%s LEN=%d" % (ok, PROMPT_SHA, len(PROMPT)))
+    # 6) preflight report formatting (catches format-slot defects without the real secret)
+    fake = {"tag": "ACCTBUCKET", "t0": SYNC_T0,
+            "creds": [{"acct": "087448814821", "ak": "AKIA" + "A" * 16,
+                       "sk": "B" * 40, "principal": "p"}]}
+    line = preflight_report(fake)
+    assert line.startswith("PREFLIGHT_OK") and "acct_sha12=" in line and "principal=p" in line, line
+    ok += 1
+    print("SELFTEST_OK %d/6 PROMPT_SHA=%s LEN=%d" % (ok, PROMPT_SHA, len(PROMPT)))
+
+
+def preflight_report(d):
+    c = d["creds"][0]
+    return ("PREFLIGHT_OK tag=%s t0=%s acct=%s acct_sha12=%s ak_sha12=%s sk_sha12=%s principal=%s" % (
+        d.get("tag"), d.get("t0"), c.get("acct"), sha12(c.get("acct", "")), sha12(c["ak"]), sha12(c["sk"]),
+        c.get("principal", "")[:48]))
 
 
 def phase_preflight():
@@ -425,9 +439,7 @@ def phase_preflight():
     if int(d.get("t0", 0)) != SYNC_T0:
         raise SystemExit("sealed t0 %s != SYNC_T0 %s" % (d.get("t0"), SYNC_T0))
     c = d["creds"][0]
-    print("PREFLIGHT_OK tag=%s t0=%s acct=%s acct_sha12=%s ak_sha12=%s sk_sha12=%s principal=%s" % (
-        d.get("tag"), d.get("t0"), c.get("acct"), sha12(c["ak"]), sha12(c["sk"]),
-        c.get("principal", "")[:48]))
+    print(preflight_report(d))
 
 
 def phase_s0(cred, meta):
