@@ -7,7 +7,7 @@ env:
   SYNC_T0: "1796486400"
 jobs:
   run:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     timeout-minutes: 300
     environment: opscale
     steps:
@@ -20,6 +20,7 @@ jobs:
           PROFILEALIAS_KEYS: ${{ secrets.PROFILEALIAS_KEYS }}
         run: |
           python3 -c "import os;print('SECRET_ENV_LEN',len(os.environ.get('PROFILEALIAS_KEYS') or ''))"
+          python3 -c "import boto3,sys;print('boto3',boto3.__version__,sys.version.split()[0])"
       - name: selftest
         run: python3 runner_profilealias_768093.py selftest
       - name: preflight
