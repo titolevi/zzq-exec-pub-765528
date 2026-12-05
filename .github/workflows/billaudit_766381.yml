@@ -137,8 +137,8 @@ jobs:
               res['account_info_error'] = str(e)[:240]
 
           with open(os.path.join(OUT, 'probe.json'), 'w') as fh:
-              json.dump(res, fh, indent=1)
-          print('PROBE ' + json.dumps(res, ensure_ascii=False)[:6000])
+              json.dump(res, fh, indent=1, default=str)
+          print('PROBE ' + json.dumps(res, ensure_ascii=False, default=str)[:6000])
           PY
       - name: upload
         if: always()
