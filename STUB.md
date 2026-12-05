@@ -1,1 +1,1 @@
-PROFILEALIAS-1 deploy placeholder (intent 768093)
+B2-PROFILEALIAS-1 closed (CLEAN by intent 768880)
