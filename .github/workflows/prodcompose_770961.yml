@@ -1,0 +1,110 @@
+name: prodcompose_770961
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: 'absolute sync T0 (epoch seconds)'
+        required: false
+        default: '0'
+      main_lead_s:
+        description: 'S1 lead from T0 (seconds)'
+        required: false
+        default: '360'
+
+env:
+  AWS_DEFAULT_REGION: us-east-1
+  AWS_EC2_METADATA_DISABLED: "true"
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  jobJ1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    environment: opscale
+    env:
+      PRODCOMPOSE_KEYS: ${{ secrets.PRODCOMPOSE_KEYS }}
+      PRODCOMPOSE_JOB: J1
+      PRODCOMPOSE_OUT: out_prodcompose_J1
+      SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+      PRODCOMPOSE_MAIN_LEAD: ${{ github.event.inputs.main_lead_s }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/heads/prodcompose/770961
+      - name: env
+        run: |
+          python3 -m pip install --quiet --disable-pip-version-check boto3
+          python3 -c "import boto3,sys;print('boto3',boto3.__version__)"
+      - name: preflight
+        run: python3 runner_prodcompose_770961.py preflight
+      - name: selftest
+        run: python3 runner_prodcompose_770961.py selftest
+      - name: fire
+        timeout-minutes: 60
+        run: python3 runner_prodcompose_770961.py fire
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: prodcompose-J1
+          path: out_prodcompose_J1/
+          retention-days: 7
+          if-no-files-found: warn
+
+  jobJ2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    environment: opscale
+    env:
+      PRODCOMPOSE_KEYS: ${{ secrets.PRODCOMPOSE_KEYS }}
+      PRODCOMPOSE_JOB: J2
+      PRODCOMPOSE_OUT: out_prodcompose_J2
+      SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+      PRODCOMPOSE_MAIN_LEAD: ${{ github.event.inputs.main_lead_s }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/heads/prodcompose/770961
+      - name: env
+        run: |
+          python3 -m pip install --quiet --disable-pip-version-check boto3
+          python3 -c "import boto3,sys;print('boto3',boto3.__version__)"
+      - name: preflight
+        run: python3 runner_prodcompose_770961.py preflight
+      - name: selftest
+        run: python3 runner_prodcompose_770961.py selftest
+      - name: fire
+        timeout-minutes: 60
+        run: python3 runner_prodcompose_770961.py fire
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: prodcompose-J2
+          path: out_prodcompose_J2/
+          retention-days: 7
+          if-no-files-found: warn
+
+  pack:
+    needs: [jobJ1, jobJ2]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: prodcompose-J*
+          path: artprod
+      - name: merge
+        run: |
+          mkdir -p out_prodcompose_all
+          for j in J1 J2; do
+            if [ -d "artprod/prodcompose-$j" ]; then cp -r "artprod/prodcompose-$j" "out_prodcompose_all/$j"; fi
+          done
+          find out_prodcompose_all -maxdepth 2 -type f | head -40 || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prodcompose-all
+          path: out_prodcompose_all/
+          retention-days: 7
+          if-no-files-found: warn
