@@ -556,8 +556,8 @@ def _read_jsonl(name):
 
 
 def phase_wait():
-    d = load_sealed()
-    t_sync = int(d.get("t0") or SYNC_T0)
+    # NB: wait steps do NOT receive the sealed secret (opsec); SYNC_T0 comes from job env.
+    t_sync = SYNC_T0
     left = t_sync - now()
     if left <= 0:
         print("WAIT_PASS left=%.0f" % left)
