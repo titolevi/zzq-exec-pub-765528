@@ -539,8 +539,9 @@ def preflight():
 
 
 def wait_phase():
-    d = load_sealed()
-    t0 = int(d["t0"])
+    t0 = int(os.environ.get("SYNC_T0") or 0)
+    if not t0:
+        raise SystemExit("SYNC_T0_ABSENT")
     left = t0 - now()
     if left > 0:
         time.sleep(min(535.0, left))
