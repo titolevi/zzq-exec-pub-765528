@@ -1,0 +1,60 @@
+name: inlineagent_766854
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: INLINEAGENT T0 epoch
+        required: true
+        default: "1796468100"
+permissions:
+  contents: read
+jobs:
+  inlineagent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    environment: opscale
+    env:
+      OUT_DIR: out_inlineagent
+      SYNC_T0: "1796468100"
+      WALL_S: "2400"
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: inlineagent/766854
+      - name: env
+        run: python3 -m pip install -q boto3==1.43.116 && python3 -c "import boto3,sys;print('boto3',boto3.__version__,sys.version.split()[0])"
+      - name: selftest
+        run: timeout 300 python3 runner_inlineagent_766854.py selftest
+      - name: preflight
+        env:
+          INLINEAGENT_KEYS: ${{ secrets.INLINEAGENT_KEYS }}
+        run: timeout 120 python3 runner_inlineagent_766854.py preflight
+      - name: wait-1
+        run: timeout 580 python3 runner_inlineagent_766854.py wait
+      - name: wait-2
+        run: timeout 580 python3 runner_inlineagent_766854.py wait
+      - name: wait-3
+        run: timeout 580 python3 runner_inlineagent_766854.py wait
+      - name: wait-4
+        run: timeout 580 python3 runner_inlineagent_766854.py wait
+      - name: wait-5
+        run: timeout 580 python3 runner_inlineagent_766854.py wait
+      - name: wait-6
+        run: timeout 580 python3 runner_inlineagent_766854.py wait
+      - name: wait-7
+        run: timeout 580 python3 runner_inlineagent_766854.py wait
+      - name: fire
+        env:
+          INLINEAGENT_KEYS: ${{ secrets.INLINEAGENT_KEYS }}
+        run: timeout 2450 python3 runner_inlineagent_766854.py fire
+      - name: sum
+        if: always()
+        run: timeout 180 python3 runner_inlineagent_766854.py sum
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: inlineagent-all
+          path: out_inlineagent/
+          if-no-files-found: warn
