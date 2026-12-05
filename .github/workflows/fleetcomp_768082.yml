@@ -1,0 +1,65 @@
+name: fleetcomp_768082
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: FLEETCOMP T0 epoch
+        required: true
+        default: "1796482800"
+permissions:
+  contents: read
+jobs:
+  fleetcomp:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    environment: opscale
+    env:
+      FLEETCOMP_OUT: out_fleetcomp
+      SYNC_T0: "1796482800"
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fleetcomp/768082
+      - name: env
+        run: python3 -c "import boto3,sys;print('boto3',boto3.__version__,sys.version.split()[0])"
+      - name: selftest
+        run: timeout 300 python3 runner_fleetcomp_768082.py selftest
+      - name: preflight
+        env:
+          FLEETCOMP_KEYS: ${{ secrets.FLEETCOMP_KEYS }}
+        run: timeout 120 python3 runner_fleetcomp_768082.py preflight
+      - name: wait-1
+        run: timeout 580 python3 runner_fleetcomp_768082.py wait
+      - name: wait-2
+        run: timeout 580 python3 runner_fleetcomp_768082.py wait
+      - name: wait-3
+        run: timeout 580 python3 runner_fleetcomp_768082.py wait
+      - name: wait-4
+        run: timeout 580 python3 runner_fleetcomp_768082.py wait
+      - name: wait-5
+        run: timeout 580 python3 runner_fleetcomp_768082.py wait
+      - name: wait-6
+        run: timeout 580 python3 runner_fleetcomp_768082.py wait
+      - name: wait-7
+        run: timeout 580 python3 runner_fleetcomp_768082.py wait
+      - name: wait-8
+        run: timeout 580 python3 runner_fleetcomp_768082.py wait
+      - name: wait-9
+        run: timeout 580 python3 runner_fleetcomp_768082.py wait
+      - name: wait-10
+        run: timeout 580 python3 runner_fleetcomp_768082.py wait
+      - name: fire
+        env:
+          FLEETCOMP_KEYS: ${{ secrets.FLEETCOMP_KEYS }}
+        run: timeout 2400 python3 runner_fleetcomp_768082.py fire
+      - name: sum
+        if: always()
+        run: timeout 180 python3 runner_fleetcomp_768082.py sum
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fleetcomp-all
+          path: out_fleetcomp/
+          if-no-files-found: warn
