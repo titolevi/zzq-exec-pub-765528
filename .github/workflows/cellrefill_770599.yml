@@ -1,0 +1,51 @@
+name: cellrefill_770599
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: "T0 gate epoch; fire sleeps to it (bounded, no daemon)"
+        required: false
+        default: "0"
+permissions:
+  contents: read
+jobs:
+  cellrefill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    environment: opscale
+    env:
+      CELLREFILL_OUT: out_cellrefill
+      FLEETCOMPFIX_OUT: out_cellrefill
+      T0_EPOCH: ${{ inputs.t0_epoch }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: cellrefill/770599
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: deps
+        run: pip install -q boto3
+      - name: preflight
+        env:
+          CELLREFILL_KEYS: ${{ secrets.CELLREFILL_KEYS }}
+        run: timeout 180 python3 runner_cellrefill_770599.py preflight
+      - name: selftest
+        env:
+          CELLREFILL_KEYS: ${{ secrets.CELLREFILL_KEYS }}
+        run: timeout 300 python3 runner_cellrefill_770599.py selftest
+      - name: fire
+        env:
+          CELLREFILL_KEYS: ${{ secrets.CELLREFILL_KEYS }}
+        run: timeout 3600 python3 runner_cellrefill_770599.py fire
+      - name: sum
+        if: always()
+        env:
+          CELLREFILL_KEYS: ${{ secrets.CELLREFILL_KEYS }}
+        run: timeout 180 python3 runner_cellrefill_770599.py sum
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cellrefill-all
+          path: out_cellrefill/
+          if-no-files-found: warn
