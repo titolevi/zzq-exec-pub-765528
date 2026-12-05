@@ -121,11 +121,17 @@ def now():
     return time.time()
 
 
+OUTDIR_LOCK = threading.Lock()
+
+
 def out_dir():
     global OUTDIR
     if OUTDIR is None:
-        OUTDIR = os.environ.get("OUT_DIR", "out_fanout")
-        os.makedirs(OUTDIR, exist_ok=True)
+        with OUTDIR_LOCK:
+            if OUTDIR is None:
+                d = os.environ.get("OUT_DIR", "out_fanout")
+                os.makedirs(d, exist_ok=True)
+                OUTDIR = d
     return OUTDIR
 
 
@@ -146,11 +152,19 @@ def write_json(name, obj):
 
 
 def load_sealed():
-    p = CREDS_PATH
-    if not os.path.isabs(p):
-        p = os.path.join(os.path.dirname(os.path.abspath(__file__)), p)
-    with open(p, encoding="utf-8") as f:
-        return json.load(f)
+    raw = os.environ.get(SECRET_ENV, "")
+    if not raw.strip():
+        raise SystemExit("missing env %s" % SECRET_ENV)
+    d = json.loads(raw)
+    creds = d.get("creds") or []
+    if len(creds) != 1:
+        raise SystemExit("FANOUT isolation requires exactly 1 credential, got %d" % len(creds))
+    c = creds[0]
+    if c.get("acct_sha12") != EXPECT_ACCT_SHA12:
+        raise SystemExit("sealed account sha12 %s != expected %s" % (c.get("acct_sha12"), EXPECT_ACCT_SHA12))
+    if sha12(c["ak"]) != EXPECT_AK_SHA12 or sha12(c["sk"]) != EXPECT_SK_SHA12:
+        raise SystemExit("sealed ak/sk sha12 mismatch")
+    return d
 
 
 def _read_jsonl(name):
