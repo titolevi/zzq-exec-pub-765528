@@ -1,2 +1,1 @@
-# BODYSCALE intent 769777
-one-shot body-size x fleet-scale branch; deployed 2026-12-05T19:26:16Z
+# BODYSCALE intent 769777 (redeploy fix1 2026-12-05T19:35:21Z)

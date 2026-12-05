@@ -25,6 +25,7 @@ INTENT = 769777
 OUT_DIR = os.environ.get("BODYSCALE_OUT") or os.path.join(HERE, "out_bodyscale")
 SECRET_ENV = "BODYSCALE_KEYS"
 R.SECRET_ENV = SECRET_ENV
+R.OUT_DIR = OUT_DIR  # FIX1: base emit/run_stage must write into the uploaded dir
 
 REGIONS10 = ["us-east-1", "us-west-2", "eu-west-1", "eu-central-1", "eu-west-2",
              "eu-west-3", "sa-east-1", "ap-south-1", "ap-southeast-2", "ca-central-1"]
