@@ -1,0 +1,28 @@
+name: fetch_764625
+on:
+  workflow_dispatch:
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch public pages
+        run: |
+          mkdir -p out
+          UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+          fetch() { n="$1"; u="$2"; curl -skL -m 40 -A "$UA" -o "out/$n" -w "$u -> %{http_code} %{size_download} ct=%{content_type}\n" "$u" || true; }
+          fetch flexible.js "https://cognivis.ai/js/flexible.js"
+          fetch flex.html "https://cognivis.ai/flexible/"
+          fetch minirag.html "https://cognivis.ai/flexible/workflows/mini-rag-agent/"
+          fetch reviews.html "https://cognivis.ai/flexible/workflows/reviews-mail/"
+          fetch gmail.html "https://cognivis.ai/flexible/workflows/gmail-labels/"
+          fetch llms.txt "https://cognivis.ai/llms.txt"
+          fetch index.md "https://cognivis.ai/index.md"
+          fetch docs.md "https://cognivis.ai/docs/index.md"
+          fetch contact.html "https://cognivis.ai/contact/"
+          ls -la out
+          echo '--- hits ---'
+          grep -RoiE 'https?://[^" <>]*n8n[^" <>]*|/form/[A-Za-z0-9_-]+|/webhook[a-zA-Z0-9/_-]*' out || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fetch764625
+          path: out
