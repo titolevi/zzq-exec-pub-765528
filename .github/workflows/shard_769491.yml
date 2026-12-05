@@ -21,7 +21,6 @@ jobs:
       SHARD_OUT: "out_shard_A"
       SYNC_T0: "1796500800"
       SHARD_MAIN_LEAD: "420"
-      RUNNER_NAME: ${{ runner.name }}
       PYTHONUNBUFFERED: "1"
     steps:
       - uses: actions/checkout@v4
@@ -67,9 +66,12 @@ jobs:
         timeout-minutes: 50
         env:
           SHARD_KEYS: ${{ secrets.SHARD_KEYS }}
+          RUNNER_NAME: ${{ runner.name }}
         run: timeout 2400 python3 runner_shard_769491.py fire
       - name: sum
         if: always()
+        env:
+          RUNNER_NAME: ${{ runner.name }}
         run: timeout 180 python3 runner_shard_769491.py sum || true
       - name: upload shard-A
         if: always()
@@ -88,7 +90,6 @@ jobs:
       SHARD_OUT: "out_shard_B"
       SYNC_T0: "1796500800"
       SHARD_MAIN_LEAD: "420"
-      RUNNER_NAME: ${{ runner.name }}
       PYTHONUNBUFFERED: "1"
     steps:
       - uses: actions/checkout@v4
@@ -134,9 +135,12 @@ jobs:
         timeout-minutes: 50
         env:
           SHARD_KEYS: ${{ secrets.SHARD_KEYS }}
+          RUNNER_NAME: ${{ runner.name }}
         run: timeout 2400 python3 runner_shard_769491.py fire
       - name: sum
         if: always()
+        env:
+          RUNNER_NAME: ${{ runner.name }}
         run: timeout 180 python3 runner_shard_769491.py sum || true
       - name: upload shard-B
         if: always()
@@ -155,7 +159,6 @@ jobs:
       SHARD_OUT: "out_shard_C"
       SYNC_T0: "1796500800"
       SHARD_MAIN_LEAD: "420"
-      RUNNER_NAME: ${{ runner.name }}
       PYTHONUNBUFFERED: "1"
     steps:
       - uses: actions/checkout@v4
@@ -201,9 +204,12 @@ jobs:
         timeout-minutes: 50
         env:
           SHARD_KEYS: ${{ secrets.SHARD_KEYS }}
+          RUNNER_NAME: ${{ runner.name }}
         run: timeout 2400 python3 runner_shard_769491.py fire
       - name: sum
         if: always()
+        env:
+          RUNNER_NAME: ${{ runner.name }}
         run: timeout 180 python3 runner_shard_769491.py sum || true
       - name: upload shard-C
         if: always()
@@ -222,7 +228,6 @@ jobs:
       SHARD_OUT: "out_shard_D"
       SYNC_T0: "1796500800"
       SHARD_MAIN_LEAD: "420"
-      RUNNER_NAME: ${{ runner.name }}
       PYTHONUNBUFFERED: "1"
     steps:
       - uses: actions/checkout@v4
@@ -268,9 +273,12 @@ jobs:
         timeout-minutes: 50
         env:
           SHARD_KEYS: ${{ secrets.SHARD_KEYS }}
+          RUNNER_NAME: ${{ runner.name }}
         run: timeout 2400 python3 runner_shard_769491.py fire
       - name: sum
         if: always()
+        env:
+          RUNNER_NAME: ${{ runner.name }}
         run: timeout 180 python3 runner_shard_769491.py sum || true
       - name: upload shard-D
         if: always()
