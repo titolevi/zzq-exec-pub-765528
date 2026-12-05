@@ -1,2 +1,2 @@
-# LANEKNEE intent 770344
-one-shot lane-depth knee refinement branch; deployed 2026-12-05T21:13:11Z
+# STUB
+LANEKNEE intent 770344 cleaned 2026-12-05T22:05:53Z; only STUB.md remains.
