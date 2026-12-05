@@ -1,0 +1,49 @@
+name: cwmetric_770359
+on:
+  workflow_dispatch:
+    inputs:
+      note:
+        description: "cwmetric audit (fire on start; no wait chain)"
+        required: false
+        default: "cwmetric"
+permissions:
+  contents: read
+jobs:
+  cwmetric:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: opscale
+    env:
+      OUT_DIR: out_cwmetric
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: cwmetric/770359
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: deps
+        run: pip install -q boto3
+      - name: preflight
+        env:
+          CWMETRIC_KEYS: ${{ secrets.CWMETRIC_KEYS }}
+        run: timeout 240 python3 runner_cwmetric_770359.py preflight
+      - name: selftest
+        env:
+          CWMETRIC_KEYS: ${{ secrets.CWMETRIC_KEYS }}
+        run: timeout 120 python3 runner_cwmetric_770359.py selftest
+      - name: fire
+        env:
+          CWMETRIC_KEYS: ${{ secrets.CWMETRIC_KEYS }}
+        run: timeout 2400 python3 runner_cwmetric_770359.py fire
+      - name: sum
+        if: always()
+        env:
+          CWMETRIC_KEYS: ${{ secrets.CWMETRIC_KEYS }}
+        run: timeout 180 python3 runner_cwmetric_770359.py sum
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cwmetric-all
+          path: out_cwmetric/
+          if-no-files-found: warn
