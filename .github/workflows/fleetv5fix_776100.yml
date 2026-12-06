@@ -77,7 +77,7 @@ jobs:
         run: |
           python3 runner_fleetv5fix_776100.py dryfire 2>&1 | tee dryfire.log
           grep -q DRYFIRE_ALL_PASS dryfire.log
-          grep -q "A_BUGGY_REPRO: _submit_hook() takes 1 positional argument" dryfire.log
+          grep -q "A_BUGGY_REPRO: .*takes 1 positional argument but 2 were given" dryfire.log
           grep -q "B_FIXED_OK: chars=64" dryfire.log
 
       - name: wait
