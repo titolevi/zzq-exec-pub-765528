@@ -32,7 +32,7 @@ LANES = int(os.environ.get("RATEAXIS_LANES", "6"))
 RAMP_S = int(os.environ.get("RATEAXIS_RAMP", "60"))
 OBS_S = int(os.environ.get("RATEAXIS_OBS", "240"))
 COOL_S = int(os.environ.get("RATEAXIS_COOL", "30"))
-TIME_BUDGET = int(os.environ.get("RATEAXIS_TIME_BUDGET", "2400"))
+TIME_BUDGET = int(os.environ.get("RATEAXIS_TIME_BUDGET", "4000"))
 PARSE_WORKERS = int(os.environ.get("RATEAXIS_PARSE_WORKERS", "384"))
 GATE_ATTEMPTS = int(os.environ.get("RATEAXIS_GATE_ATTEMPTS", "4"))
 GATE_SPACING = int(os.environ.get("RATEAXIS_GATE_SPACING", "10"))
@@ -437,11 +437,7 @@ def fire_main():
         return TIME_BUDGET - (time.time() - t_fire_start)
 
     for arm, mult in plan:
-        need = RAMP_S + OBS_S + COOL_S + 120
-        if budget_left() < need:
-            skip_notes.append("%s:SKIP_BUDGET left=%d need=%d" % (arm, budget_left(), need))
-            log(skip_notes[-1])
-            continue
+        # A1-A4 are the experiment itself: never skip them (budget applies to B only)
         res = run_arm(arm, q_ok, mult=mult, model=MODEL_OPUS)
         arms.append(res)
         log("ARM %s SUMMARY att/acct=%.3f nominal=%.3f rate_ok=%s p429=%.2f%% chars/s=%.1f" %
