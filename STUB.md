@@ -1,2 +1,2 @@
-# PRODFLEET4 intent 771583
-D6-fix one-shot duty-cycle production experiment; deployed 2026-12-06T02:23:55Z
+# PRODFLEET4 intent 772002 - CLEANED
+branch stubbed at 2026-12-06T04:28:59Z by collect 772002
