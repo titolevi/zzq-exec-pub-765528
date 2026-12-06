@@ -396,15 +396,25 @@ def s0_check():
     return {"ok": ok, "n": len(CREDS), "rows": rows}
 
 
-def s05_gate():
+def s05_gate(attempts=4, gap=10.0):
+    """opus-5-5 16K OP-200 gate per acct; transient 429/ISE retried (attempts x gap).
+    A single throttle is not a dead gate: pass = any attempt with chars>0 via textPrompt."""
     rows, ok = [], 0
     for c in CREDS.values():
-        r = fire_one(c["acct"], "us-east-1", MODEL_OPUS, BODY, "S05", 0, probe="opus16k")
-        good = bool(r.get("status") == 200 and r.get("chars", 0) > 0 and r.get("via") == "textPrompt")
-        rows.append({"acct": c["acct"], "status": r.get("status"), "chars": r.get("chars"),
-                     "via": r.get("via"), "code": r.get("code"), "msg": str(r.get("msg"))[:220],
-                     "reqid": r.get("reqid"), "good": bool(good)})
+        tries = []
+        good = False
+        for i in range(attempts):
+            r = fire_one(c["acct"], "us-east-1", MODEL_OPUS, BODY, "S05", i, probe="opus16k")
+            good = bool(r.get("status") == 200 and r.get("chars", 0) > 0 and r.get("via") == "textPrompt")
+            tries.append({"att": i, "status": r.get("status"), "chars": r.get("chars"),
+                          "via": r.get("via"), "code": r.get("code"), "msg": str(r.get("msg"))[:200],
+                          "reqid": r.get("reqid"), "good": bool(good)})
+            if good:
+                break
+            time.sleep(gap)
+        rows.append({"acct": c["acct"], "good": bool(good), "tries": tries})
         ok += 1 if good else 0
+        time.sleep(2.0)  # stagger between accounts
     return {"ok": ok, "n": len(CREDS), "rows": rows}
 
 
@@ -445,8 +455,14 @@ def main():
     s05 = s05_gate(); state["S05"] = s05
     print("S0.5 ok=%d/%d" % (s05["ok"], s05["n"]), flush=True)
     dump(state)
+    if s05["ok"] < 2:
+        state["verdict"] = "BLOCKED(device)"; state["why"] = "S0.5 opus OP gate failed on >=2 accts"; dump(state); return
     if s05["ok"] < len(CREDS):
-        state["verdict"] = "BLOCKED(device)"; state["why"] = "S0.5 opus OP gate failed"; dump(state); return
+        state["gate_degraded"] = [r["acct"] for r in s05["rows"] if not r["good"]]
+        print("GATE_DEGRADED keep=%d/%d" % (s05["ok"], s05["n"]), flush=True)
+        keep = {r["acct"] for r in s05["rows"] if r["good"]}
+        CREDS = {k: v for k, v in CREDS.items() if k in keep}
+        state["creds_used"] = sorted(CREDS.keys()); dump(state)
 
     # ---- fable probes ----
     fp2 = model_probe(MODEL_FABLE_PRIMARY, BODY, "FP2")
