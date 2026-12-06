@@ -164,14 +164,18 @@ class Bucket:
 def s0_check(acct):
     row = {"ts": R.iso(), "acct": acct, "ok": False, "account": "", "arn": "", "err": ""}
     try:
-        cl = R.mk_client(acct, "us-east-1")
+        import boto3
+        from botocore.config import Config
+        cl = boto3.client("sts", region_name="us-east-1",
+                          aws_access_key_id=R.CREDS[acct]["ak"], aws_secret_access_key=R.CREDS[acct]["sk"],
+                          config=Config(retries={"max_attempts": 0}, connect_timeout=10, read_timeout=30))
         r = cl.get_caller_identity()
         row["account"] = r.get("Account", ""); row["arn"] = r.get("Arn", "")
         row["ok"] = (r.get("Account") == acct)
         if not row["ok"]:
             row["err"] = "account_mismatch"
     except Exception as e:
-        row["err"] = str(e)[:300]
+        row["err"] = ("%s: %s" % (type(e).__name__, e))[:300]
     return row
 
 
@@ -387,8 +391,12 @@ def fire_main():
     s0rows = []
     for c in creds:
         r = s0_check(c["acct"]); s0rows.append(r); time.sleep(0.2)
+    for r in s0rows:
+        emit_row("gate_s0.jsonl", r)
     n_s0 = sum(1 for r in s0rows if r.get("ok"))
     log("S0 ok=%d/%d" % (n_s0, len(s0rows)))
+    for r in [x for x in s0rows if not x.get("ok")][:3]:
+        log("S0_FAIL %s err=%s" % (r.get("acct"), (r.get("err") or "")[:200]))
     if n_s0 < 4:
         json.dump({"verdict_hint": "S0_FAIL", "s0_ok": n_s0, "n": len(s0rows), "s0": s0rows},
                   open(os.path.join(OUT, "FINAL.json"), "w"), indent=1)
