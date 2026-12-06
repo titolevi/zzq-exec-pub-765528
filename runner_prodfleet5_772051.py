@@ -892,7 +892,7 @@ def _reg_summary():
     return out
 
 
-def finalize():
+def finalize(gate):
     os.makedirs(OUT_DIR, exist_ok=True)
     rows = _read_rows("PROD")
     s0rows = _read_rows("S0")
