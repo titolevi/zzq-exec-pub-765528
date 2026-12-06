@@ -1,0 +1,16 @@
+name: ecrecs42_ping
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'ping'
+        required: false
+        default: 'ping'
+permissions:
+  contents: read
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: echo PING_OK
