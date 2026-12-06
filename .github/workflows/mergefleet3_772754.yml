@@ -1,0 +1,42 @@
+name: mergefleet3_772754
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: "absolute T0 epoch (UTC)"
+        required: true
+      main_lead_s:
+        description: "seconds after T0 before PROD phase (single queue)"
+        required: true
+permissions:
+  contents: read
+jobs:
+  jobMF3:
+    runs-on: ubuntu-latest
+    timeout-minutes: 135
+    environment: opscale
+    env:
+      MERGLEET3_JOB: M1
+      MERGE3_KEYS: ${{ secrets.MERGE3_KEYS }}
+      SYNC_T0: ${{ inputs.t0_epoch }}
+      MERGLEET3_MAIN_LEAD: ${{ inputs.main_lead_s }}
+      MERGLEET3_OUT: out_mergefleet3_M1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: mergefleet3/772754
+      - name: preflight
+        run: timeout 120 python3 runner_mergefleet3_772754.py preflight
+      - name: selftest
+        run: timeout 120 python3 runner_mergefleet3_772754.py selftest
+      - name: fire
+        timeout-minutes: 130
+        run: timeout 7740 python3 runner_mergefleet3_772754.py fire
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mergefleet3-M1
+          path: out_mergefleet3_M1/
+          retention-days: 7
+          if-no-files-found: warn
