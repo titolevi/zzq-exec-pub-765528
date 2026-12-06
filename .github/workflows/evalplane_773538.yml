@@ -1,0 +1,44 @@
+name: evalplane_773538
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: EVALPLANE tag
+        required: true
+        default: "ev773538"
+permissions:
+  contents: read
+jobs:
+  evalplane:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: opscale
+    env:
+      OUT_DIR: out_evalplane
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: evalplane/773538
+      - name: env
+        run: python3 -c "import boto3,sys;print('boto3',boto3.__version__,sys.version.split()[0])"
+      - name: selftest
+        run: timeout 300 python3 runner_evalplane_773538.py selftest
+      - name: preflight
+        env:
+          EVALPLANE_KEYS: ${{ secrets.EVALPLANE_KEYS }}
+        run: timeout 120 python3 runner_evalplane_773538.py preflight
+      - name: fire
+        env:
+          EVALPLANE_KEYS: ${{ secrets.EVALPLANE_KEYS }}
+        run: timeout 2400 python3 runner_evalplane_773538.py fire
+      - name: sum
+        if: always()
+        run: timeout 180 python3 runner_evalplane_773538.py sum
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evalplane-773538
+          path: out_evalplane/
+          if-no-files-found: warn
