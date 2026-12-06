@@ -1,2 +1,2 @@
-# MERGLEET2 intent 772463
-v3.4 single-queue old-pool revival; deployed 2026-12-06T06:52:30Z
+# MERGLEET2 intent 772651 - CLEANED
+branch stubbed at 2026-12-06T08:04:57Z by collect 772651
