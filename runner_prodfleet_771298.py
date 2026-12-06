@@ -190,6 +190,7 @@ def _cycles(cell_offset, period, t_main, duration=DURATION_S):
 
 
 def selftest():
+    os.makedirs(OUT_DIR, exist_ok=True)
     R.selftest()
     checks = []
 
@@ -220,6 +221,17 @@ def selftest():
     cyc2 = _cycles(0.0, 225, 0.0, DURATION_S)
     ck("EU_CYCLES", len(cyc2) >= 16)
     ck("CAP", R.CAP >= 200000)
+    _gsrc = open(os.path.abspath(__file__), encoding="utf-8").read()
+    _g = _gsrc[_gsrc.index("def gate_phase"):]
+    _nxt = _g.find("\ndef ", 10)
+    _g = _g[:_nxt] if _nxt > 0 else _g
+    ck("GATE_LOADS_CREDS", "load_job_creds()" in _g)
+    R.emit("fires_SELFTEST_RT.jsonl", {"probe": 1})
+    ck("EMIT_READ_RT", len(R.read_jsonl("SELFTEST_RT")) == 1)
+    try:
+        os.remove(os.path.join(OUT_DIR, "fires_SELFTEST_RT.jsonl"))
+    except OSError:
+        pass
     ck("ACCT_COOL", COOL_ACCT_S >= 60 and ACCT_429_N >= 5)
     passed = sum(1 for _, v in checks if v)
     for n, v in checks:
@@ -299,7 +311,10 @@ def s05_worker(acct, ak, sk, out):
 
 def gate_phase():
     os.makedirs(OUT_DIR, exist_ok=True)
-    print("GATE_ENTER job=%s now=%s t0=%d" % (JOB, R.iso(), SYNC_T0), flush=True)
+    creds_pre = load_job_creds()   # D2 fix: fire process must populate R.CREDS before gate
+    if len(creds_pre) != len(roster_job()):
+        raise SystemExit("GATE_CREDS_MISSING %d/%d" % (len(creds_pre), len(roster_job())))
+    print("GATE_ENTER job=%s now=%s t0=%d creds=%d" % (JOB, R.iso(), SYNC_T0, len(creds_pre)), flush=True)
     s0out, th = {}, []
     for acct, _pid, ak, sk in roster_job():
         # real ak/sk come from the sealed secret; sha12 targets checked in preflight
@@ -308,7 +323,7 @@ def gate_phase():
         t.join(timeout=120)
     for acct, _pid, _, _ in roster_job():
         row = s0out.get(acct) or {"acct": acct, "status": 0, "ok": False, "err": "no_result"}
-        R.emit("S0", row)
+        R.emit("fires_S0.jsonl", row)
         print("S0 acct=%s ok=%s status=%s err=%s" % (acct, row.get("ok"), row.get("status"),
                                                       (row.get("err") or "")[:100]), flush=True)
     ok0 = [a for a, _p, _, _ in roster_job() if (s0out.get(a) or {}).get("ok")]
@@ -325,7 +340,7 @@ def gate_phase():
         t.join(timeout=180)
     for a in ok0:
         row = s05out.get(a) or {"acct": a, "status": 0, "err": "no_result", "model": MODEL_OPUS}
-        R.emit("S0_5", row)
+        R.emit("fires_S0_5.jsonl", row)
         print("S0.5 acct=%s status=%s chars=%s events=%s err=%s" %
               (a, row.get("status"), row.get("chars"), row.get("events"),
                (row.get("err") or "")[:100]), flush=True)
@@ -405,7 +420,7 @@ def duty_lane(acct, region, lane, cell_off, t_main):
             row["on_start"] = round(start, 3)
             row["on_end"] = round(end, 3)
             row["period"] = period
-            R.emit("PROD", row)
+            R.emit("fires_PROD.jsonl", row)
             if st == 200:
                 with LK:
                     TOTAL["chars"] += int(row.get("chars") or 0)
@@ -425,6 +440,8 @@ def set_body(nbytes):
 
 def duty_phase(ok_accts, t_main):
     set_body(BODY_SIZE)
+    with open(os.path.join(OUT_DIR, "main_epoch_%s.json" % JOB), "w") as f:
+        json.dump({"t_main": t_main, "duration": DURATION_S, "ts": R.iso()}, f)
     cells = [(a, rg) for a in ok_accts for rg in REGIONS8]
     offs = duty_schedule(cells, t_main)
     print("PROD_ENTER job=%s cells=%d lanes/cell=%d t_main=%s duration=%d" %
@@ -449,17 +466,7 @@ def duty_phase(ok_accts, t_main):
 # ---------------- finalize ----------------
 
 def _read_rows(stage):
-    p = os.path.join(OUT_DIR, "fires_%s.jsonl" % stage)
-    rows = []
-    if not os.path.exists(p):
-        return rows
-    with open(p) as f:
-        for line in f:
-            try:
-                rows.append(json.loads(line))
-            except Exception:
-                pass
-    return rows
+    return R.read_jsonl(stage)
 
 
 def _bins(rows, t0, width=300):
@@ -516,10 +523,18 @@ def finalize(gate):
     s0rows = _read_rows("S0")
     s05rows = _read_rows("S0_5")
     main_epoch = None
-    if rows:
+    mf = os.path.join(OUT_DIR, "main_epoch_%s.json" % JOB)
+    if os.path.exists(mf):
+        try:
+            main_epoch = float(json.load(open(mf))["t_main"])
+        except Exception:
+            main_epoch = None
+    if main_epoch is None and rows:
         main_epoch = min(float(r["t_epoch"]) for r in rows) - 300.0
     overall = R.infer_metrics(rows)
-    steady_rows = [r for r in rows if main_epoch and float(r["t_epoch"]) >= main_epoch + 300]
+    steady_rows = rows
+    if main_epoch and DURATION_S > 600:
+        steady_rows = [r for r in rows if main_epoch + 300 <= float(r["t_epoch"]) <= main_epoch + DURATION_S]
     steady = R.infer_metrics(steady_rows)
     per_region = R.group_metrics(rows, lambda r: r.get("region") or "?")
     per_acct = R.group_metrics(rows, lambda r: r.get("acct") or "?")
