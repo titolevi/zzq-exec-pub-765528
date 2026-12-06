@@ -1,3 +1,1 @@
-# prorecipe/774588
-
-Namespace stub. Experiment delivered; see AWS_INVOKE_VERDICTS verdict=PRODRECIPE_*.
+# PRODRECIPE 774588 CLEAN STUB 2026-12-06T17:01:49Z - no creds, no runner
