@@ -1,0 +1,41 @@
+name: opquota_773793
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: "sync T0 epoch (UTC seconds) - single experiment window"
+        required: true
+jobs:
+  opquota:
+    runs-on: ubuntu-latest
+    timeout-minutes: 135
+    environment: opscale
+    env:
+      OPQUOTA_KEYS: ${{ secrets.OPQUOTA_KEYS }}
+      OPQUOTA_SYNC_T0: ${{ inputs.t0_epoch }}
+      OPQUOTA_OUT: out_opquota_773793
+      OPQUOTA_R0: "2.97"
+      OPQUOTA_MULT: "2.0"
+      OPQUOTA_LANES: "16"
+      OPQUOTA_RAMP: "20"
+      OPQUOTA_OBS: "160"
+      OPQUOTA_COOL: "25"
+      OPQUOTA_STAGE2: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: opquota/773793
+      - name: preflight
+        run: timeout 120 python3 runner_opquota_773793.py preflight
+      - name: selftest
+        run: timeout 120 python3 runner_opquota_773793.py selftest
+      - name: fire
+        timeout-minutes: 130
+        run: timeout 9000 python3 runner_opquota_773793.py fire
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: opquota-773793
+          path: out_opquota_773793/
+          if-no-files-found: warn
