@@ -1,0 +1,74 @@
+name: opcensus_776023
+
+on:
+  workflow_dispatch:
+    inputs:
+      phase:
+        description: "preflight|selftest|fire"
+        required: false
+        default: "fire"
+      t0_epoch:
+        description: "epoch seconds: gate start (sync gate)"
+        required: false
+        default: "0"
+
+permissions:
+  contents: read
+
+env:
+  OPCENSUS_OUT: out_opcensus_776023
+  OPCENSUS_TIME_BUDGET: "1500"
+  OPCENSUS_OP_CAP: "80"
+
+jobs:
+  opcensus:
+    runs-on: ubuntu-latest
+    environment: opscale
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/heads/opcensus/776023
+
+      - name: deps
+        run: |
+          python3 -V
+          python3 -m pip -q install --disable-pip-version-check boto3
+
+      - name: preflight
+        env:
+          OPCENSUS_KEYS: ${{ secrets.OPCENSUS_KEYS }}
+        run: python3 runner_opcensus_776023.py preflight
+
+      - name: selftest
+        env:
+          OPCENSUS_KEYS: ${{ secrets.OPCENSUS_KEYS }}
+        run: |
+          python3 runner_opcensus_776023.py selftest 2>&1 | tee selftest.log
+          grep -q "SELFTEST_BASE OK" selftest.log
+          grep -q SELFTEST_ARTIFACT_NAMES_OK selftest.log
+          grep -q SELFTEST_OK selftest.log
+
+      - name: dryfire
+        env:
+          OPCENSUS_KEYS: ${{ secrets.OPCENSUS_KEYS }}
+        run: |
+          python3 runner_opcensus_776023.py dryfire 2>&1 | tee dryfire.log
+          grep -q DRYFIRE_ALL_PASS dryfire.log
+
+      - name: fire
+        if: ${{ github.event.inputs.phase == 'fire' && success() }}
+        env:
+          OPCENSUS_KEYS: ${{ secrets.OPCENSUS_KEYS }}
+          OPCENSUS_SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+        timeout-minutes: 40
+        run: python3 runner_opcensus_776023.py fire
+
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: opcensus-776023
+          path: out_opcensus_776023
+          retention-days: 7
+          if-no-files-found: warn
