@@ -9,6 +9,7 @@ concurrency:
 jobs:
   mantleop2:
     runs-on: ubuntu-latest
+    environment: opscale
     timeout-minutes: 90
     env:
       MANTLEOP2_KEYS: ${{ secrets.MANTLEOP2_KEYS }}
