@@ -1,3 +1,1 @@
-# rateaxis/774790
-
-Namespace stub. Experiment delivered; see AWS_INVOKE_VERDICTS verdict=RATEAXIS_*.
+# RATEAXIS 774790 CLEAN STUB 2026-12-06T18:31:30Z - no creds, no runner
