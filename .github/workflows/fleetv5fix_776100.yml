@@ -24,6 +24,8 @@ env:
   FLEETV5_RAMP: "60"
   FLEETV5_OBS: "240"
   FLEETV5_COOL: "30"
+  FLEETV5_OFF_P1: "0"
+  FLEETV5_OFF_P1B: "420"
 
 jobs:
   fleet:
@@ -34,14 +36,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {job: J1, idx: "1", role: P1_J1, accts: "862351449519,654654426398,980413424150", cell: "0.7425"}
-          - {job: J2, idx: "2", role: P1_J2, accts: "862351449519", cell: "0.7425"}
-          - {job: J3, idx: "3", role: P1_J3, accts: "654654426398", cell: "0.7425"}
-          - {job: J4, idx: "4", role: P1_J4, accts: "980413424150", cell: "0.7425"}
+          - {job: J1, idx: "1", role: P1_J1, accts: "862351449519,654654426398,980413424150", cell: "0.7425", phase: P1}
+          - {job: J2, idx: "2", role: P1_J2, accts: "862351449519", cell: "0.7425", phase: P1B}
+          - {job: J3, idx: "3", role: P1_J3, accts: "654654426398", cell: "0.7425", phase: P1B}
+          - {job: J4, idx: "4", role: P1_J4, accts: "980413424150", cell: "0.7425", phase: P1B}
     name: fleetv5fix-776100-${{ matrix.job }}
     env:
       FLEETV5_ROLE: ${{ matrix.role }}
-      FLEETV5_PHASE: P1
+      FLEETV5_PHASE: ${{ matrix.phase }}
       FLEETV5_ACCTS: ${{ matrix.accts }}
       FLEETV5_CELL: ${{ matrix.cell }}
     steps:
