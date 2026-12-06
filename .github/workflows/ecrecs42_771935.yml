@@ -1,6 +1,16 @@
 name: ecrecs42_771935
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: 'run'
+        required: false
+        default: 'run'
+permissions:
+  contents: read
+concurrency:
+  group: ecrecs42-771935
+  cancel-in-progress: false
 jobs:
   ecrecs42:
     runs-on: ubuntu-latest
