@@ -328,8 +328,15 @@ def sts_identity(cand, label):
     return rec
 
 
+def s05_gate(chars, events, via):
+    # FIX2b: real AWS OP responses on this population carry ONE optimizedPromptEvent
+    # (analyzePromptEvent + optimizedPromptEvent). events>=1 with nested textPrompt
+    # is the true positive; UUID fallback / legacy direct shape never pass.
+    return bool(chars > 0 and events >= 1 and via == "textPrompt")
+
+
 def op_smoke(cand, label, retries=1):
-    """OptimizePrompt smoke. ok = events>=2 AND via=='textPrompt' AND chars>0
+    """OptimizePrompt smoke. ok = s05_gate (events>=1 AND via=='textPrompt' AND chars>0)
     (raw first 2KB always recorded; fallback/UUID can never pass)."""
     from botocore.exceptions import ClientError
     rec = {"stage": "S0.5", "ts": utc(), "label": label, "acct": cand["acct"],
@@ -351,7 +358,7 @@ def op_smoke(cand, label, retries=1):
                         "raw_first2k": (raw or "")[:2048],
                         "reqid": (resp.get("ResponseMetadata") or {}).get("RequestId"),
                         "lat_ms": int((time.time() - t0) * 1000),
-                        "ok": bool(chars > 0 and events >= 2 and via == "textPrompt")})
+                        "ok": s05_gate(chars, events, via)})
             break
         except OpStreamErr as e:
             rec.update({"attempt": attempt, "http": e.http, "chars": e.chars,
@@ -808,7 +815,7 @@ def selftest():
           "optimizedPrompt": {"Events": [{"analyzePromptEvent": {"inputTokenCount": 123}}]}}
     c2, e2, _t2, raw2, via2 = parse_op_stream(fp)
     chk(c2 == 0, "fp_uuid_excluded")
-    chk(not (c2 > 0 and e2 >= 2 and via2 == "textPrompt"), "fp_gate_false")
+    chk(not s05_gate(c2, e2, via2), "fp_gate_false")
     chk(raw2.startswith("{"), "raw_first2k_present")
     chk(len(_longest_old(fp)) == 36, "old_chain_fp_36_reproduced")
 
@@ -821,6 +828,17 @@ def selftest():
         chk(True, "err_event_raise")
 
     # 5) Canonical token-gen shape (offline, fake credentials)
+    # 3b) FIX2b: real AWS response observed in run 47631429736 - ONE
+    #     optimizedPromptEvent (plus analyzePromptEvent), textPrompt 16724 chars.
+    real1 = {"ResponseMetadata": {"RequestId": "12345678-1234-1234-1234-123456789abc"},
+             "optimizedPrompt": {"Events": [
+                {"analyzePromptEvent": {"message": "Analysis of your prompt is complete"}},
+                {"optimizedPromptEvent": {"optimizedPrompt": {"textPrompt": {"text": "Q" * 16724}}}}]}}
+    c3, e3, _t3, _r3, via3 = parse_op_stream(real1)
+    chk(c3 == 16724 and e3 == 1 and via3 == "textPrompt", "real_1ev_parse")
+    chk(s05_gate(c3, e3, via3), "gate_real_1ev_true")
+    chk(not s05_gate(16000, 1, "direct"), "gate_legacy_direct_false")
+    chk(not s05_gate(0, 2, "textPrompt"), "gate_zero_chars_false")
     tok = _inline_sigv4_token("AKIA" + "A" * 16, "b" * 40, "us-east-1")
     chk(tok.startswith("bedrock-api-key-"), "tok_prefix")
     rawt = base64.b64decode(tok[len("bedrock-api-key-"):]).decode()
@@ -1029,7 +1047,7 @@ def fire():
     print(json.dumps({"FIRE_OK": True, "verdict": j.get("verdict"), "sub": j.get("sub")}))
 
 def judge_cmd():
-    st = json.load(open(os.path.join(OUT, "fires_state.json"), encoding="utf-8"))
+    st = json.load(open(os.path.join(OUT, "state.json"), encoding="utf-8"))
     v = judge_state(st)
     dump("verdict.json", v)
     print(json.dumps({"verdict": v.get("verdict"), "sub": v.get("sub"),
@@ -1039,7 +1057,7 @@ def judge_cmd():
 def sum_cmd():
     ensure_out()
     try:
-        st = json.load(open(os.path.join(OUT, "fires_state.json"), encoding="utf-8"))
+        st = json.load(open(os.path.join(OUT, "state.json"), encoding="utf-8"))
     except Exception:
         print(json.dumps({"no_state": True}))
         return
