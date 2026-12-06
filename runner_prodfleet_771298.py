@@ -131,8 +131,18 @@ def err_brief(e):
 
 # ---------------- preflight / selftest ----------------
 
+def load_job_creds():
+    allc = R.load_creds()
+    want = {a for a, _p, _x, _y in roster_job()}
+    keep = [c for c in allc if c["acct"] in want]
+    R.CREDS.clear()
+    R.CREDS.update({c["acct"]: c for c in keep})
+    return keep
+
+
 def preflight():
-    creds = R.load_creds()
+    os.makedirs(OUT_DIR, exist_ok=True)
+    creds = load_job_creds()
     want = {a: (ak, sk) for a, _pid, ak, sk in roster_job()}
     if len(creds) != len(want):
         raise SystemExit("creds count %d != roster %d" % (len(creds), len(want)))
@@ -305,7 +315,7 @@ def gate_phase():
     if len(ok0) < len(roster_job()):
         missing = [a for a, _p, _, _ in roster_job() if a not in ok0]
         print("GATE_S0_FAIL missing=%s" % ",".join(missing), flush=True)
-    res = R.load_creds()
+    res = load_job_creds()
     by_acct = {c["acct"]: c for c in res}
     s05out, th = {}, []
     for a in ok0:
