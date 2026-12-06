@@ -1,0 +1,46 @@
+name: modelaxis_774116
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: sync t0 epoch seconds
+        required: false
+        default: "0"
+jobs:
+  modelaxis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 175
+    environment: opscale
+    env:
+      MODELAXIS_KEYS: ${{ secrets.MODELAXIS_KEYS }}
+      MODELAXIS_SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+      OUT_DIR: out_modelaxis_774116
+      MODELAXIS_RAMP: "120"
+      MODELAXIS_OBS: "300"
+      MODELAXIS_COOL: "45"
+      MODELAXIS_TIME_BUDGET: "7200"
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: modelaxis/774116
+      - name: deps
+        timeout-minutes: 5
+        run: mkdir -p out_modelaxis_774116 && (python3 -c "import boto3, botocore" 2>/dev/null || pip install --quiet boto3)
+      - name: preflight
+        timeout-minutes: 5
+        run: timeout 240 python3 runner_modelaxis_774116.py preflight | tee out_modelaxis_774116/preflight.log
+      - name: selftest
+        timeout-minutes: 5
+        run: timeout 240 python3 runner_modelaxis_774116.py selftest | tee out_modelaxis_774116/selftest.log
+      - name: fire
+        timeout-minutes: 160
+        run: timeout 9500 python3 runner_modelaxis_774116.py fire | tee out_modelaxis_774116/fire.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: modelaxis-774116
+          path: out_modelaxis_774116/
+          if-no-files-found: warn
+          retention-days: 2
