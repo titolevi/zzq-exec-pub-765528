@@ -1,2 +1,2 @@
-# PRODFLEET5 intent 772051
-v3.4 one-shot duty-cycle production experiment; deployed 2026-12-06T04:45:19Z
+# PRODFLEET5 intent 772374 - CLEANED
+branch stubbed at 2026-12-06T06:32:26Z by collect 772374
