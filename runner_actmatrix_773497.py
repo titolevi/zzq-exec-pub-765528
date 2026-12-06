@@ -386,6 +386,30 @@ def selftest():
         if got != want:
             errs.append("classify(%s,%s) -> %s want %s" % (status, code, got, want))
 
+    # bootstrap-op shape checks (confirm arm)
+    extra = [
+        ("bedrock-agent", "create_agent", {"agentName": "actmatrix773497-123456"}),
+        ("bedrock-agent", "create_agent", {"agentName": "x", "agentResourceRoleArn":
+         "arn:aws:iam::123456789012:role/actmatrix-nonexistent", "foundationModel": MODEL,
+         "instruction": "You are a precise assistant. Reply with exactly ACTMTX."}),
+        ("bedrock-agent", "prepare_agent", {"agentId": "ACTMTXAGNT"}),
+        ("bedrock-agent", "get_agent", {"agentId": "ACTMTXAGNT"}),
+        ("bedrock-agent", "create_agent_alias", {"agentId": "ACTMTXAGNT", "agentAliasName": "live"}),
+        ("bedrock-agent", "get_agent_alias", {"agentId": "ACTMTXAGNT", "agentAliasId": "ACTMTXALIA"}),
+        ("bedrock-agent", "delete_agent_alias", {"agentId": "ACTMTXAGNT", "agentAliasId": "ACTMTXALIA"}),
+        ("bedrock-agent", "delete_agent", {"agentId": "ACTMTXAGNT", "skipResourceInUseCheck": True}),
+        ("bedrock-agent", "create_flow", {"name": "actmatrix", "executionRoleArn":
+         "arn:aws:iam::123456789012:role/actmatrix-nonexistent"}),
+        ("bedrock-agent", "delete_flow", {"flowIdentifier": "ACTMTXFLOW", "skipResourceInUseCheck": True}),
+        ("bedrock-agent-runtime", "delete_session", {"sessionIdentifier": "actmatrix-none-" + "a" * 32}),
+    ]
+    for svc, op, kw in extra:
+        try:
+            api = mapping[svc][op]
+            validate_parameters(kw, models[svc].operation_model(api).input_shape)
+        except Exception as e:
+            errs.append("client-shape %s.%s: %s" % (svc, op, str(e)[:160]))
+
     if errs:
         print("SELFTEST_FAIL")
         for e in errs[:10]:
@@ -558,12 +582,350 @@ def fire():
     return 0
 
 
+# ---------------- confirm arm ----------------
+
+def _row_append(name, f, obj):
+    with open(os.path.join(OUT, name), "a", encoding="utf-8") as fh:
+        fh.write(json.dumps(obj, ensure_ascii=False) + "\n")
+    f.append(obj)
+
+
+def _call(cl, op, kw, row, timeout_hint=None):
+    t0 = time.time()
+    try:
+        resp = getattr(cl, op)(**kw)
+        meta = resp.get("ResponseMetadata") or {}
+        row.update({"status": meta.get("HTTPStatusCode", 200), "code": "", "msg": "",
+                    "reqid": meta.get("RequestId"), "class": "LIVE_200"})
+        row["_resp"] = resp
+    except ClientError as e:
+        status = e.response.get("ResponseMetadata", {}).get("HTTPStatusCode", 0)
+        code = e.response.get("Error", {}).get("Code", "")
+        msg = str(e.response.get("Error", {}).get("Message", ""))
+        row.update({"status": status, "code": code, "msg": msg[:600],
+                    "reqid": e.response.get("ResponseMetadata", {}).get("RequestId"),
+                    "class": classify(status, code, msg)})
+    except Exception as e:
+        row.update({"status": 0, "code": type(e).__name__, "msg": repr(e)[:300], "class": "NET_ERR"})
+    row["lat_ms"] = int((time.time() - t0) * 1000)
+    row.pop("_resp", None) if isinstance(row.get("_resp"), dict) and False else None
+    return row
+
+
+def _callr(cl, op, kw):
+    """call and return (row, resp_or_None)."""
+    t0 = time.time()
+    row = {}
+    try:
+        resp = getattr(cl, op)(**kw)
+        meta = resp.get("ResponseMetadata") or {}
+        row.update({"status": meta.get("HTTPStatusCode", 200), "code": "", "msg": "",
+                    "reqid": meta.get("RequestId"), "class": "LIVE_200"})
+        row["lat_ms"] = int((time.time() - t0) * 1000)
+        return row, resp
+    except ClientError as e:
+        status = e.response.get("ResponseMetadata", {}).get("HTTPStatusCode", 0)
+        code = e.response.get("Error", {}).get("Code", "")
+        msg = str(e.response.get("Error", {}).get("Message", ""))
+        row.update({"status": status, "code": code, "msg": msg[:600],
+                    "reqid": e.response.get("ResponseMetadata", {}).get("RequestId"),
+                    "class": classify(status, code, msg),
+                    "lat_ms": int((time.time() - t0) * 1000)})
+        return row, None
+    except Exception as e:
+        row.update({"status": 0, "code": type(e).__name__, "msg": repr(e)[:300],
+                    "class": "NET_ERR", "lat_ms": int((time.time() - t0) * 1000)})
+        return row, None
+
+
+def _rerank_kw(region, model_id):
+    return {"queries": [{"type": "TEXT", "textQuery": {"text": "capital of France"}}],
+            "sources": [
+                {"type": "INLINE", "inlineDocumentSource": {
+                    "type": "TEXT", "textDocument": {"text": "Paris is the capital of France."}}},
+                {"type": "INLINE", "inlineDocumentSource": {
+                    "type": "TEXT", "textDocument": {"text": "Berlin is the capital of Germany."}}}],
+            "rerankingConfiguration": {
+                "type": "BEDROCK_RERANKING_MODEL",
+                "bedrockRerankingConfiguration": {
+                    "modelConfiguration": {"modelArn": model_id.format(region=region)},
+                    "numberOfResults": 2}}}
+
+
+def _read_flow_stream(resp, max_events=3):
+    evs = []
+    stream = (resp or {}).get("responseStream")
+    try:
+        for ev in _iter_stream(stream):
+            evs.append(ev)
+            if len(evs) >= max_events:
+                break
+    except Exception as e:
+        evs.append({"__read_err__": repr(e)[:200]})
+    try:
+        if hasattr(stream, "close"):
+            stream.close()
+    except Exception:
+        pass
+    return evs
+
+
+def _classify_stream(ev):
+    keys = []
+    for e in ev:
+        if isinstance(e, dict):
+            keys.extend([k for k in e.keys() if k != "ResponseMetadata"])
+    ks = ",".join(keys).lower()
+    if not keys:
+        return "STREAM_EMPTY", ks
+    if "flowoutputevent" in ks or "flowcompletionevent" in ks:
+        return "LIVE_STREAM_OUTPUT", ks
+    if "accessdenied" in ks:
+        return "GATED_ACCESS", ks
+    if "exception" in ks:
+        return "REACHABLE_VALID", ks
+    return "STREAM_UNKNOWN", ks
+
+
+def confirm():
+    os.makedirs(OUT, exist_ok=True)
+    creds = load_creds()
+    t_start = time.time()
+    deadline = t_start + 1300
+    out = []
+    rerank_rows, flow_rows, sess_rows, boot_rows = [], [], [], []
+
+    # gates (recompute cheaply: STS only; OP gate from arm1 artifact if present)
+    print("CONFIRM_START")
+
+    # C1 rerank with service-disclosed exact model ids
+    variants = [("amazon_bare", "amazon.rerank-v1:0"),
+                ("amazon_arn", "arn:aws:bedrock:{region}::foundation-model/amazon.rerank-v1:0"),
+                ("cohere_bare", "cohere.rerank-v3-5:0"),
+                ("cohere_arn", "arn:aws:bedrock:{region}::foundation-model/cohere.rerank-v3-5:0")]
+    for c in creds:
+        for region in REGIONS:
+            cl = mk_client("bedrock-agent-runtime", c, region)
+            for vname, mid in variants:
+                row, resp = _callr(cl, "rerank", _rerank_kw(region, mid))
+                row.update({"stage": "C1", "probe": "rerank2_" + vname, "acct": c["acct"],
+                            "region": region, "model_arn": mid.format(region=region)})
+                if resp is not None:
+                    row["results"] = json.dumps(resp.get("results"))[:400]
+                _row_append("confirm_rerank.jsonl", rerank_rows, row)
+                time.sleep(0.12)
+
+    # C2 invoke_flow stream truth
+    for c in creds:
+        for region in REGIONS:
+            cl = mk_client("bedrock-agent-runtime", c, region)
+            kw = {"flowIdentifier": "ACTMTXFLOW", "flowAliasIdentifier": "ACTMTXFLA1",
+                  "inputs": _flow_inputs()}
+            row, resp = _callr(cl, "invoke_flow", kw)
+            evs = _read_flow_stream(resp) if resp is not None else []
+            cls, ks = _classify_stream(evs)
+            row.update({"stage": "C2", "probe": "invoke_flow_stream", "acct": c["acct"],
+                        "region": region, "stream_class": cls, "stream_keys": ks,
+                        "stream_head": json.dumps(evs)[:600] if evs else ""})
+            if resp is not None:
+                row["execution_id_present"] = bool(resp.get("executionId"))
+            _row_append("confirm_flow.jsonl", flow_rows, row)
+            time.sleep(0.12)
+
+    # C3 session chain with real session id
+    for c in creds:
+        for region in REGIONS:
+            cl = mk_client("bedrock-agent-runtime", c, region)
+            cr, res = _callr(cl, "create_session", {})
+            sid = (res or {}).get("sessionId")
+            row = {"stage": "C3", "acct": c["acct"], "region": region,
+                   "create": {"status": cr["status"], "class": cr["class"], "msg": cr.get("msg", "")[:200]},
+                   "session_id_present": bool(sid)}
+            if sid:
+                row["session_id_sha12"] = hashlib.sha256(sid.encode()).hexdigest()[:12]
+                gs, _ = _callr(cl, "get_session", {"sessionIdentifier": sid})
+                row["get"] = {"status": gs["status"], "class": gs["class"], "msg": gs.get("msg", "")[:200]}
+                li, _ = _callr(cl, "list_invocation_steps", {"sessionIdentifier": sid})
+                row["list_steps"] = {"status": li["status"], "class": li["class"], "msg": li.get("msg", "")[:200]}
+                dl, _ = _callr(cl, "delete_session", {"sessionIdentifier": sid})
+                row["delete"] = {"status": dl["status"], "class": dl["class"], "msg": dl.get("msg", "")[:200]}
+            _row_append("confirm_session.jsonl", sess_rows, row)
+            time.sleep(0.1)
+
+    # C4 bootstrap: create_agent in us-east-1 (+full invoke path if creation succeeds)
+    for c in creds:
+        if time.time() > deadline:
+            break
+        ag = mk_client("bedrock-agent", c, "us-east-1")
+        rt = mk_client("bedrock-agent-runtime", c, "us-east-1")
+        name = "actmatrix773497-" + c["acct"][-6:]
+        row = {"stage": "C4", "acct": c["acct"], "region": "us-east-1", "agent_name": name}
+        aid = None
+        alias = None
+        sid = None
+        ast = None
+        try:
+            cr, res = _callr(ag, "create_agent", {"agentName": name})
+            row["create"] = {"status": cr["status"], "class": cr["class"], "code": cr.get("code", ""),
+                             "msg": cr.get("msg", "")[:300]}
+            if res is not None:
+                agent = res.get("agent") or {}
+                aid = agent.get("agentId")
+                row["agent_status"] = agent.get("agentStatus")
+                row["agent_id_present"] = bool(aid)
+            elif cr.get("code") == "ValidationException" and any(
+                    k in (cr.get("msg") or "").lower() for k in ("role", "foundation", "instruction", "model")):
+                kw2 = {"agentName": name,
+                       "agentResourceRoleArn": "arn:aws:iam::%s:role/actmatrix-nonexistent" % c["acct"],
+                       "foundationModel": MODEL,
+                       "instruction": "You are a precise assistant. Reply with exactly ACTMTX."}
+                cr2, res2 = _callr(ag, "create_agent", kw2)
+                row["create_v2"] = {"status": cr2["status"], "class": cr2["class"],
+                                    "code": cr2.get("code", ""), "msg": cr2.get("msg", "")[:300]}
+                if res2 is not None:
+                    agent = res2.get("agent") or {}
+                    aid = agent.get("agentId")
+                    row["agent_status"] = agent.get("agentStatus")
+                    row["agent_id_present"] = bool(aid)
+            if aid:
+                pr, _ = _callr(ag, "prepare_agent", {"agentId": aid})
+                row["prepare"] = {"status": pr["status"], "class": pr["class"], "msg": pr.get("msg", "")[:200]}
+                status = None
+                for _ in range(8):
+                    time.sleep(6)
+                    g, rz = _callr(ag, "get_agent", {"agentId": aid})
+                    status = ((rz or {}).get("agent") or {}).get("agentStatus") if rz else None
+                    if status in ("PREPARED", "NOT_PREPARED", "FAILED"):
+                        break
+                row["prepared_status"] = status
+                if status == "PREPARED":
+                    ar, rz = _callr(ag, "create_agent_alias", {"agentId": aid, "agentAliasName": "live"})
+                    row["alias"] = {"status": ar["status"], "class": ar["class"], "msg": ar.get("msg", "")[:200]}
+                    if rz is not None:
+                        alias = (rz.get("agentAlias") or {}).get("agentAliasId")
+                    row["alias_id_present"] = bool(alias)
+                    if alias:
+                        for _ in range(6):
+                            ga, rx = _callr(ag, "get_agent_alias", {"agentId": aid, "agentAliasId": alias})
+                            ast = ((rx or {}).get("agentAlias") or {}).get("agentAliasStatus") if rx else None
+                            if ast in ("PREPARED", "FAILED"):
+                                break
+                            time.sleep(5)
+                        row["alias_status"] = ast
+                        sr, sres = _callr(rt, "create_session", {})
+                        sid = (sres or {}).get("sessionId")
+                        row["session"] = {"status": sr["status"], "class": sr["class"],
+                                          "session_id_present": bool(sid)}
+                        if sid:
+                            ir, ires = _callr(rt, "invoke_agent",
+                                              {"agentId": aid, "agentAliasId": alias, "sessionId": sid,
+                                               "inputText": "What is 17*23? Reply with just the number."})
+                            row["invoke"] = {"status": ir["status"], "class": ir["class"],
+                                             "code": ir.get("code", ""), "msg": ir.get("msg", "")[:300]}
+                            text = ""
+                            if ires is not None:
+                                try:
+                                    comp = ires.get("completion")
+                                    for ev in comp if comp is not None else []:
+                                        ch = (ev or {}).get("chunk") if isinstance(ev, dict) else None
+                                        if isinstance(ch, dict) and ch.get("bytes"):
+                                            try:
+                                                text += ch["bytes"].decode("utf-8", "ignore")
+                                            except Exception:
+                                                pass
+                                        if len(text) > 4000:
+                                            break
+                                    if hasattr(comp, "close"):
+                                        comp.close()
+                                except Exception as e:
+                                    row["stream_err"] = repr(e)[:200]
+                            row["text_len"] = len(text)
+                            row["text_head"] = text[:200]
+                            row["LIVE_GEN"] = len(text.strip()) > 0
+        except Exception as e:
+            row["exc"] = repr(e)[:300]
+        finally:
+            try:
+                if alias and aid:
+                    _callr(ag, "delete_agent_alias", {"agentId": aid, "agentAliasId": alias})
+                if aid:
+                    _callr(ag, "delete_agent", {"agentId": aid, "skipResourceInUseCheck": True})
+                if sid:
+                    _callr(rt, "delete_session", {"sessionIdentifier": sid})
+            except Exception:
+                pass
+        _row_append("confirm_agent.jsonl", boot_rows, row)
+        print("C4", c["acct"], row.get("create", {}).get("class"),
+              row.get("agent_status"), row.get("LIVE_GEN"))
+        time.sleep(0.2)
+
+    # C5 create_flow gate probe
+    for c in creds:
+        ag = mk_client("bedrock-agent", c, "us-east-1")
+        row = {"stage": "C5", "acct": c["acct"], "region": "us-east-1"}
+        cr, res = _callr(ag, "create_flow",
+                         {"name": "actmatrix773497-flow-" + c["acct"][-6:],
+                          "executionRoleArn": "arn:aws:iam::%s:role/actmatrix-nonexistent" % c["acct"]})
+        row["create_flow"] = {"status": cr["status"], "class": cr["class"],
+                              "code": cr.get("code", ""), "msg": cr.get("msg", "")[:300]}
+        if res is not None:
+            fid = res.get("id") or (res.get("flow") or {}).get("id")
+            row["flow_id_present"] = bool(fid)
+            if fid:
+                _callr(ag, "delete_flow", {"flowIdentifier": fid, "skipResourceInUseCheck": True})
+        _row_append("confirm_createflow.jsonl", boot_rows, {k: v for k, v in row.items() if k != "_resp"})
+        time.sleep(0.2)
+
+    summary = {
+        "tag": TAG, "intent": INTENT, "arm": "confirm",
+        "ts_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "rerank": {"n": len(rerank_rows),
+                   "classes": _count_classes(rerank_rows),
+                   "live": [r for r in rerank_rows if r.get("class") == "LIVE_200"][:4]},
+        "invoke_flow": {"classes": _count_classes(flow_rows),
+                        "stream_classes": _count_classes([{"class": r.get("stream_class")} for r in flow_rows])},
+        "session": {"create": _count_classes([r.get("create", {}) for r in sess_rows]),
+                    "get": _count_classes([r.get("get", {}) for r in sess_rows if r.get("get")]),
+                    "list_steps": _count_classes([r.get("list_steps", {}) for r in sess_rows if r.get("list_steps")])},
+        "agent_bootstrap": [{"acct": r["acct"], "create_class": r.get("create", {}).get("class"),
+                             "create_code": r.get("create", {}).get("code"),
+                             "agent_status": r.get("agent_status"),
+                             "prepared": r.get("prepared_status"),
+                             "alias_status": r.get("alias_status"),
+                             "invoke_class": (r.get("invoke") or {}).get("class"),
+                             "LIVE_GEN": r.get("LIVE_GEN", False),
+                             "text": (r.get("text_head") or "")[:80]}
+                            for r in boot_rows if r.get("stage") == "C4"],
+        "create_flow": [{"acct": r["acct"], "class": r.get("create_flow", {}).get("class"),
+                         "code": r.get("create_flow", {}).get("code"),
+                         "msg": r.get("create_flow", {}).get("msg", "")[:160]}
+                        for r in boot_rows if r.get("stage") == "C5"],
+        "live_gen": any(r.get("LIVE_GEN") for r in boot_rows),
+        "live_rerank": any(r.get("class") == "LIVE_200" for r in rerank_rows),
+        "wall_s": round(time.time() - t_start, 1),
+    }
+    _write(os.path.join(OUT, "confirm_summary.json"), summary)
+    print("CONFIRM_DONE live_gen=%s live_rerank=%s wall=%ss" % (
+        summary["live_gen"], summary["live_rerank"], summary["wall_s"]))
+    return 0
+
+
+def _count_classes(rows):
+    d = {}
+    for r in rows:
+        k = (r or {}).get("class") or "MISSING"
+        d[k] = d.get(k, 0) + 1
+    return d
+
+
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else "selftest"
     if cmd == "selftest":
         return selftest()
     if cmd == "fire":
         return fire()
+    if cmd == "confirm":
+        return confirm()
     raise SystemExit("unknown cmd %s" % cmd)
 
 
