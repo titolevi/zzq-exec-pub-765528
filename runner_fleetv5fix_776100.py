@@ -39,7 +39,8 @@ PHASE = os.environ.get("FLEETV5_PHASE", "").strip()
 CELL = float(os.environ.get("FLEETV5_CELL", "0.7425") or "0.7425")
 MY_ACCTS = [x.strip() for x in os.environ.get("FLEETV5_ACCTS", "").split(",") if x.strip()]
 ARM_T0 = int(os.environ.get("FLEETV5_ARM_T0", "0") or 0)
-OFFS = {"P1": int(os.environ.get("FLEETV5_OFF_P1", "0") or 0)}
+OFFS = {"P1": int(os.environ.get("FLEETV5_OFF_P1", "0") or 0),
+        "P1B": int(os.environ.get("FLEETV5_OFF_P1B", "420") or 420)}
 
 Q1 = "862351449519"
 Q2 = "654654426398"
@@ -48,9 +49,9 @@ ROLE_SPEC = {
     # FLEETV5-2-FIX: P1 arm-set only (4 jobs). All jobs share phase P1 => same ARM_T0
     # (simultaneous: J1 = 1 runner x 3 accounts vs J2/J3/J4 = 1 runner x 1 account each).
     "P1_J1": ("P1", [Q1, Q2, Q3], "J1"),
-    "P1_J2": ("P1", [Q1], "J2"),
-    "P1_J3": ("P1", [Q2], "J3"),
-    "P1_J4": ("P1", [Q3], "J4"),
+    "P1_J2": ("P1B", [Q1], "J2"),
+    "P1_J3": ("P1B", [Q2], "J3"),
+    "P1_J4": ("P1B", [Q3], "J4"),
 }
 _T0 = [0.0]
 
@@ -556,10 +557,10 @@ def dryfire():
     reg = _regress_submit_hook(reg_dir)
     old = {k: os.environ.get(k) for k in
            ("FLEETV5_ROLE", "FLEETV5_PHASE", "FLEETV5_ACCTS", "FLEETV5_CELL",
-            "FLEETV5_ARM_T0", "FLEETV5_OFF_P1", "FLEETV5_RAMP", "FLEETV5_OBS", "FLEETV5_COOL")}
+            "FLEETV5_ARM_T0", "FLEETV5_OFF_P1", "FLEETV5_OFF_P1B", "FLEETV5_RAMP", "FLEETV5_OBS", "FLEETV5_COOL")}
     results = {"regression": reg}
     try:
-        os.environ.update({"FLEETV5_ARM_T0": "0", "FLEETV5_OFF_P1": "0",
+        os.environ.update({"FLEETV5_ARM_T0": "0", "FLEETV5_OFF_P1": "0", "FLEETV5_OFF_P1B": "0",
                            "FLEETV5_RAMP": "1", "FLEETV5_OBS": "6", "FLEETV5_COOL": "0"})
         for role, accts in (("P1_J1", [fake, f2, f3]), ("P1_J2", [fake]),
                             ("P1_J3", [f2]), ("P1_J4", [f3])):
