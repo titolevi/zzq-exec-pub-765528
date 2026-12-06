@@ -116,33 +116,36 @@ def fire_one(c):
     cli = ce_client(c)
     res = {"acct": c["acct"], "grp": c["grp"], "ak_sha12": c["ak_sha12"],
            "calls": {}, "reqs": 0}
-    t0 = {"Start": W_START, "End": W_END}
+    t0h = {"Start": W_START, "End": W_END}          # hourly needs ISO timestamps
+    t0d = {"Start": W_START[:10], "End": W_END[:10]}  # daily needs yyyy-MM-dd
     bedrock_filter = {"Dimensions": {"Key": "SERVICE", "Values": ["Amazon Bedrock"]}}
 
-    # 1) hourly bedrock, grouped by usage type
+    # 1) hourly bedrock (expected opt-in-only ValidationException; captures exact msg)
     pages, err, n = paginate(cli.get_cost_and_usage, dict(
-        TimePeriod=t0, Granularity="HOURLY",
+        TimePeriod=t0h, Granularity="HOURLY",
         Metrics=["UnblendedCost", "UsageQuantity"],
         Filter=bedrock_filter,
         GroupBy=[{"Type": "DIMENSION", "Key": "USAGE_TYPE"}]))
     res["reqs"] += n
     res["calls"]["hourly_bedrock"] = {"err": err, "rows": slim_hourly(pages),
-                                      "usd,qty": list(sum_metrics(slim_hourly(pages)))}
+                                      "usd_qty": list(sum_metrics(slim_hourly(pages)))}
     time.sleep(0.4)
 
-    # 2) daily bedrock, grouped by usage type
+    # 2) DAILY bedrock grouped by usage type (date-only period)
     pages, err, n = paginate(cli.get_cost_and_usage, dict(
-        TimePeriod=t0, Granularity="DAILY",
+        TimePeriod=t0d, Granularity="DAILY",
         Metrics=["UnblendedCost", "UsageQuantity"],
         Filter=bedrock_filter,
         GroupBy=[{"Type": "DIMENSION", "Key": "USAGE_TYPE"}]))
     res["reqs"] += n
-    res["calls"]["daily_bedrock"] = {"err": err, "rows": slim_hourly(pages)}
+    rows = slim_hourly(pages)
+    res["calls"]["daily_bedrock"] = {"err": err, "rows": rows,
+                                     "usd_qty": list(sum_metrics(rows))}
     time.sleep(0.4)
 
-    # 3) daily all-services total (CE readability control; no filter)
+    # 3) DAILY all-services total (CE readability control)
     pages, err, n = paginate(cli.get_cost_and_usage, dict(
-        TimePeriod=t0, Granularity="DAILY", Metrics=["UnblendedCost"]), max_pages=2)
+        TimePeriod=t0d, Granularity="DAILY", Metrics=["UnblendedCost"]), max_pages=2)
     res["reqs"] += n
     ctrl = []
     for r in pages:
@@ -153,17 +156,17 @@ def fire_one(c):
     res["calls"]["daily_all"] = {"err": err, "rows": ctrl}
     time.sleep(0.4)
 
-    # 4) dimension values for usage_type under Amazon Bedrock
+    # 4) SERVICE dimension values (exact service-name sanity + data coverage)
     pages, err, n = paginate(cli.get_dimension_values, dict(
-        TimePeriod=t0, Dimension="USAGE_TYPE", Context="Amazon Bedrock", MaxResults=100),
-        max_pages=3)
+        TimePeriod=t0d, Dimension="SERVICE", Context="COST_AND_USAGE", MaxResults=100),
+        max_pages=2)
     res["reqs"] += n
-    dims = []
+    vals = []
     for r in pages:
-        dims.extend(r.get("DimensionValues", []))
-    res["calls"]["dimvals"] = {"err": err,
-                               "values": [{"Value": d.get("Value"), "Attrs": d.get("Attributes")}
-                                          for d in dims][:200]}
+        vals.extend(r.get("DimensionValues", []))
+    res["calls"]["services"] = {"err": err,
+                                "values": [{"Value": d.get("Value"), "Attrs": d.get("Attributes")}
+                                           for d in vals][:300]}
     return res
 
 
