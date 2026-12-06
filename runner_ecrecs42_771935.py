@@ -101,8 +101,8 @@ def make_client(creds, service, region=REGION):
     c = boto3.client(
         service, region_name=region,
         aws_access_key_id=creds["ak"], aws_secret_access_key=creds["sk"],
-        config=Config(connect_timeout=8, read_timeout=30, retries={"max_attempts": 0}),
-        user_agent_extra="ecrecs42/771935")
+        config=Config(connect_timeout=8, read_timeout=30,
+                      retries={"max_attempts": 0}, user_agent_extra="ecrecs42/771935"))
     with CLIENT_LOCK:
         CLIENTS[key] = c
     return c
