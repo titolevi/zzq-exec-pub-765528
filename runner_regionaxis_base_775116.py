@@ -114,6 +114,9 @@ def load_creds():
         raise SystemExit("missing env " + SECRET_ENV)
     d = json.loads(raw)
     creds = d.get("creds") or []
+    if not creds and isinstance(d, dict):
+        creds = [{"acct": k, "ak": v.get("ak"), "sk": v.get("sk"), "grp": v.get("grp")}
+                 for k, v in d.items() if isinstance(v, dict) and v.get("ak")]
     if not creds:
         raise SystemExit("empty creds in " + SECRET_ENV)
     for c in creds:

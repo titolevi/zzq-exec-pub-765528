@@ -401,6 +401,7 @@ def fire_main():
         return TIME_BUDGET - (time.time() - t_fire_start)
 
     arms = []
+    notes = []
     device_notes = []
     cold_region = None
     cold_p = None
@@ -423,7 +424,7 @@ def fire_main():
             b2 = run_arm("B2", q_ok, mult=2.0, regions=[cold_region])
             arms.append(b2)
         else:
-            device_notes.append("B2_SKIPPED budget_left=%.0fs" % budget_left())
+            notes.append("B2_SKIPPED budget_left=%.0fs" % budget_left())
             log("B2_SKIPPED budget_left=%.0fs" % budget_left())
         # optional inference-profile alias probe (reduced window)
         if budget_left() >= 260:
@@ -447,9 +448,10 @@ def fire_main():
                 else:
                     prof["arm"] = None
                     prof["verdict"] = "UNTESTED" if not (us_ok or eu_ok) else "SKIPPED_BUDGET"
-                prof["status"] = prof.get("verdict") if not prof.get("arm") else "FIRED"
+                prof["status"] = "FIRED" if prof.get("arm") else prof.get("verdict", "UNTESTED")
             except Exception as e:
                 prof["error"] = str(e)[:300]
+                prof["status"] = "ERROR"
                 log("PROF_ERR %s" % str(e)[:200])
         else:
             prof["verdict"] = "UNTESTED"
@@ -472,7 +474,7 @@ def fire_main():
         "gate": {"s0_ok": s0_ok, "s05_ok": q_ok, "gates_ok": gates_ok},
         "arms": arms, "cold_region": cold_region, "cold_region_hot_p429": cold_p,
         "prof": prof,
-        "device_blocked": device_blocked, "device_notes": device_notes,
+        "device_blocked": device_blocked, "device_notes": device_notes, "notes": notes,
         "fired_total": R.FIRED["n"],
     }
     R.emit(FINAL_NAME, final)
