@@ -1,0 +1,75 @@
+name: imcontrast_776214
+
+on:
+  workflow_dispatch:
+    inputs:
+      phase:
+        description: "preflight|selftest|fire"
+        required: false
+        default: "fire"
+      t0_epoch:
+        description: "epoch seconds: gate start (sync gate)"
+        required: false
+        default: "0"
+
+permissions:
+  contents: read
+
+env:
+  IMCONTRAST_OUT: out_imcontrast_776214
+  IMCONTRAST_TIME_BUDGET: "2400"
+  IMCONTRAST_OP_CAP: "1200"
+  IMCONTRAST_IM_CAP: "140"
+
+jobs:
+  imcontrast:
+    runs-on: ubuntu-latest
+    environment: opscale
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/heads/imcontrast/776214
+
+      - name: deps
+        run: |
+          python3 -V
+          python3 -m pip -q install --disable-pip-version-check boto3
+
+      - name: preflight
+        env:
+          IMCONTRAST_KEYS: ${{ secrets.IMCONTRAST_KEYS }}
+        run: python3 runner_imcontrast_776214.py preflight
+
+      - name: selftest
+        env:
+          IMCONTRAST_KEYS: ${{ secrets.IMCONTRAST_KEYS }}
+        run: |
+          python3 runner_imcontrast_776214.py selftest 2>&1 | tee selftest.log
+          grep -q "SELFTEST_BASE OK" selftest.log
+          grep -q SELFTEST_ARTIFACT_NAMES_OK selftest.log
+          grep -q SELFTEST_OK selftest.log
+
+      - name: dryfire
+        env:
+          IMCONTRAST_KEYS: ${{ secrets.IMCONTRAST_KEYS }}
+        run: |
+          python3 runner_imcontrast_776214.py dryfire 2>&1 | tee dryfire.log
+          grep -q DRYFIRE_ALL_PASS dryfire.log
+
+      - name: fire
+        if: ${{ github.event.inputs.phase == 'fire' && success() }}
+        env:
+          IMCONTRAST_KEYS: ${{ secrets.IMCONTRAST_KEYS }}
+          IMCONTRAST_SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+        timeout-minutes: 50
+        run: python3 runner_imcontrast_776214.py fire
+
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: imcontrast-776214
+          path: out_imcontrast_776214
+          retention-days: 7
+          if-no-files-found: warn
