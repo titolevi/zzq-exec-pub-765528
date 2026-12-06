@@ -1,3 +1,1 @@
-# fleetscale/774329
-
-Namespace stub. Experiment delivered; see AWS_INVOKE_VERDICTS verdict=FLEETSCALE_*.
+# FLEETSCALE 774329 CLEAN STUB 2026-12-06T15:47:42Z - no creds, no runner
