@@ -51,7 +51,7 @@ jobs:
       - name: selftest
         run: |
           python3 runner_regionaxis_775116.py selftest 2>&1 | tee selftest.log
-          grep -q RUNNER_SELFTEST_OK selftest.log
+          grep -q "SELFTEST_BASE OK" selftest.log
           grep -q SELFTEST_ARTIFACT_NAMES_OK selftest.log
           grep -q "SELFTEST_RATE OK" selftest.log
           grep -q SELFTEST_OK selftest.log
