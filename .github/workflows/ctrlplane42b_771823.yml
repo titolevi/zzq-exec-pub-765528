@@ -1,0 +1,32 @@
+name: ctrlplane42b_771823
+on:
+  workflow_dispatch:
+jobs:
+  probe2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: opscale
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ctrlplane42/771823
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: deps
+        run: pip install -q boto3 cryptography
+      - name: probe2
+        timeout-minutes: 12
+        env:
+          CTRLPLANE42_KEYS: ${{ secrets.CTRLPLANE42_KEYS }}
+          CTRLPLANE42_OUT: out_ctrlplane42b
+          CTRLPLANE42_TARGET: "288081897797"
+          CTRLPLANE42_REGIONS: "us-west-2"
+        run: python3 runner_ctrlplane42_771823.py probe2
+      - name: artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ctrlplane42b-all
+          path: out_ctrlplane42b
+          if-no-files-found: warn
