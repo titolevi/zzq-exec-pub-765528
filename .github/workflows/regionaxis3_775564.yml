@@ -1,0 +1,80 @@
+name: regionaxis3_775564
+
+on:
+  workflow_dispatch:
+    inputs:
+      phase:
+        description: "fire"
+        required: false
+        default: "fire"
+      t0_epoch:
+        description: "epoch seconds for synchronized fire start"
+        required: false
+        default: "0"
+
+permissions:
+  contents: read
+
+env:
+  REGIONAXIS_OUT: out_regionaxis3_775564
+  REGIONAXIS_R0: "2.97"
+  REGIONAXIS_LANES: "6"
+  REGIONAXIS_RAMP: "60"
+  REGIONAXIS_OBS: "240"
+  REGIONAXIS_COOL: "30"
+  REGIONAXIS_TIME_BUDGET: "4800"
+  REGIONAXIS_PARSE_WORKERS: "384"
+  REGIONAXIS_GATE_ATTEMPTS: "4"
+  REGIONAXIS_GATE_SPACING: "10"
+  REGIONAXIS_CAP: "400000"
+  REGIONAXIS_CELL_SAFE: "0.7425"
+
+jobs:
+  regionaxis3:
+    runs-on: ubuntu-latest
+    environment: opscale
+    timeout-minutes: 175
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/heads/regionaxis3/775564
+
+      - name: deps
+        run: |
+          python3 -V
+          python3 -m pip -q install --disable-pip-version-check boto3
+
+      - name: preflight
+        env:
+          REGIONAXIS3_KEYS: ${{ secrets.REGIONAXIS3_KEYS }}
+        run: python3 runner_regionaxis3_775564.py preflight
+
+      - name: selftest
+        run: |
+          python3 runner_regionaxis3_775564.py selftest 2>&1 | tee selftest.log
+          grep -q "SELFTEST_BASE OK" selftest.log
+          grep -q SELFTEST_ARTIFACT_NAMES_OK selftest.log
+          grep -q "SELFTEST_RATE OK" selftest.log
+          grep -q RUNNER_SELFTEST_OK selftest.log
+
+      - name: dryfire
+        run: |
+          python3 runner_regionaxis3_775564.py dryfire 2>&1 | tee dryfire.log
+          grep -q DRYFIRE_ALL_PASS dryfire.log
+
+      - name: fire
+        if: ${{ github.event.inputs.phase == 'fire' && success() }}
+        env:
+          REGIONAXIS3_KEYS: ${{ secrets.REGIONAXIS3_KEYS }}
+          REGIONAXIS_SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+        timeout-minutes: 120
+        run: python3 runner_regionaxis3_775564.py fire
+
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: regionaxis3-775564
+          path: out_regionaxis3_775564
+          retention-days: 7
+          if-no-files-found: warn
