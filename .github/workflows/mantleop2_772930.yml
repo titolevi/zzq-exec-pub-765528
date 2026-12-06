@@ -1,0 +1,42 @@
+name: mantleop2_772930
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mantleop2-772930
+  cancel-in-progress: false
+jobs:
+  mantleop2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      MANTLEOP2_KEYS: ${{ secrets.MANTLEOP2_KEYS }}
+      MANTLEOP2_T0: "1796547900"
+      MANTLEOP2_OUT: out_mantleop2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: mantleop2/772930
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: deps
+        run: python3 -m pip install --quiet boto3
+      - name: preflight
+        run: timeout 120 python3 runner_mantleop2_772930.py preflight
+      - name: selftest
+        run: timeout 120 python3 runner_mantleop2_772930.py selftest
+      - name: fire
+        run: timeout 2500 python3 runner_mantleop2_772930.py fire
+      - name: judge
+        run: timeout 120 python3 runner_mantleop2_772930.py judge
+      - name: sum
+        run: timeout 120 python3 runner_mantleop2_772930.py sum
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mantleop2-772930
+          path: out_mantleop2/**
+          retention-days: 7
+          if-no-files-found: warn
