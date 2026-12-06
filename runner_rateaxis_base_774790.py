@@ -8,6 +8,11 @@ Platform side: zero AWS direct; every AWS call happens inside the GH runner only
 import json, os, re, sys, time, random, threading, hashlib
 from datetime import datetime, timezone
 
+try:  # module-level for fire_head exception classification (429/ISE split)
+    from botocore.exceptions import ClientError
+except Exception:  # pragma: no cover
+    ClientError = ()
+
 TAG = "RATEAXIS"
 INTENT = 774790
 SECRET_ENV = "RATEAXIS_KEYS"
