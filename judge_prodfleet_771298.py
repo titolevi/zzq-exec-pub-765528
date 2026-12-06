@@ -6,7 +6,7 @@ RESULTS.json.  Note: runner FINAL_<JOB>.json 'steady_excl_first_300s' is compute
 with an approximation (min(t)-300) and must NOT be used as the steady value.
 
 usage: judge_prodfleet_771298.py <fetch_dir> [--t-main-j1 EPOCH] [--t-main-j2 EPOCH]
-Default t_main: J1=2026-12-06T01:38:00Z (1796521080), J2=+30s (1796521110).
+Default t_main: J1=2026-12-06T02:08:00Z (1796522880), J2=+30s (1796522910).
 """
 import json
 import os
@@ -22,7 +22,7 @@ PROJ_BOTH = PROJ_QUEUE * 2
 TOKENS_PER_CHAR = 0.25          # conservative 4 chars/token
 USD_PER_1K_TOK = 0.03
 
-T_MAIN = {"J1": 1796521080, "J2": 1796521110}
+T_MAIN = {"J1": 1796522880, "J2": 1796522910}
 
 
 def read_rows(d, stage, job):
@@ -121,7 +121,7 @@ def main():
             t_main["J2"] = int(args[i + 1]); i += 2
         else:
             i += 1
-    res = {"tag": "PRODFLEET", "intent": 771298, "fire_intent": 771429, "judged_at": __import__("time").strftime(
+    res = {"tag": "PRODFLEET", "intent": 771298, "fire_intent": 771515, "judged_at": __import__("time").strftime(
                "%Y-%m-%dT%H:%M:%SZ", __import__("time").gmtime()), "input_dir": d,
            "recipe": {"on_s": 60, "off_default": 105, "off_eu_west": 165, "lanes": 6,
                       "regions": 8, "duration_s": DURATION, "warmup_excl_s": WARMUP,

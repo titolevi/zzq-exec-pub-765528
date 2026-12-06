@@ -18,6 +18,7 @@ import runner_fleetcompfix_768478 as R
 
 import boto3  # noqa: E402
 from botocore.config import Config  # noqa: E402
+from botocore.exceptions import ParamValidationError  # noqa: E402  (D5 strict-mock type)
 
 TAG = "PRODFLEET"
 INTENT = 771298
@@ -233,6 +234,41 @@ def selftest():
     except OSError:
         pass
     ck("ACCT_COOL", COOL_ACCT_S >= 60 and ACCT_429_N >= 5)
+
+    # ---- D5 regression: OptimizePrompt must use targetModelId=, never modelId= ----
+    class _StrictOP:
+        """Mimics real boto3 client-side validation: legal kwargs are input+targetModelId only."""
+        def optimize_prompt(self, input=None, targetModelId=None, **kw):
+            if kw:
+                raise ParamValidationError(report=(
+                    "Unknown parameter in input: %r, must be one of: input, targetModelId"
+                    % (sorted(kw),)))
+            if targetModelId != MODEL_OPUS:
+                raise ParamValidationError(report=(
+                    "Missing required parameter in input: 'targetModelId'"))
+            return {"ResponseMetadata": {"RequestId": "selftest-d5"},
+                    "optimizedPrompt": [
+                        {"optimizedPromptEvent": {"optimizedPrompt": {"textPrompt": {"text": "A" * 9000}}}},
+                        {"optimizedPromptEvent": {"optimizedPrompt": {"textPrompt": {"text": "B" * 9000}}}}]}
+
+    try:
+        _c5, _e5, _t5, _r5 = R.parse_op_stream(optimize_once(_StrictOP(), BODY_SIZE))
+        ck("D5_TARGET_MODEL_ID", _c5 == 18000 and _e5 == 2)
+    except Exception:
+        ck("D5_TARGET_MODEL_ID", False)
+    _neg5 = False
+    try:
+        _StrictOP().optimize_prompt(input={"textPrompt": {"text": "x"}}, modelId=MODEL_OPUS)
+    except ParamValidationError:
+        _neg5 = True
+    except Exception:
+        _neg5 = False
+    ck("D5_MODELID_NEG", _neg5)   # old broken form must be rejected by the strict mock
+    import inspect
+    _s5 = inspect.getsource(optimize_once)
+    ck("D5_CALL_SITE", "targetModelId=" in _s5
+       and "modelId=" not in _s5.replace("targetModelId=", ""))
+
     passed = sum(1 for _, v in checks if v)
     for n, v in checks:
         if not v:
@@ -278,6 +314,15 @@ def s0_worker(acct, ak, sk, out):
     out[acct] = row
 
 
+def optimize_once(cli, nbytes=BODY_SIZE):
+    """D5 fix: bedrock-agent-runtime OptimizePrompt's parameter is `targetModelId`
+    (input shape = [input, targetModelId]; a bare modelId keyword is an InvokeModel name
+    and fails client-side with ParamValidationError before any AWS call). Single call
+    site so the selftest exercises the exact production call path."""
+    return cli.optimize_prompt(input={"textPrompt": {"text": R.build_prompt(nbytes)}},
+                               targetModelId=MODEL_OPUS)
+
+
 def s05_worker(acct, ak, sk, out):
     row = {"ts": R.iso(), "t_epoch": round(R.now(), 3), "stage": "S0_5", "acct": acct,
            "region": "us-east-1", "model": MODEL_OPUS, "status": 0, "chars": 0,
@@ -288,8 +333,7 @@ def s05_worker(acct, ak, sk, out):
                            config=Config(connect_timeout=10, read_timeout=120,
                                          retries={"max_attempts": 0}))
         t0 = R.now()
-        resp = cli.optimize_prompt(input={"textPrompt": {"text": R.build_prompt(BODY_SIZE)}},
-                                   modelId=MODEL_OPUS)
+        resp = optimize_once(cli, BODY_SIZE)
         row["lat"] = round(R.now() - t0, 3)
         chars, events, text, raw = R.parse_op_stream(resp)
         row.update({"status": 200, "chars": chars, "events": events,
