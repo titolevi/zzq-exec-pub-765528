@@ -18,7 +18,8 @@ Fixes vs mantleop/772718 (run 47626526922 = BLOCKED(device), fact#772897):
 Stages: preflight / selftest / fire(S0-S6) / judge / sum.
 All AWS/HTTP calls happen inside the GitHub Actions runner only.
 """
-import os, sys, json, time, re, hashlib, random, base64
+import os, sys, json, time, re, hashlib, random, base64, traceback
+import traceback
 from datetime import datetime, timezone
 
 OUT = os.environ.get("MANTLEOP2_OUT") or "out_mantleop2"
@@ -68,6 +69,16 @@ def take(kind):
         return False
     STATE["takes"][k] += 1
     return True
+
+
+def log(msg):
+    line = utc() + " " + msg
+    try:
+        with open(os.path.join(OUT, "fire.log"), "a", encoding="utf-8") as f:
+            f.write(line + "\n")
+    except Exception:
+        pass
+    print(line, flush=True)
 
 
 def load_cands():
@@ -1045,7 +1056,14 @@ if __name__ == "__main__":
     elif cmd == "selftest":
         sys.exit(selftest())
     elif cmd == "fire":
-        fire()
+        try:
+            fire()
+        except Exception:
+            ensure_out()
+            tb = traceback.format_exc()
+            open(os.path.join(OUT, "trace.txt"), "w", encoding="utf-8").write(tb)
+            print(tb, flush=True)
+            sys.exit(1)
     elif cmd == "judge":
         judge_cmd()
     elif cmd == "sum":
