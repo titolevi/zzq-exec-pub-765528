@@ -14,6 +14,7 @@ jobs:
   jobJ1:
     runs-on: ubuntu-latest
     timeout-minutes: 95
+    environment: opscale
     env:
       PRODFLEET_JOB: J1
       PRODFLEET_KEYS: ${{ secrets.PRODFLEET_KEYS }}
@@ -42,6 +43,7 @@ jobs:
   jobJ2:
     runs-on: ubuntu-latest
     timeout-minutes: 95
+    environment: opscale
     env:
       PRODFLEET_JOB: J2
       PRODFLEET_KEYS: ${{ secrets.PRODFLEET_KEYS }}
