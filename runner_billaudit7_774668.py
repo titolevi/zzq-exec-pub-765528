@@ -33,13 +33,13 @@ CAP_BEDROCK_HOURLY = 20000
 # previous delivery fingerprint (i773498 BILLAUDIT-DEC6 2026-12-06T11:41Z, 305 rows,
 # coverage max 2026-12-05T19:00:00Z, object LastModified 2026-12-06T02:38:08Z)
 # -- used only for freshness comparison
-PRIOR_MD5 = "df8c3c4b9a9e6a43a519f6137c5c39db"
-PRIOR_SHA256 = "04339011d2afa8f0baae18ad49675a286ea7c896ac7c9e0acd9a68f9544a9fd7"
-PRIOR_LAST_MODIFIED = "2026-12-06T02:38:08+00:00"
-PRIOR_COVERAGE_MAX = "2026-12-05T19:00:00Z"
+PRIOR_MD5 = "fbc5f85b11cdc92e03a2d469bc8882e3"
+PRIOR_SHA256 = "5fbc45c0c20c8a0ca4163e06e33c8e101f166a00201bffacc30fe806908eebeb"
+PRIOR_LAST_MODIFIED = "2026-12-06T12:54:04+00:00"
+PRIOR_COVERAGE_MAX = "2026-12-06T02:00:00Z"
 # bounded in-runner wait: the next delivery is due soon; poll with <=3 slices of <=500s
-WAIT_SLICES = int(os.environ.get("WAIT_SLICES", "3"))
-WAIT_SLICE_SEC = int(os.environ.get("WAIT_SLICE_SEC", "500"))
+WAIT_SLICES = int(os.environ.get("WAIT_SLICES", "2"))
+WAIT_SLICE_SEC = int(os.environ.get("WAIT_SLICE_SEC", "420"))
 
 BEDROCK_KW = ("bedrock", "optimizeprompt", "optimizedprompt", "generateoptimizedprompt",
               "invokeinlineagent", "invokemodel", "invoke_model")
