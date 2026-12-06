@@ -1,0 +1,53 @@
+name: billaudit6_773498
+# BILLAUDIT-DEC6 (intent 773498): re-read the account legacy hourly CUR report from S3
+# (read-only) and export full line items for incremental billing audit.
+# Runs only on GitHub Actions runner. STS GetCallerIdentity + S3 ListBucket/GetObject only.
+# Zero Bedrock invoke, zero IAM write, zero relay.
+on:
+  workflow_dispatch:
+    inputs:
+      note:
+        description: "BILLAUDIT-DEC6 CUR re-read (read-only)"
+        required: false
+        default: "billaudit6"
+permissions:
+  contents: read
+jobs:
+  billaudit6:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: opscale
+    env:
+      OUT_DIR: out_billaudit6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: billaudit6/773498
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: deps
+        run: pip install -q boto3
+      - name: preflight
+        env:
+          BILLAUDIT6_KEYS: ${{ secrets.BILLAUDIT6_KEYS }}
+        run: timeout 240 python3 runner_billaudit6_773498.py preflight
+      - name: selftest
+        env:
+          BILLAUDIT6_KEYS: ${{ secrets.BILLAUDIT6_KEYS }}
+        run: timeout 120 python3 runner_billaudit6_773498.py selftest
+      - name: fire
+        env:
+          BILLAUDIT6_KEYS: ${{ secrets.BILLAUDIT6_KEYS }}
+        run: timeout 2400 python3 runner_billaudit6_773498.py fire
+      - name: sum
+        if: always()
+        env:
+          BILLAUDIT6_KEYS: ${{ secrets.BILLAUDIT6_KEYS }}
+        run: timeout 180 python3 runner_billaudit6_773498.py sum
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: billaudit6-all
+          path: out_billaudit6/
+          if-no-files-found: warn
