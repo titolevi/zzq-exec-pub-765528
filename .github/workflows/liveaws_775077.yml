@@ -1,0 +1,35 @@
+name: liveaws_775077
+on:
+  workflow_dispatch:
+    inputs:
+      note:
+        description: free-form note
+        required: false
+        default: "liveaws-775077"
+jobs:
+  liveaws:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: opscale
+    env:
+      LIVEAWS_KEYS: ${{ secrets.LIVEAWS_KEYS }}
+      LIVEAWS_OUT: out_liveaws_775077
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: liveaws/775077
+      - name: deps
+        timeout-minutes: 5
+        run: mkdir -p out_liveaws_775077 && (python3 -c "import boto3, botocore" 2>/dev/null || pip install --quiet boto3)
+      - name: run
+        timeout-minutes: 15
+        run: timeout 840 python3 runner_liveaws_775077.py | tee out_liveaws_775077/run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: liveaws-775077
+          path: out_liveaws_775077/
+          if-no-files-found: warn
+          retention-days: 2
