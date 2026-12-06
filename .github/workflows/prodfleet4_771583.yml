@@ -1,0 +1,71 @@
+name: prodfleet4_771583
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: "absolute T0 epoch (UTC)"
+        required: true
+      main_lead_s:
+        description: "seconds after T0 before PROD phase (J2 adds +30)"
+        required: true
+permissions:
+  contents: read
+jobs:
+  jobJ1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 135
+    environment: opscale
+    env:
+      PRODFLEET4_JOB: J1
+      PRODFLEET4_KEYS: ${{ secrets.PRODFLEET4_KEYS }}
+      SYNC_T0: ${{ inputs.t0_epoch }}
+      PRODFLEET4_MAIN_LEAD: ${{ inputs.main_lead_s }}
+      PRODFLEET4_OUT: out_prodfleet4_J1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: prodfleet4/771583
+      - name: preflight
+        run: timeout 120 python3 runner_prodfleet4_771583.py preflight
+      - name: selftest
+        run: timeout 120 python3 runner_prodfleet4_771583.py selftest
+      - name: fire
+        timeout-minutes: 130
+        run: timeout 7740 python3 runner_prodfleet4_771583.py fire
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: prodfleet4-J1
+          path: out_prodfleet4_J1/
+          retention-days: 7
+          if-no-files-found: warn
+  jobJ2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 135
+    environment: opscale
+    env:
+      PRODFLEET4_JOB: J2
+      PRODFLEET4_KEYS: ${{ secrets.PRODFLEET4_KEYS }}
+      SYNC_T0: ${{ inputs.t0_epoch }}
+      PRODFLEET4_MAIN_LEAD: ${{ inputs.main_lead_s }}
+      PRODFLEET4_OUT: out_prodfleet4_J2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: prodfleet4/771583
+      - name: preflight
+        run: timeout 120 python3 runner_prodfleet4_771583.py preflight
+      - name: selftest
+        run: timeout 120 python3 runner_prodfleet4_771583.py selftest
+      - name: fire
+        timeout-minutes: 130
+        run: timeout 7740 python3 runner_prodfleet4_771583.py fire
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: prodfleet4-J2
+          path: out_prodfleet4_J2/
+          retention-days: 7
+          if-no-files-found: warn
