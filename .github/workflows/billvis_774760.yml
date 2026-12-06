@@ -1,0 +1,43 @@
+name: billvis_774760
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: run tag
+        required: false
+        default: "billvis-774760"
+jobs:
+  billvis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: opscale
+    env:
+      BILLVIS_KEYS: ${{ secrets.BILLVIS_KEYS }}
+      BILLVIS_OUT: out_billvis_774760
+      BILLVIS_START: "2026-12-05T00:00:00Z"
+      BILLVIS_END: "2026-12-07T00:00:00Z"
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: billvis/774760
+      - name: deps
+        timeout-minutes: 5
+        run: mkdir -p out_billvis_774760 && (python3 -c "import boto3, botocore" 2>/dev/null || pip install --quiet boto3)
+      - name: preflight
+        timeout-minutes: 3
+        run: timeout 120 python3 runner_billvis_774760.py preflight | tee out_billvis_774760/preflight.log
+      - name: selftest
+        timeout-minutes: 3
+        run: timeout 120 python3 runner_billvis_774760.py selftest | tee out_billvis_774760/selftest.log
+      - name: fire
+        timeout-minutes: 12
+        run: timeout 600 python3 runner_billvis_774760.py fire | tee out_billvis_774760/fire.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: billvis-774760
+          path: out_billvis_774760/
+          if-no-files-found: warn
+          retention-days: 2
