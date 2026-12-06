@@ -920,6 +920,7 @@ def _iso(x):
 def verify():
     """Arm3: residual cleanup after fire/confirm + control-plane state evidence.
     Touches only sessions created after SINCE and flows named actmatrix773497-flow*."""
+    os.makedirs(OUT, exist_ok=True)
     cr = load_creds()
     t_start = time.time()
     SINCE = "2026-12-06T11:35:00Z"
