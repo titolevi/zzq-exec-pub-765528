@@ -1,6 +1,11 @@
 name: actmatrix_773497
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: 'fire or confirm'
+        required: false
+        default: 'fire'
 permissions:
   contents: read
 jobs:
@@ -24,9 +29,9 @@ jobs:
           test -n "$ACTMATRIX_KEYS" && echo SECRET_PRESENT
       - name: selftest
         run: timeout 120 python3 runner_actmatrix_773497.py selftest
-      - name: fire
+      - name: run
         timeout-minutes: 32
-        run: timeout 1900 python3 runner_actmatrix_773497.py fire
+        run: timeout 1900 python3 runner_actmatrix_773497.py "${{ inputs.mode }}"
       - name: upload
         if: always()
         uses: actions/upload-artifact@v4
