@@ -1,0 +1,46 @@
+name: mantleop_772718
+on:
+  workflow_dispatch:
+    inputs:
+      note:
+        description: "MANTLEOP-772718: OP-200 population non-SigV4 bearer plane typing"
+        required: false
+        default: "mantleop"
+permissions:
+  contents: read
+jobs:
+  mantleop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    environment: opscale
+    env:
+      MANTLEOP_KEYS: ${{ secrets.MANTLEOP_KEYS }}
+      MANTLEOP_T0: "1796545800"
+      MANTLEOP_OUT: out_mantleop
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: mantleop/772718
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: deps
+        run: pip install -q boto3
+      - name: preflight
+        run: timeout 180 python3 runner_mantleop_772718.py preflight
+      - name: selftest
+        run: timeout 180 python3 runner_mantleop_772718.py selftest
+      - name: fire
+        run: timeout 2500 python3 runner_mantleop_772718.py fire
+      - name: judge
+        if: always()
+        run: timeout 180 python3 runner_mantleop_772718.py judge || true
+      - name: sum
+        if: always()
+        run: timeout 120 python3 runner_mantleop_772718.py sum || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mantleop-772718
+          path: out_mantleop/
+          if-no-files-found: warn
