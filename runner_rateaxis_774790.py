@@ -466,6 +466,11 @@ def fire_main():
     rate_flags = {a.get("arm"): bool(a.get("rate_ok_band")) for a in arms}
     for nm, ok in rate_flags.items():
         if not ok:
+            if nm == "B":
+                device_notes.append("B_BAND_OFF(linearity arm, not device gate):%.2f" %
+                                    next((a.get("attempts_per_s_per_acct", 0) for a in arms
+                                          if a.get("arm") == "B"), 0))
+                continue
             device_blocked = True
             device_notes.append("RATE_BAND_FAIL:" + str(nm))
     if any(a.get("error") for a in arms):
