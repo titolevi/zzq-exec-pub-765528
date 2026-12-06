@@ -1,0 +1,100 @@
+name: fleetv5fix_776100
+on:
+  workflow_dispatch:
+    inputs:
+      phase:
+        description: "fire | deploy"
+        type: string
+        default: "fire"
+      t0_epoch:
+        description: "SYNC_T0 epoch (UTC)"
+        type: string
+        default: "0"
+      arm_t0_epoch:
+        description: "ARM_T0 epoch (UTC)"
+        type: string
+        default: "0"
+env:
+  FLEETV5_OUT: out_fleetv5fix_776100
+jobs:
+  arm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - job: J1
+            idx: "1"
+            role: P1_J1
+            accts: "862351449519,654654426398,980413424150"
+          - job: J2
+            idx: "2"
+            role: P1_J2
+            accts: "862351449519"
+          - job: J3
+            idx: "3"
+            role: P1_J3
+            accts: "654654426398"
+          - job: J4
+            idx: "4"
+            role: P1_J4
+            accts: "980413424150"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fleetv5fix/776100
+      - name: preflight
+        env:
+          FLEETV5FIX_KEYS: ${{ secrets.FLEETV5FIX_KEYS }}
+        run: |
+          python3 -m py_compile runner_fleetv5fix_776100.py runner_fleetv5fix_base_776100.py
+          python3 runner_fleetv5fix_776100.py preflight
+      - name: selftest
+        env:
+          FLEETV5FIX_KEYS: ${{ secrets.FLEETV5FIX_KEYS }}
+        run: |
+          python3 runner_fleetv5fix_776100.py selftest
+      - name: dryfire
+        env:
+          FLEETV5FIX_KEYS: ${{ secrets.FLEETV5FIX_KEYS }}
+          FLEETV5_DRYFIRE: "1"
+        run: |
+          python3 runner_fleetv5fix_776100.py dryfire
+      - name: wait
+        env:
+          FLEETV5_SYNC_T0: ${{ inputs.t0_epoch }}
+        run: |
+          timeout 290 python3 runner_fleetv5fix_776100.py wait
+          echo WAIT1_RC=$? || true
+      - name: wait2
+        env:
+          FLEETV5_SYNC_T0: ${{ inputs.t0_epoch }}
+        run: |
+          timeout 290 python3 runner_fleetv5fix_776100.py wait
+          echo WAIT2_RC=$? || true
+      - name: fire
+        if: ${{ inputs.phase == 'fire' }}
+        timeout-minutes: 25
+        env:
+          FLEETV5FIX_KEYS: ${{ secrets.FLEETV5FIX_KEYS }}
+          FLEETV5_SYNC_T0: ${{ inputs.t0_epoch }}
+          FLEETV5_ARM_T0: ${{ inputs.arm_t0_epoch }}
+          FLEETV5_ROLE: ${{ matrix.role }}
+          FLEETV5_PHASE: P1
+          FLEETV5_ACCTS: ${{ matrix.accts }}
+          FLEETV5_CELL: "0.7425"
+          FLEETV5_OFF_P1: "0"
+          FLEETV5_RAMP: "60"
+          FLEETV5_OBS: "240"
+          FLEETV5_COOL: "30"
+        run: |
+          python3 runner_fleetv5fix_776100.py fire
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fleetv5fix-776100-${{ matrix.idx }}
+          path: out_fleetv5fix_776100/
+          if-no-files-found: warn
+          retention-days: 7
