@@ -1,0 +1,49 @@
+name: fleetscale_774329
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: sync t0 epoch seconds
+        required: false
+        default: "0"
+jobs:
+  fleetscale:
+    runs-on: ubuntu-latest
+    timeout-minutes: 175
+    environment: opscale
+    env:
+      FLEETSCALE_KEYS: ${{ secrets.FLEETSCALE_KEYS }}
+      FLEETSCALE_SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+      FLEETSCALE_OUT: out_fleetscale_774329
+      FLEETSCALE_R0: "2.97"
+      FLEETSCALE_RAMP: "60"
+      FLEETSCALE_OBS: "300"
+      FLEETSCALE_COOL: "45"
+      FLEETSCALE_LANES: "6"
+      FLEETSCALE_TIME_BUDGET: "2400"
+      FLEETSCALE_CAP: "400000"
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: fleetscale/774329
+      - name: deps
+        timeout-minutes: 5
+        run: mkdir -p out_fleetscale_774329 && (python3 -c "import boto3, botocore" 2>/dev/null || pip install --quiet boto3)
+      - name: preflight
+        timeout-minutes: 5
+        run: timeout 240 python3 runner_fleetscale_774329.py preflight | tee out_fleetscale_774329/preflight.log
+      - name: selftest
+        timeout-minutes: 5
+        run: timeout 240 python3 runner_fleetscale_774329.py selftest | tee out_fleetscale_774329/selftest.log
+      - name: fire
+        timeout-minutes: 150
+        run: timeout 8600 python3 runner_fleetscale_774329.py fire | tee out_fleetscale_774329/fire.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fleetscale-774329
+          path: out_fleetscale_774329/
+          if-no-files-found: warn
+          retention-days: 2
