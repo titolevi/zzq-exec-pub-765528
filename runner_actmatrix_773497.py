@@ -910,6 +910,109 @@ def confirm():
     return 0
 
 
+def _iso(x):
+    try:
+        return x.strftime("%Y-%m-%dT%H:%M:%SZ")
+    except Exception:
+        return str(x)
+
+
+def verify():
+    """Arm3: residual cleanup after fire/confirm + control-plane state evidence.
+    Touches only sessions created after SINCE and flows named actmatrix773497-flow*."""
+    cr = load_creds()
+    t_start = time.time()
+    SINCE = "2026-12-06T11:35:00Z"
+    srow, lrow = [], []
+    for c in cr:
+        for region in REGIONS:
+            cl = mk_client("bedrock-agent-runtime", c, region)
+            row = {"stage": "V1", "acct": c["acct"], "region": region}
+            ls, res = _callr(cl, "list_sessions", {"maxResults": 50})
+            items = (res or {}).get("sessionSummaries") or []
+            row["list_sessions"] = {"status": ls["status"], "class": ls["class"], "n": len(items),
+                                    "msg": (ls.get("msg") or "")[:120]}
+            mine = [s for s in items if _iso(s.get("createdAt")) >= SINCE]
+            row["mine"] = len(mine)
+            acted = []
+            for s in mine[:8]:
+                sid = s.get("sessionId")
+                if not sid:
+                    continue
+                e, _ = _callr(cl, "end_session", {"sessionIdentifier": sid})
+                d, _ = _callr(cl, "delete_session", {"sessionIdentifier": sid})
+                acted.append({"sid_sha12": hashlib.sha256(sid.encode()).hexdigest()[:12],
+                              "before": s.get("sessionStatus"),
+                              "end": "%s/%s" % (e["class"], e["status"]),
+                              "delete": "%s/%s" % (d["class"], d["status"]),
+                              "dmsg": (d.get("msg") or "")[:90]})
+            row["cleanup"] = acted
+            ls2, res2 = _callr(cl, "list_sessions", {"maxResults": 50})
+            items2 = (res2 or {}).get("sessionSummaries") or []
+            row["after"] = {"n": len(items2),
+                            "mine": len([s for s in items2 if _iso(s.get("createdAt")) >= SINCE])}
+            _row_append("verify_sessions.jsonl", srow, row)
+            time.sleep(0.1)
+
+        ag = mk_client("bedrock-agent", c, "us-east-1")
+        row = {"stage": "V2", "acct": c["acct"], "region": "us-east-1"}
+        lf, rf = _callr(ag, "list_flows", {"maxResults": 50})
+        flows = (rf or {}).get("flowSummaries") or []
+        left = [f for f in flows if str(f.get("name") or "").startswith("actmatrix773497-flow")]
+        dels = []
+        for f in left[:8]:
+            d, _ = _callr(ag, "delete_flow", {"flowIdentifier": f.get("id"), "skipResourceInUseCheck": True})
+            dels.append({"flow_sha12": hashlib.sha256(str(f.get("id") or "").encode()).hexdigest()[:12],
+                         "class": d["class"], "status": d["status"], "msg": (d.get("msg") or "")[:90]})
+        lf2, rf2 = _callr(ag, "list_flows", {"maxResults": 50})
+        flows2 = (rf2 or {}).get("flowSummaries") or []
+        row["flows"] = {"list": lf["class"], "n": len(flows), "n_actmatrix": len(left), "deleted": dels,
+                        "after_n": len(flows2),
+                        "after_actmatrix": len([f for f in flows2
+                                                if str(f.get("name") or "").startswith("actmatrix773497-flow")])}
+        la, ra = _callr(ag, "list_agents", {"maxResults": 50})
+        agents = (ra or {}).get("agentSummaries") or []
+        row["agents"] = {"list": la["class"], "n": len(agents),
+                         "actmatrix": [a.get("agentName") for a in agents
+                                       if str(a.get("agentName") or "").startswith("actmatrix773497")][:4]}
+        lk, rk = _callr(ag, "list_knowledge_bases", {"maxResults": 50})
+        kbs = (rk or {}).get("knowledgeBaseSummaries") or []
+        row["kbs"] = {"list": lk["class"], "n": len(kbs)}
+        _row_append("verify_lists.jsonl", lrow, row)
+        time.sleep(0.1)
+
+    def cc(items, key):
+        d = {}
+        for a in items:
+            v = (a or {}).get(key) or "MISSING"
+            d[v] = d.get(v, 0) + 1
+        return d
+
+    summary = {"tag": TAG, "intent": INTENT, "arm": "verify",
+               "ts_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+               "since": SINCE, "wall_s": round(time.time() - t_start, 1),
+               "sessions": {"n_rows": len(srow),
+                            "listed": sum(r["list_sessions"]["n"] for r in srow),
+                            "mine": sum(r["mine"] for r in srow),
+                            "end_classes": cc([a for r in srow for a in r["cleanup"]], "end"),
+                            "delete_classes": cc([a for r in srow for a in r["cleanup"]], "delete"),
+                            "after_mine": sum(r["after"]["mine"] for r in srow)},
+               "flows": {"n_rows": len(lrow),
+                         "n": sum(r["flows"]["n"] for r in lrow),
+                         "n_actmatrix_left": sum(r["flows"]["n_actmatrix"] for r in lrow),
+                         "deleted": [d for r in lrow for d in r["flows"]["deleted"]],
+                         "after_n": sum(r["flows"]["after_n"] for r in lrow),
+                         "after_actmatrix": sum(r["flows"]["after_actmatrix"] for r in lrow)},
+               "agents": {"n": sum(r["agents"]["n"] for r in lrow),
+                          "actmatrix": [a for r in lrow for a in r["agents"]["actmatrix"]][:6]},
+               "kbs": {"n": sum(r["kbs"]["n"] for r in lrow)}}
+    _write(os.path.join(OUT, "verify_summary.json"), summary)
+    print("VERIFY_DONE sessions_mine=%s delete_classes=%s flows_left=%s flows_after=%s wall=%ss" % (
+        summary["sessions"]["mine"], json.dumps(summary["sessions"]["delete_classes"]),
+        summary["flows"]["n_actmatrix_left"], summary["flows"]["after_actmatrix"], summary["wall_s"]))
+    return 0
+
+
 def _count_classes(rows):
     d = {}
     for r in rows:
@@ -926,6 +1029,8 @@ def main():
         return fire()
     if cmd == "confirm":
         return confirm()
+    if cmd == "verify":
+        return verify()
     raise SystemExit("unknown cmd %s" % cmd)
 
 
