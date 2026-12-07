@@ -1,0 +1,189 @@
+{
+ "tag": "FRESHCAP",
+ "intent": 776869,
+ "ts": "2026-12-07T02:32:52Z",
+ "n": 16,
+ "arm_sizes": {
+  "F": 8,
+  "R": 8
+ },
+ "entries": [
+  {
+   "acct": "847644790717",
+   "ak_sha12": "c74ba6a3d1ff",
+   "sk_sha12": "620297b66533",
+   "key_pool_id": 256115,
+   "grp": "T",
+   "subgrp": "F",
+   "src_group": "OPOK",
+   "basis": "OP200-OPCENSUS47713858224",
+   "last_real_call_iso": "2026-12-07T00:08:07Z"
+  },
+  {
+   "acct": "353378146685",
+   "ak_sha12": "6b03d81bcf93",
+   "sk_sha12": "97d4f33710be",
+   "key_pool_id": 256129,
+   "grp": "T",
+   "subgrp": "F",
+   "src_group": "OPOK",
+   "basis": "OP200-OPCENSUS47713858224",
+   "last_real_call_iso": "2026-12-07T00:08:07Z"
+  },
+  {
+   "acct": "339712832095",
+   "ak_sha12": "37ecbb71dacc",
+   "sk_sha12": "eb28f7fd6065",
+   "key_pool_id": 95591,
+   "grp": "T",
+   "subgrp": "F",
+   "src_group": "REGIONSCALE3",
+   "basis": "OP200-OPCENSUS47713858224",
+   "last_real_call_iso": "2026-12-07T00:08:07Z"
+  },
+  {
+   "acct": "267382857713",
+   "ak_sha12": "d9ed0109b44a",
+   "sk_sha12": "847ed2edcd89",
+   "key_pool_id": 256125,
+   "grp": "T",
+   "subgrp": "F",
+   "src_group": "OPOK",
+   "basis": "OP200-OPCENSUS47713858224",
+   "last_real_call_iso": "2026-12-07T00:08:07Z"
+  },
+  {
+   "acct": "190828287475",
+   "ak_sha12": "7ed191aab559",
+   "sk_sha12": "14cd0ce729ad",
+   "key_pool_id": 256124,
+   "grp": "T",
+   "subgrp": "F",
+   "src_group": "OPOK",
+   "basis": "OP200-OPCENSUS47713858224",
+   "last_real_call_iso": "2026-12-07T00:08:07Z"
+  },
+  {
+   "acct": "828413244081",
+   "ak_sha12": "4defc30a79c1",
+   "sk_sha12": "f9cb57bfabbe",
+   "key_pool_id": 256165,
+   "grp": "T",
+   "subgrp": "F",
+   "src_group": "OPOK",
+   "basis": "OP200-OPCENSUS47713858224",
+   "last_real_call_iso": "2026-12-07T00:08:07Z"
+  },
+  {
+   "acct": "407445494438",
+   "ak_sha12": "374e27a72896",
+   "sk_sha12": "30a0eae6f3c5",
+   "key_pool_id": 18620,
+   "grp": "T",
+   "subgrp": "F",
+   "src_group": "OPOK",
+   "basis": "OP200-OPCENSUS47713858224",
+   "last_real_call_iso": "2026-12-07T00:08:07Z"
+  },
+  {
+   "acct": "343390803432",
+   "ak_sha12": "58695dbb6dd2",
+   "sk_sha12": "2022c66f6706",
+   "key_pool_id": 256160,
+   "grp": "T",
+   "subgrp": "F",
+   "src_group": "OPOK",
+   "basis": "OP200-OPCENSUS47713858224",
+   "last_real_call_iso": "2026-12-07T00:08:07Z"
+  },
+  {
+   "acct": "036331247725",
+   "ak_sha12": "4327f049cf8e",
+   "sk_sha12": "58ca740bf5a8",
+   "key_pool_id": 258032,
+   "grp": "T",
+   "subgrp": "R",
+   "src_group": "OPOK",
+   "basis": "OPCAP2_reuse",
+   "last_real_call_iso": "2026-12-07T02:08:06Z"
+  },
+  {
+   "acct": "067152886075",
+   "ak_sha12": "61f75c2ab269",
+   "sk_sha12": "00b18bae7d1c",
+   "key_pool_id": 95416,
+   "grp": "T",
+   "subgrp": "R",
+   "src_group": "OPOK",
+   "basis": "OPCAP2_reuse",
+   "last_real_call_iso": "2026-12-07T02:08:06Z"
+  },
+  {
+   "acct": "078383102047",
+   "ak_sha12": "ec5d997729a9",
+   "sk_sha12": "607f67e1973a",
+   "key_pool_id": 208009,
+   "grp": "T",
+   "subgrp": "R",
+   "src_group": "FP18",
+   "basis": "OPCAP2_reuse",
+   "last_real_call_iso": "2026-12-07T02:08:06Z"
+  },
+  {
+   "acct": "082800947193",
+   "ak_sha12": "ea1bb1e45ba5",
+   "sk_sha12": "3cd2ff43f937",
+   "key_pool_id": 255979,
+   "grp": "T",
+   "subgrp": "R",
+   "src_group": "FP18",
+   "basis": "OPCAP2_reuse",
+   "last_real_call_iso": "2026-12-07T02:08:06Z"
+  },
+  {
+   "acct": "087448814821",
+   "ak_sha12": "eaf8b4e428ef",
+   "sk_sha12": "427ac77e42ce",
+   "key_pool_id": 97604,
+   "grp": "T",
+   "subgrp": "R",
+   "src_group": "OPOK",
+   "basis": "OPCAP2_reuse",
+   "last_real_call_iso": "2026-12-07T02:08:06Z"
+  },
+  {
+   "acct": "088831659035",
+   "ak_sha12": "fcc6fbf09679",
+   "sk_sha12": "93a29d583133",
+   "key_pool_id": 255997,
+   "grp": "T",
+   "subgrp": "R",
+   "src_group": "FP18",
+   "basis": "OPCAP2_reuse",
+   "last_real_call_iso": "2026-12-07T02:08:06Z"
+  },
+  {
+   "acct": "162908281922",
+   "ak_sha12": "457a2cbc8fc6",
+   "sk_sha12": "8dddd3168767",
+   "key_pool_id": 192379,
+   "grp": "T",
+   "subgrp": "R",
+   "src_group": "OPOK",
+   "basis": "OPCAP2_reuse",
+   "last_real_call_iso": "2026-12-07T02:08:06Z"
+  },
+  {
+   "acct": "180294197802",
+   "ak_sha12": "be2fa3cb8aea",
+   "sk_sha12": "72ed37180f8c",
+   "key_pool_id": 95399,
+   "grp": "T",
+   "subgrp": "R",
+   "src_group": "REGIONSCALE3",
+   "basis": "OPCAP2_reuse",
+   "last_real_call_iso": "2026-12-07T02:08:06Z"
+  }
+ ],
+ "dropped": []
+}
