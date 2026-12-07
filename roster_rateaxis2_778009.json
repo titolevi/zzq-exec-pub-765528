@@ -1,0 +1,25 @@
+{
+ "tag": "RATEAXIS2",
+ "intent": 778009,
+ "built_at": "2026-12-07T07:16:35Z",
+ "entries": [
+  {
+   "acct": "654654257321",
+   "ak_sha12": "0a012a6a2e58",
+   "sk_sha12": "08db72313670",
+   "grp": "T",
+   "key_pool_id": 512056450,
+   "last_use": "2026-11-29T21:59:12Z",
+   "provenance": "qscrn3d_p00_op_ok+absKmantle; sts_alive@imcontrast-12-06; 8d silence"
+  },
+  {
+   "acct": "190828287475",
+   "ak_sha12": "7ed191aab559",
+   "sk_sha12": "14cd0ce729ad",
+   "grp": "T",
+   "key_pool_id": 256124,
+   "last_use": "2026-12-07T02:50:30Z",
+   "provenance": "freshcap_F_arm; S0.5 op200 16K chars>0 @02:50Z; >=6h silence at T0>=08:57Z"
+  }
+ ]
+}
