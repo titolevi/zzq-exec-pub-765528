@@ -1,0 +1,99 @@
+name: inlineq_777311
+
+on:
+  workflow_dispatch:
+    inputs:
+      phase:
+        description: fire
+        required: false
+        default: fire
+      t0_epoch:
+        description: T0 epoch (gates start; no AWS before)
+        required: true
+      acct:
+        description: account
+        required: true
+      role:
+        description: role
+        required: true
+      cell_rate:
+        description: attempts per second per action
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  iq:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    environment: opscale
+    env:
+      INLINEQ_SYNC_T0: ${{ inputs.t0_epoch }}
+      INLINEQ_ACCT: ${{ inputs.acct }}
+      INLINEQ_ROLE: ${{ inputs.role }}
+      INLINEQ_CELL_RATE: ${{ inputs.cell_rate }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: inlineq/777311
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: deps
+        run: pip install --quiet boto3
+      - name: preflight
+        env:
+          INLINEQ_KEYS: ${{ secrets.INLINEQ_KEYS }}
+        run: python runner_inlineq_777311.py preflight
+      - name: selftest
+        run: python runner_inlineq_777311.py selftest
+      - name: dryfire
+        env:
+          INLINEQ_KEYS: ${{ secrets.INLINEQ_KEYS }}
+        run: python runner_inlineq_777311.py dryfire
+      - name: wait1
+        run: timeout 600 python runner_inlineq_777311.py wait || true
+      - name: wait2
+        run: timeout 600 python runner_inlineq_777311.py wait || true
+      - name: wait3
+        run: timeout 600 python runner_inlineq_777311.py wait || true
+      - name: wait4
+        run: timeout 600 python runner_inlineq_777311.py wait || true
+      - name: wait5
+        run: timeout 600 python runner_inlineq_777311.py wait || true
+      - name: wait6
+        run: timeout 600 python runner_inlineq_777311.py wait || true
+      - name: wait7
+        run: timeout 600 python runner_inlineq_777311.py wait || true
+      - name: wait8
+        run: timeout 600 python runner_inlineq_777311.py wait || true
+      - name: wait9
+        run: timeout 600 python runner_inlineq_777311.py wait || true
+      - name: wait10
+        run: timeout 600 python runner_inlineq_777311.py wait || true
+      - name: wait11
+        run: timeout 600 python runner_inlineq_777311.py wait || true
+      - name: wait12
+        run: timeout 600 python runner_inlineq_777311.py wait || true
+      - name: wait13
+        run: timeout 600 python runner_inlineq_777311.py wait || true
+      - name: wait14
+        run: timeout 600 python runner_inlineq_777311.py wait || true
+      - name: wait15
+        run: timeout 600 python runner_inlineq_777311.py wait || true
+      - name: wait16
+        run: timeout 600 python runner_inlineq_777311.py wait || true
+      - name: wait17
+        run: timeout 600 python runner_inlineq_777311.py wait || true
+      - name: fire
+        env:
+          INLINEQ_KEYS: ${{ secrets.INLINEQ_KEYS }}
+        run: timeout 1200 python runner_inlineq_777311.py fire
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: inlineq-777311
+          path: out_inlineq_777311/
+          if-no-files-found: warn
+          retention-days: 7
