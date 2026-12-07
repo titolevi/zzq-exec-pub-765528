@@ -536,7 +536,7 @@ def cmd_preflight():
         return 3
     print("PREFLIGHT_OK accts=%d ladder=%d fresh=%d t0=%d p1=%d p2=%d regions=%d lanes=%d rate=%s"
           % (len(all_accts), len(lad), len(fre), T0, P1, P2, len(REGIONS5), LANES, RATE), flush=True)
-    print("PREFLIGHT_ROSTER_SHA12 %s" % R.sha12(json.dumps(sorted(all_accts))), flush=True)
+    print("PREFLIGHT_ROSTER_SHA12 %s" % R.sha256_hex(json.dumps(sorted(all_accts)))[:12], flush=True)
     return 0
 
 
