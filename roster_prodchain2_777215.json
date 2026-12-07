@@ -1,0 +1,135 @@
+{
+ "tag": "PRODCHAIN2",
+ "intent": 777215,
+ "built_at": "2026-12-07",
+ "entries": [
+  {
+   "acct": "294252701629",
+   "ak_sha12": "cb859ff702d8",
+   "sk_sha12": "84f6049a009c",
+   "grp": "T",
+   "key_pool_id": 256145,
+   "last_use": "2026-11-29T18:21:59Z"
+  },
+  {
+   "acct": "511481144456",
+   "ak_sha12": "09af16d75f8a",
+   "sk_sha12": "d24f668d7b0b",
+   "grp": "T",
+   "key_pool_id": 118398,
+   "last_use": "2026-11-29T22:18:32Z"
+  },
+  {
+   "acct": "753923037943",
+   "ak_sha12": "ef87aaa9f184",
+   "sk_sha12": "f505cfc5a2e1",
+   "grp": "T",
+   "key_pool_id": 256182,
+   "last_use": "2026-11-30T03:35:17Z"
+  },
+  {
+   "acct": "394166652127",
+   "ak_sha12": "e28586e9c1e6",
+   "sk_sha12": "0d304cf7a606",
+   "grp": "T",
+   "key_pool_id": 256116,
+   "last_use": "2026-11-30T05:40:00Z"
+  },
+  {
+   "acct": "711726831111",
+   "ak_sha12": "09df23d70e9a",
+   "sk_sha12": "25d84dd748ad",
+   "grp": "T",
+   "key_pool_id": 18626,
+   "last_use": "2026-11-30T06:41:47Z"
+  },
+  {
+   "acct": "729771590957",
+   "ak_sha12": "abb8f3063062",
+   "sk_sha12": "b9cbb86c5268",
+   "grp": "T",
+   "key_pool_id": 95394,
+   "last_use": "2026-11-30T06:41:47Z"
+  },
+  {
+   "acct": "769218980298",
+   "ak_sha12": "5bff16fa3e6d",
+   "sk_sha12": "daacd01104f2",
+   "grp": "T",
+   "key_pool_id": 95438,
+   "last_use": "2026-11-30T06:41:47Z"
+  },
+  {
+   "acct": "742926228303",
+   "ak_sha12": "90841356e75d",
+   "sk_sha12": "f06b8948325a",
+   "grp": "T",
+   "key_pool_id": 255978,
+   "last_use": "2026-11-30T07:51:26Z"
+  },
+  {
+   "acct": "767398128867",
+   "ak_sha12": "dfbe71a14e12",
+   "sk_sha12": "6fa922c3ebcd",
+   "grp": "T",
+   "key_pool_id": 95437,
+   "last_use": "2026-11-30T07:51:26Z"
+  },
+  {
+   "acct": "767397811651",
+   "ak_sha12": "5bdfd9f6adde",
+   "sk_sha12": "f5443cb16baa",
+   "grp": "T",
+   "key_pool_id": 11759,
+   "last_use": "2026-11-30T10:13:09Z"
+  },
+  {
+   "acct": "791299146659",
+   "ak_sha12": "3b75c130fcb2",
+   "sk_sha12": "e91c7a711eef",
+   "grp": "T",
+   "key_pool_id": 256176,
+   "last_use": "2026-11-30T21:43:28Z"
+  },
+  {
+   "acct": "851725394797",
+   "ak_sha12": "eebddb47aab4",
+   "sk_sha12": "d6d04460646e",
+   "grp": "T",
+   "key_pool_id": 255993,
+   "last_use": "2026-11-30T21:43:28Z"
+  },
+  {
+   "acct": "780193444723",
+   "ak_sha12": "5574f55c6e04",
+   "sk_sha12": "fd78c3da8b31",
+   "grp": "T",
+   "key_pool_id": 256005,
+   "last_use": "2026-12-01T10:28:31Z"
+  },
+  {
+   "acct": "779846825266",
+   "ak_sha12": "7d9745bd5a12",
+   "sk_sha12": "9eaac007aa5f",
+   "grp": "T",
+   "key_pool_id": 255983,
+   "last_use": "2026-12-05T17:08:00Z"
+  },
+  {
+   "acct": "207004411027",
+   "ak_sha12": "f6c538bf90a4",
+   "sk_sha12": "5b9ce9e56474",
+   "grp": "T",
+   "key_pool_id": 256126,
+   "last_use": "2026-12-06T20:36Z"
+  },
+  {
+   "acct": "269142115505",
+   "ak_sha12": "bf9612aa11ce",
+   "sk_sha12": "bcac24ded98a",
+   "grp": "T",
+   "key_pool_id": 255998,
+   "last_use": "2026-12-06T20:36Z"
+  }
+ ]
+}
