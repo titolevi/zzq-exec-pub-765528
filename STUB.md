@@ -1,3 +1,3 @@
-# billvis2/780616
+# STUB
 
-Namespace stub (BILLVIS2 T+1 read-only Cost Explorer re-audit). See B2_BILLVIS2_POC_20261208.md.
+BILLVIS2 namespace stubbed after CLEAN (intent 780616). No runner/wf payload retained.
