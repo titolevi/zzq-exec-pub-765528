@@ -1,0 +1,163 @@
+name: sustainv7_780906
+
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: 'T0 epoch (cycle c burst at T0+slot+c*3900s)'
+        required: true
+      hold_until:
+        description: 'hold job release epoch (T0-1200s)'
+        required: true
+      arm_t0_epoch:
+        description: 'ARM_T0 epoch (== T0)'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  hold:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: hold_until
+        env:
+          HOLD_UNTIL: ${{ inputs.hold_until }}
+        run: |
+          python3 - <<'PY'
+          import os, time
+          t = int(os.environ['HOLD_UNTIL']); d = t - time.time()
+          print('HOLD_SLEEP', round(d, 1)); time.sleep(max(0.0, d)); print('HOLD_DONE')
+          PY
+  fire:
+    needs: hold
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    environment: opscale
+    strategy:
+      fail-fast: false
+      max-parallel: 16
+      matrix:
+        include:
+          - acct: "210535333683"
+            job: "A01"
+            slot: "0"
+            probe: "1"
+          - acct: "269142115505"
+            job: "A02"
+            slot: "244"
+            probe: "1"
+          - acct: "294252701629"
+            job: "A03"
+            slot: "488"
+            probe: "1"
+          - acct: "311141562791"
+            job: "A04"
+            slot: "731"
+            probe: "1"
+          - acct: "394166652127"
+            job: "A05"
+            slot: "975"
+            probe: "0"
+          - acct: "421316023183"
+            job: "A06"
+            slot: "1219"
+            probe: "0"
+          - acct: "443837267534"
+            job: "A07"
+            slot: "1462"
+            probe: "0"
+          - acct: "465430903369"
+            job: "A08"
+            slot: "1706"
+            probe: "0"
+          - acct: "672473097099"
+            job: "B01"
+            slot: "1950"
+            probe: "0"
+          - acct: "711726831111"
+            job: "B02"
+            slot: "2194"
+            probe: "0"
+          - acct: "729771590957"
+            job: "B03"
+            slot: "2438"
+            probe: "0"
+          - acct: "742926228303"
+            job: "B04"
+            slot: "2681"
+            probe: "0"
+          - acct: "753923037943"
+            job: "B05"
+            slot: "2925"
+            probe: "0"
+          - acct: "851725394797"
+            job: "B06"
+            slot: "3169"
+            probe: "0"
+          - acct: "943818144219"
+            job: "B07"
+            slot: "3412"
+            probe: "0"
+          - acct: "984050800834"
+            job: "B08"
+            slot: "3656"
+            probe: "0"
+    env:
+      SUSTAINV7_SYNC_T0: ${{ inputs.t0_epoch }}
+      SUSTAINV7_ARM_T0: ${{ inputs.arm_t0_epoch }}
+      SUSTAINV7_ACCT: ${{ matrix.acct }}
+      SUSTAINV7_JOB: ${{ matrix.job }}
+      SUSTAINV7_SLOT: ${{ matrix.slot }}
+      SUSTAINV7_PROBE: ${{ matrix.probe }}
+      SUSTAINV7_CELL_RATE: "0.7425"
+      SUSTAINV7_LANES: "1"
+      SUSTAINV7_T_ON: "300"
+      SUSTAINV7_PERIOD: "3900"
+      SUSTAINV7_CYCLES: "5"
+      SUSTAINV7_PROBE_GAP: "1800"
+      SUSTAINV7_WAVE: "1"
+      SUSTAINV7_OVERLOAD: "0"
+      SUSTAINV7_SMOKE_DELAY: "0"
+      SUSTAINV7_PARSE_WORKERS: "32"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: sustainv7/780906
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: deps
+        run: pip install --quiet boto3
+      - name: preflight
+        env:
+          SUSTAINV7_KEYS: ${{ secrets.SUSTAINV7_KEYS }}
+        run: python runner_sustainv7_780906.py preflight
+      - name: selftest
+        run: python runner_sustainv7_780906.py selftest
+      - name: dryfire
+        env:
+          SUSTAINV7_KEYS: ${{ secrets.SUSTAINV7_KEYS }}
+        run: python runner_sustainv7_780906.py dryfire
+      - name: wait1
+        run: timeout 600 python runner_sustainv7_780906.py wait || true
+      - name: wait2
+        run: timeout 600 python runner_sustainv7_780906.py wait || true
+      - name: wait3
+        run: timeout 600 python runner_sustainv7_780906.py wait || true
+      - name: wait4
+        run: timeout 600 python runner_sustainv7_780906.py wait || true
+      - name: wait5
+        run: timeout 600 python runner_sustainv7_780906.py wait || true
+      - name: fire
+        env:
+          SUSTAINV7_KEYS: ${{ secrets.SUSTAINV7_KEYS }}
+        run: timeout 21300 python runner_sustainv7_780906.py fire
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sustainv7-780906-${{ matrix.job }}
+          path: out_sustainv7_780906/
+          if-no-files-found: warn
+          retention-days: 7
