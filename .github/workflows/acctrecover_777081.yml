@@ -1,0 +1,87 @@
+name: acctrecover_777081
+on:
+  workflow_dispatch:
+    inputs:
+      ladder: {required: false, default: "acctrecover"}
+      t0_epoch: {required: true}
+jobs:
+  ladder:
+    runs-on: ubuntu-latest
+    environment: opscale
+    timeout-minutes: 300
+    env:
+      ACCTRECOVER_SYNC_T0: ${{ inputs.t0_epoch }}
+      ACCTRECOVER_LANES: "6"
+      ACCTRECOVER_PARSE_WORKERS: "384"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: acctrecover/777081
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: deps
+        run: python -m pip install --quiet boto3
+      - name: preflight
+        env: {ACCTRECOVER_KEYS: "${{ secrets.ACCTRECOVER_KEYS }}"}
+        run: python runner_acctrecover_777081.py preflight
+      - name: selftest
+        run: python runner_acctrecover_777081.py selftest
+      - name: dryfire
+        env: {ACCTRECOVER_KEYS: "${{ secrets.ACCTRECOVER_KEYS }}"}
+        run: python runner_acctrecover_777081.py dryfire
+      - name: gates
+        env: {ACCTRECOVER_KEYS: "${{ secrets.ACCTRECOVER_KEYS }}"}
+        run: python runner_acctrecover_777081.py gates
+      - name: wait_t0_1
+        run: timeout 600 python runner_acctrecover_777081.py wait t0 || true
+      - name: wait_t0_2
+        run: timeout 600 python runner_acctrecover_777081.py wait t0 || true
+      - name: phase_P0
+        env: {ACCTRECOVER_KEYS: "${{ secrets.ACCTRECOVER_KEYS }}"}
+        run: python runner_acctrecover_777081.py phase P0
+      - name: wait_p1_1
+        run: timeout 600 python runner_acctrecover_777081.py wait p1 || true
+      - name: wait_p1_2
+        run: timeout 600 python runner_acctrecover_777081.py wait p1 || true
+      - name: wait_p1_3
+        run: timeout 600 python runner_acctrecover_777081.py wait p1 || true
+      - name: wait_p1_4
+        run: timeout 600 python runner_acctrecover_777081.py wait p1 || true
+      - name: wait_p1_5
+        run: timeout 600 python runner_acctrecover_777081.py wait p1 || true
+      - name: wait_p1_6
+        run: timeout 600 python runner_acctrecover_777081.py wait p1 || true
+      - name: wait_p1_7
+        run: timeout 600 python runner_acctrecover_777081.py wait p1 || true
+      - name: wait_p1_8
+        run: timeout 600 python runner_acctrecover_777081.py wait p1 || true
+      - name: phase_P1
+        env: {ACCTRECOVER_KEYS: "${{ secrets.ACCTRECOVER_KEYS }}"}
+        run: python runner_acctrecover_777081.py phase P1
+      - name: wait_p2_1
+        run: timeout 600 python runner_acctrecover_777081.py wait p2 || true
+      - name: wait_p2_2
+        run: timeout 600 python runner_acctrecover_777081.py wait p2 || true
+      - name: wait_p2_3
+        run: timeout 600 python runner_acctrecover_777081.py wait p2 || true
+      - name: wait_p2_4
+        run: timeout 600 python runner_acctrecover_777081.py wait p2 || true
+      - name: wait_p2_5
+        run: timeout 600 python runner_acctrecover_777081.py wait p2 || true
+      - name: wait_p2_6
+        run: timeout 600 python runner_acctrecover_777081.py wait p2 || true
+      - name: wait_p2_7
+        run: timeout 600 python runner_acctrecover_777081.py wait p2 || true
+      - name: wait_p2_8
+        run: timeout 600 python runner_acctrecover_777081.py wait p2 || true
+      - name: phase_P2
+        env: {ACCTRECOVER_KEYS: "${{ secrets.ACCTRECOVER_KEYS }}"}
+        run: python runner_acctrecover_777081.py phase P2
+      - name: finalize
+        run: python runner_acctrecover_777081.py finalize
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: acctrecover-777081
+          path: out_acctrecover_777081
