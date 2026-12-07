@@ -1,0 +1,49 @@
+name: regionlat_777214
+on:
+  workflow_dispatch:
+    inputs:
+      phase:
+        description: fire
+        required: false
+        default: fire
+      t0_epoch:
+        description: T0 epoch seconds
+        required: false
+        default: "0"
+permissions:
+  contents: read
+env:
+  REGIONLAT_SYNC_T0: ${{ inputs.t0_epoch }}
+  REGIONLAT_KEYS: ${{ secrets.REGIONLAT_KEYS }}
+jobs:
+  regionlat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: deps
+        run: python -m pip -q install boto3
+      - name: preflight
+        run: python runner_regionlat_777214.py preflight
+      - name: selftest
+        run: python runner_regionlat_777214.py selftest
+      - name: dryfire
+        run: python runner_regionlat_777214.py dryfire
+      - name: wait1
+        run: timeout 600 python runner_regionlat_777214.py wait || true
+      - name: wait2
+        run: timeout 600 python runner_regionlat_777214.py wait || true
+      - name: wait3
+        run: timeout 600 python runner_regionlat_777214.py wait || true
+      - name: fire
+        run: timeout 3300 python runner_regionlat_777214.py fire
+      - name: artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: regionlat-777214
+          path: out_regionlat_777214/
+          if-no-files-found: warn
