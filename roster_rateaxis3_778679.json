@@ -1,0 +1,27 @@
+{
+ "tag": "RATEAXIS3",
+ "intent": 778679,
+ "built_at": "2026-12-07T09:42:58Z",
+ "entries": [
+  {
+   "acct": "654654257321",
+   "ak_sha12": "0a012a6a2e58",
+   "sk_sha12": "08db72313670",
+   "ak_tail": "FGIK",
+   "grp": "T",
+   "key_pool_id": 512056450,
+   "last_use": "2026-12-07T09:12:00Z",
+   "provenance": "RATEAXIS-2 A0/B0/C0 09:02-09:16Z (CLEAN released); T0>=11:45Z => cooldown >=2h29m"
+  },
+  {
+   "acct": "190828287475",
+   "ak_sha12": "7ed191aab559",
+   "sk_sha12": "14cd0ce729ad",
+   "ak_tail": "CIO6",
+   "grp": "T",
+   "key_pool_id": 256124,
+   "last_use": "2026-12-07T09:12:00Z",
+   "provenance": "RATEAXIS-2 A1/B1/C1 09:02-09:16Z (CLEAN released); T0>=11:45Z => cooldown >=2h29m"
+  }
+ ]
+}
