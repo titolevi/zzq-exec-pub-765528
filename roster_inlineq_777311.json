@@ -1,0 +1,13 @@
+{
+ "entries": [
+  {
+   "acct": "463399799432",
+   "role": "primary",
+   "grp": "T",
+   "ak_sha12": "5e785a111cf4",
+   "sk_sha12": "601e9f2c84e9",
+   "key_pool_id": 256132,
+   "provenance": "REGIONLATTICE unconsumed backup; OP200_VERIFIED 2026-12-06T20:36Z; US-owned"
+  }
+ ]
+}
