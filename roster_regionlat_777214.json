@@ -1,0 +1,28 @@
+{
+ "intent": 777214,
+ "tag": "REGIONLAT",
+ "created": "2026-12-07T04:2xZ",
+ "source": "i776115/verified_roster_v2.json FP18 group (18/18 OP-200 gate)",
+ "exclusions": "ACCTRECOVER10/PRODCHAIN8/FRESHCAP_F8/Q3_3/honeypot/CN/DEAD",
+ "entries": [
+  {
+   "acct": "353277056410",
+   "ak_sha12": "5809a654e035",
+   "sk_sha12": "f1cdcc971116",
+   "grp": "T",
+   "role": "primary",
+   "key_pool_row": 256128,
+   "freshness_basis": "FP18 FLEETV42 S0.5 gate opus5_5 Real200 2026-12-06T20:31-20:36Z (>=6h before T0)"
+  },
+  {
+   "acct": "463399799432",
+   "ak_sha12": "5e785a111cf4",
+   "sk_sha12": "601e9f2c84e9",
+   "grp": "T",
+   "role": "backup",
+   "key_pool_row": 97696,
+   "freshness_basis": "FP18 FLEETV42 S0.5 gate opus5_5 Real200 2026-12-06T20:31-20:36Z (>=6h before T0)"
+  }
+ ],
+ "roster_sha12": "0cd6ab4983b7"
+}
