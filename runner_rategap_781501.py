@@ -576,13 +576,20 @@ def cmd_fire():
     R.PARSE_SUBMIT["fn"] = _submit_parse
     ph_res = []
     lrecs = []
+    # Late-start safe: target = max(T0-absolute offset, previous phase end + COOLDOWN).
+    # This preserves the pre-registered >=60s per-cell cooldown between L points even
+    # when the runner boots hours after T0 (queue backlog).
+    COOLDOWN_L = 60.0
+    COOLDOWN_C = 60.0
+    prev_end = max(time.time(), ARM_T0 if ARM_T0 else time.time())
     for (label, cells, dur), off in zip(arms, offs):
-        target = ARM_T0 + off
+        target = max(ARM_T0 + off, prev_end + COOLDOWN_L)
         while time.time() < target - 0.05:
             time.sleep(min(5.0, max(0.01, target - time.time())))
         log("ARM_START %s target_rel=%.0f cells=%s dur=%.0f" % (label, off, cells, dur))
         rec = run_phase(label, cells, dur)
         ph_res.append(rec)
+        prev_end = time.time()
         lrecs.append((float(rec["cells"][0][1]), rec))
     # ---- Phase C: per-region r_max from Phase L, then 180s confirm wave ----
     rmax_L, ldetail = compute_rmax(lrecs)
@@ -590,7 +597,7 @@ def cmd_fire():
     ccells = [(reg, rmax_L[reg]) for reg in R.REGIONS8]
     cnominal = sum(rt for _, rt in ccells) * C_DUR
     log("RMAX_CONFIRM_PLAN cells=%s dur=%.0f nominal=%.1f" % (ccells, C_DUR, cnominal))
-    target = ARM_T0 + C_OFFSET
+    target = max(ARM_T0 + C_OFFSET, prev_end + COOLDOWN_C)
     while time.time() < target - 0.05:
         time.sleep(min(5.0, max(0.01, target - time.time())))
     recC = run_phase("C_CONFIRM", ccells, C_DUR)
