@@ -1,0 +1,82 @@
+name: asyncq_778010
+
+on:
+  workflow_dispatch:
+    inputs:
+      phase:
+        description: fire
+        required: false
+        default: fire
+      t0_epoch:
+        description: T0 epoch
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  aq:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    environment: opscale
+    strategy:
+      fail-fast: false
+      matrix:
+        acct:
+          - "511481144456"
+          - "769218980298"
+    env:
+      ASYNCQ_SYNC_T0: ${{ inputs.t0_epoch }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: asyncq/778010
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: deps
+        run: pip install --quiet boto3
+      - name: preflight
+        env:
+          ASYNCQ_KEYS: ${{ secrets.ASYNCQ_KEYS }}
+        run: python runner_asyncq_778010.py preflight
+      - name: selftest
+        run: python runner_asyncq_778010.py selftest
+      - name: dryfire
+        env:
+          ASYNCQ_KEYS: ${{ secrets.ASYNCQ_KEYS }}
+        run: python runner_asyncq_778010.py dryfire
+      - name: wait1
+        run: timeout 600 python runner_asyncq_778010.py wait || true
+      - name: wait2
+        run: timeout 600 python runner_asyncq_778010.py wait || true
+      - name: wait3
+        run: timeout 600 python runner_asyncq_778010.py wait || true
+      - name: wait4
+        run: timeout 600 python runner_asyncq_778010.py wait || true
+      - name: wait5
+        run: timeout 600 python runner_asyncq_778010.py wait || true
+      - name: wait6
+        run: timeout 600 python runner_asyncq_778010.py wait || true
+      - name: wait7
+        run: timeout 600 python runner_asyncq_778010.py wait || true
+      - name: wait8
+        run: timeout 600 python runner_asyncq_778010.py wait || true
+      - name: wait9
+        run: timeout 600 python runner_asyncq_778010.py wait || true
+      - name: wait10
+        run: timeout 600 python runner_asyncq_778010.py wait || true
+      - name: wait11
+        run: timeout 600 python runner_asyncq_778010.py wait || true
+      - name: fire
+        env:
+          ASYNCQ_KEYS: ${{ secrets.ASYNCQ_KEYS }}
+          ASYNCQ_ACCT: ${{ matrix.acct }}
+        run: timeout 2400 python runner_asyncq_778010.py fire
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: asyncq-778010-${{ strategy.job-index }}
+          path: out_asyncq_778010/
+          if-no-files-found: warn
+          retention-days: 7
