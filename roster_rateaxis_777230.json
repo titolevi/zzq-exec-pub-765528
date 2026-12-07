@@ -1,0 +1,31 @@
+{
+ "entries": [
+  {
+   "acct": "329332896618",
+   "role": "primary",
+   "ak_sha12": "5e530a83f737",
+   "sk_sha12": "5eb8cf965e26",
+   "grp": "T",
+   "key_pool_id": 512063513,
+   "name": "[454/725975] AWS 329332896618 user/SecretVault (NFIRE HIT)"
+  },
+  {
+   "acct": "239099876185",
+   "role": "primary",
+   "ak_sha12": "4a245dbf7178",
+   "sk_sha12": "25fba64dcb2b",
+   "grp": "T",
+   "key_pool_id": 95590,
+   "name": "awsb227:876185:ava_project"
+  },
+  {
+   "acct": "345594602684",
+   "role": "backup",
+   "ak_sha12": "8fabca8f7890",
+   "sk_sha12": "1de6426dd705",
+   "grp": "T",
+   "key_pool_id": 255981,
+   "name": "i481040-bedrock-95400"
+  }
+ ]
+}
