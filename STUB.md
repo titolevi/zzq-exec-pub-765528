@@ -1,3 +1,3 @@
-# rateup1/781256
+# rateup1/781256 (STUB)
 
-RATEUP-1 experiment namespace (intent 781256).
+Experiment namespace closed by CLEAN.
