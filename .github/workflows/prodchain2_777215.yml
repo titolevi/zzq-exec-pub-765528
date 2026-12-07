@@ -1,0 +1,112 @@
+name: prodchain2_777215
+
+on:
+  workflow_dispatch:
+    inputs:
+      phase:
+        description: fire
+        required: false
+        default: fire
+      t0_epoch:
+        description: T0 epoch (gates start; hard floor 06:15Z)
+        required: true
+      arm_t0_epoch:
+        description: ARM_T0 epoch (P1 ramp start)
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  pd:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    environment: opscale
+    strategy:
+      fail-fast: false
+      matrix:
+        acct:
+          - "207004411027"
+          - "269142115505"
+          - "294252701629"
+          - "394166652127"
+          - "511481144456"
+          - "711726831111"
+          - "729771590957"
+          - "742926228303"
+          - "753923037943"
+          - "767397811651"
+          - "767398128867"
+          - "769218980298"
+          - "779846825266"
+          - "780193444723"
+          - "791299146659"
+          - "851725394797"
+    env:
+      PRODCHAIN2_SYNC_T0: ${{ inputs.t0_epoch }}
+      PRODCHAIN2_ARM_T0: ${{ inputs.arm_t0_epoch }}
+      PRODCHAIN2_ACCT: ${{ matrix.acct }}
+      PRODCHAIN2_LANES: "10"
+      PRODCHAIN2_OBS: "299"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: prodchain2/777215
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: deps
+        run: pip install --quiet boto3
+      - name: preflight
+        env:
+          PRODCHAIN2_KEYS: ${{ secrets.PRODCHAIN2_KEYS }}
+        run: python runner_prodchain2_777215.py preflight
+      - name: selftest
+        run: python runner_prodchain2_777215.py selftest
+      - name: dryfire
+        env:
+          PRODCHAIN2_KEYS: ${{ secrets.PRODCHAIN2_KEYS }}
+        run: python runner_prodchain2_777215.py dryfire
+      - name: wait1
+        run: timeout 600 python runner_prodchain2_777215.py wait || true
+      - name: wait2
+        run: timeout 600 python runner_prodchain2_777215.py wait || true
+      - name: wait3
+        run: timeout 600 python runner_prodchain2_777215.py wait || true
+      - name: wait4
+        run: timeout 600 python runner_prodchain2_777215.py wait || true
+      - name: wait5
+        run: timeout 600 python runner_prodchain2_777215.py wait || true
+      - name: wait6
+        run: timeout 600 python runner_prodchain2_777215.py wait || true
+      - name: wait7
+        run: timeout 600 python runner_prodchain2_777215.py wait || true
+      - name: wait8
+        run: timeout 600 python runner_prodchain2_777215.py wait || true
+      - name: wait9
+        run: timeout 600 python runner_prodchain2_777215.py wait || true
+      - name: wait10
+        run: timeout 600 python runner_prodchain2_777215.py wait || true
+      - name: wait11
+        run: timeout 600 python runner_prodchain2_777215.py wait || true
+      - name: wait12
+        run: timeout 600 python runner_prodchain2_777215.py wait || true
+      - name: wait13
+        run: timeout 600 python runner_prodchain2_777215.py wait || true
+      - name: wait14
+        run: timeout 600 python runner_prodchain2_777215.py wait || true
+      - name: wait15
+        run: timeout 600 python runner_prodchain2_777215.py wait || true
+      - name: wait16
+        run: timeout 600 python runner_prodchain2_777215.py wait || true
+      - name: fire
+        env:
+          PRODCHAIN2_KEYS: ${{ secrets.PRODCHAIN2_KEYS }}
+        run: timeout 2400 python runner_prodchain2_777215.py fire
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prodchain2-777215-${{ strategy.job-index }}
+          path: out_prodchain2_777215/
+          if-no-files-found: warn
+          retention-days: 7
