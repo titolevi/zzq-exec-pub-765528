@@ -1,0 +1,60 @@
+{
+ "n": 2,
+ "entries": [
+  {
+   "acct": "511481144456",
+   "ak_sha12": "09af16d75f8a",
+   "sk_sha12": "d24f668d7b0b",
+   "grp": "T",
+   "tier": "LIST_ONLY",
+   "modelCount": 128,
+   "last_use": "2026-11-29T22:18:32Z",
+   "reuse": true,
+   "reuse_note": "_REUSE_PRODCHAIN2: P2 last fire ~12-07T06:15-06:22Z (~2h18m silence); P2 gate_s05 ok chars~45.8K chars/s, p429=0.00% (0.416/cell x 8 regions). Fresh pool exhausted: all 56 OP-200 held by in-flight/<=2h arms",
+   "provenance": "i481040:fib6765:391:OptimizePrompt200 us-east-1 target=anthropic.claude-opus-5-5 src_id=118398 invoke_wall=OP_NOT_ALLOWED/OK_OPTIMIZE ts=2026-11-18T06:55:45Z"
+  },
+  {
+   "acct": "769218980298",
+   "ak_sha12": "5bff16fa3e6d",
+   "sk_sha12": "daacd01104f2",
+   "grp": "T",
+   "tier": "LIST_ONLY",
+   "modelCount": 128,
+   "last_use": "2026-11-30T06:41:47Z",
+   "reuse": true,
+   "reuse_note": "_REUSE_PRODCHAIN2: same window; P2 gate_s05 ok, p429=0.00%",
+   "provenance": "AWSBATCH227 batch-pool src=303/i107156/hub8080/auth_aws_checks.json acct_tail6=980298 arn_user=arn:aws:iam::769218980298:root AK sha12=5bff16fa3e6d len=20 tail6=LKUUNH SK sha12=daacd01104f2 len=40 tail6=3xZ821 prior_v=true || aoaipevnet9 amlmlopshubeastus2deva"
+  }
+ ],
+ "inflight_live_n": 18,
+ "inflight_log": [
+  {
+   "branches_n": 100
+  },
+  {
+   "branch": "rateaxis2/778009",
+   "files": [
+    "STUB.md",
+    "roster_rateaxis2_778009.json",
+    "runner_rateaxis2_778009.py",
+    "runner_rateaxis2_base_778009.py"
+   ],
+   "roster_files": [
+    "roster_rateaxis2_778009.json"
+   ]
+  },
+  {
+   "branch": "prodchain3/777856",
+   "files": [
+    "STUB.md",
+    "roster_prodchain3_777856.json",
+    "runner_prodchain3_777856.py",
+    "runner_prodchain3_base_777856.py"
+   ],
+   "roster_files": [
+    "roster_prodchain3_777856.json"
+   ]
+  }
+ ],
+ "built_at": "2026-12-07T07:xxZ"
+}
