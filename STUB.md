@@ -1,3 +1,3 @@
 # acctrecover/777081
 
-Namespace stub. ACCTRECOVER account-fatigue recovery ladder (P0/P1/P2); see AWS_INVOKE_VERDICTS verdict=ACCTRECOVER_*.
+Namespace stub. ACCTRECOVER three-phase fatigue-recovery ladder (P0/P1/P2); verdict=ACCTRECOVER_*.
