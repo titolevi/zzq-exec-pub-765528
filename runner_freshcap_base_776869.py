@@ -344,8 +344,8 @@ def preflight():
     nt = sum(1 for c in creds if c.get("grp") == "T")
     if nt != len(ROSTER):
         raise SystemExit("group counts T=%d != roster %d" % (nt, len(ROSTER)))
-    if len(ROSTER) > 8 or len(ROSTER) < 1:
-        raise SystemExit("roster size %d out of 1..8" % len(ROSTER))
+    if len(ROSTER) > 16 or len(ROSTER) < 1:
+        raise SystemExit("roster size %d out of 1..16" % len(ROSTER))
     seen = set()
     for c in creds:
         a = c["acct"]
