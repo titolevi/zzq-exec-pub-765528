@@ -19,8 +19,11 @@ jobs:
   regionlat:
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    environment: opscale
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: regionlat/777214
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
