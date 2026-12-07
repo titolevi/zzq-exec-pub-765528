@@ -1,0 +1,29 @@
+{
+ "tag": "KNEEFINE",
+ "intent": 780498,
+ "reuse_designation": "_REUSE_2_RATEAXIS4",
+ "substitution_reason": "hard-exclusive reservation per intent 780498; RATEAXIS-4 T0=15:00Z fire ended 15:15Z; FLEETPROD-1 declares these kp excluded",
+ "built_at": "2026-12-07T15:36:12Z",
+ "entries": [
+  {
+   "acct": "463399799432",
+   "ak_sha12": "5e785a111cf4",
+   "sk_sha12": "601e9f2c84e9",
+   "ak_tail": "5QRW",
+   "grp": "T",
+   "key_pool_id": 256132,
+   "last_use": "2026-12-07T15:15:00Z",
+   "provenance": "RATEAXIS-4 (run 47818880337) P2/P3 fire window T0=15:00Z..15:15Z, 2,450 attempt rows/account; earlier INLINEQ-1 T0=06:55Z OP arm 26 fires/439,464 chars/p429=0.00%; i776214 real200 OP-200 set; T0=17:30Z => cooldown >=2h15m"
+  },
+  {
+   "acct": "345594602684",
+   "ak_sha12": "8fabca8f7890",
+   "sk_sha12": "1de6426dd705",
+   "ak_tail": "U43M",
+   "grp": "T",
+   "key_pool_id": 255981,
+   "last_use": "2026-12-07T15:15:00Z",
+   "provenance": "RATEAXIS-4 (run 47818880337) P2/P3 fire window T0=15:00Z..15:15Z, 2,450 attempt rows/account; earlier RATEAXIS-1 T0=06:40Z 5,038 fires all 200/p429=0/ISE=0; i776214 real200 OP-200 set; T0=17:30Z => cooldown >=2h15m"
+  }
+ ]
+}
