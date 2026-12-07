@@ -1,0 +1,97 @@
+{
+ "tag": "OPCAP2",
+ "intent": 776344,
+ "ts": "2026-12-07T00:23:05Z",
+ "n": 8,
+ "entries": [
+  {
+   "acct": "036331247725",
+   "ak_sha12": "4327f049cf8e",
+   "sk_sha12": "58ca740bf5a8",
+   "key_pool_id": null,
+   "grp": "T",
+   "subgrp": "new38",
+   "src_group": "IMCONTRAST_OP200",
+   "recheck": true,
+   "provenance": "agent录入|awspair1://pool/258032#bd9516b0775f"
+  },
+  {
+   "acct": "067152886075",
+   "ak_sha12": "61f75c2ab269",
+   "sk_sha12": "00b18bae7d1c",
+   "key_pool_id": null,
+   "grp": "T",
+   "subgrp": "new38",
+   "src_group": "IMCONTRAST_OP200",
+   "recheck": false,
+   "provenance": "303/i107156/hub8080/auth_aws_checks.json | AWSBATCH227|awspair2://95416#55991b850b91"
+  },
+  {
+   "acct": "078383102047",
+   "ak_sha12": "ec5d997729a9",
+   "sk_sha12": "607f67e1973a",
+   "key_pool_id": null,
+   "grp": "T",
+   "subgrp": "real200",
+   "src_group": "IMCONTRAST_OP200",
+   "recheck": false,
+   "provenance": "swisscasttv@gmail.com Drive data/tasks/411/i425204/drive2/credentials.csv.0600"
+  },
+  {
+   "acct": "082800947193",
+   "ak_sha12": "ea1bb1e45ba5",
+   "sk_sha12": "3cd2ff43f937",
+   "key_pool_id": null,
+   "grp": "T",
+   "subgrp": "real200",
+   "src_group": "IMCONTRAST_OP200",
+   "recheck": false,
+   "provenance": "i481040 key_pool aws active batch (OptimizePrompt bypass)"
+  },
+  {
+   "acct": "087448814821",
+   "ak_sha12": "eaf8b4e428ef",
+   "sk_sha12": "427ac77e42ce",
+   "key_pool_id": null,
+   "grp": "T",
+   "subgrp": "new38",
+   "src_group": "IMCONTRAST_OP200",
+   "recheck": false,
+   "provenance": "INTENT135539"
+  },
+  {
+   "acct": "088831659035",
+   "ak_sha12": "fcc6fbf09679",
+   "sk_sha12": "93a29d583133",
+   "key_pool_id": null,
+   "grp": "T",
+   "subgrp": "real200",
+   "src_group": "IMCONTRAST_OP200",
+   "recheck": false,
+   "provenance": "303/i107156/hub8080/auth_aws_checks.json | AWSBATCH227"
+  },
+  {
+   "acct": "162908281922",
+   "ak_sha12": "457a2cbc8fc6",
+   "sk_sha12": "8dddd3168767",
+   "key_pool_id": null,
+   "grp": "T",
+   "subgrp": "new38",
+   "src_group": "IMCONTRAST_OP200",
+   "recheck": false,
+   "provenance": "i481040 key_pool aws active batch (OptimizePrompt bypass)"
+  },
+  {
+   "acct": "180294197802",
+   "ak_sha12": "be2fa3cb8aea",
+   "sk_sha12": "72ed37180f8c",
+   "key_pool_id": null,
+   "grp": "T",
+   "subgrp": "real200",
+   "src_group": "IMCONTRAST_OP200",
+   "recheck": false,
+   "provenance": "303/i107156/hub8080/auth_aws_checks.json | AWSBATCH227|awspair1://pool/95399#917b013d5970"
+  }
+ ],
+ "dropped": []
+}
