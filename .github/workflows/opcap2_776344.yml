@@ -1,0 +1,116 @@
+name: opcap2_776344
+
+on:
+  workflow_dispatch:
+    inputs:
+      phase:
+        description: "preflight|selftest|fire"
+        required: false
+        default: "fire"
+      t0_epoch:
+        description: "epoch seconds: gate start (sync gate)"
+        required: false
+        default: "0"
+      arm_t0_epoch:
+        description: "epoch seconds: main-arm start"
+        required: false
+        default: "0"
+
+permissions:
+  contents: read
+
+env:
+  OPCAP2_OUT: out_opcap2_776344
+  OPCAP2_RAMP: "60"
+  OPCAP2_OBS: "180"
+  OPCAP2_COOL: "30"
+  OPCAP2_CELL: "0.7425"
+  OPCAP2_LANES: "8"
+  OPCAP2_DUAL_OFF: "300"
+  OPCAP2_FABLE: "036331247725,082800947193,088831659035"
+
+jobs:
+  opcap2:
+    runs-on: ubuntu-latest
+    environment: opscale
+    timeout-minutes: 70
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {job: J1, idx: "1", role: M_J1, accts: "036331247725"}
+          - {job: J2, idx: "2", role: M_J2, accts: "067152886075"}
+          - {job: J3, idx: "3", role: M_J3, accts: "078383102047"}
+          - {job: J4, idx: "4", role: M_J4, accts: "082800947193"}
+          - {job: J5, idx: "5", role: M_J5, accts: "087448814821"}
+          - {job: J6, idx: "6", role: M_J6, accts: "088831659035"}
+          - {job: J7, idx: "7", role: M_J7, accts: "162908281922"}
+          - {job: J8, idx: "8", role: M_J8, accts: "180294197802"}
+    name: opcap2-776344-${{ matrix.idx }}
+    env:
+      OPCAP2_ROLE: ${{ matrix.role }}
+      OPCAP2_PHASE: P1
+      OPCAP2_ACCTS: ${{ matrix.accts }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/heads/opcap2/776344
+
+      - name: deps
+        run: |
+          python3 -V
+          python3 -m pip -q install --disable-pip-version-check boto3
+
+      - name: preflight
+        env:
+          OPCAP2_KEYS: ${{ secrets.OPCAP2_KEYS }}
+        run: python3 runner_opcap2_776344.py preflight
+
+      - name: selftest
+        env:
+          OPCAP2_KEYS: ${{ secrets.OPCAP2_KEYS }}
+        run: |
+          python3 runner_opcap2_776344.py selftest 2>&1 | tee selftest.log
+          grep -q "SELFTEST body_sha_8119a90a" selftest.log
+          grep -q "SELFTEST artifact_names_ascii" selftest.log
+          grep -q "SELFTEST roster_n" selftest.log
+          grep -q "SELFTEST grp_t" selftest.log
+          grep -q RUNNER_SELFTEST_OK selftest.log
+
+      - name: dryfire
+        env:
+          OPCAP2_KEYS: ${{ secrets.OPCAP2_KEYS }}
+          OPCAP2_DRYFIRE: "1"
+        run: |
+          python3 runner_opcap2_776344.py dryfire 2>&1 | tee dryfire.log
+          grep -q DRYFIRE_ALL_PASS dryfire.log
+          grep -q "A_BUGGY_REPRO: .*takes 1 positional argument but 2 were given" dryfire.log
+          grep -q "B_FIXED_OK: chars=64" dryfire.log
+
+      - name: wait
+        env:
+          OPCAP2_SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+        run: timeout 285 python3 runner_opcap2_776344.py wait || true
+
+      - name: wait2
+        env:
+          OPCAP2_SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+        run: timeout 285 python3 runner_opcap2_776344.py wait || true
+
+      - name: fire
+        if: ${{ github.event.inputs.phase == 'fire' && success() }}
+        env:
+          OPCAP2_KEYS: ${{ secrets.OPCAP2_KEYS }}
+          OPCAP2_SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+          OPCAP2_ARM_T0: ${{ github.event.inputs.arm_t0_epoch }}
+        timeout-minutes: 45
+        run: python3 runner_opcap2_776344.py fire
+
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: opcap2-776344-${{ matrix.idx }}
+          path: out_opcap2_776344
+          retention-days: 7
+          if-no-files-found: warn
