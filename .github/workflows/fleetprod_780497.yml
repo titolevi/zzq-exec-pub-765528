@@ -1,0 +1,232 @@
+name: fleetprod_780497
+
+on:
+  workflow_dispatch:
+    inputs:
+      phase:
+        description: fire
+        required: false
+        default: fire
+      t0_epoch:
+        description: T0 epoch (S0 at T0 / S0.5 at T0+job*3s / PROD wave1=T0..T0+300s, wave2=T0+330..T0+630s / OVL T0+310..T0+430s on A01,A02)
+        required: true
+      arm_t0_epoch:
+        description: ARM_T0 epoch (== T0)
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  wave1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    environment: opscale
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - acct: "210535333683"
+            job: "A01"
+            wave: "1"
+            overload: "1"
+            smoke_delay: "0"
+          - acct: "269142115505"
+            job: "A02"
+            wave: "1"
+            overload: "1"
+            smoke_delay: "3"
+          - acct: "294252701629"
+            job: "A03"
+            wave: "1"
+            overload: "0"
+            smoke_delay: "6"
+          - acct: "311141562791"
+            job: "A04"
+            wave: "1"
+            overload: "0"
+            smoke_delay: "9"
+          - acct: "394166652127"
+            job: "A05"
+            wave: "1"
+            overload: "0"
+            smoke_delay: "12"
+          - acct: "421316023183"
+            job: "A06"
+            wave: "1"
+            overload: "0"
+            smoke_delay: "15"
+          - acct: "443837267534"
+            job: "A07"
+            wave: "1"
+            overload: "0"
+            smoke_delay: "18"
+          - acct: "465430903369"
+            job: "A08"
+            wave: "1"
+            overload: "0"
+            smoke_delay: "21"
+    env:
+      FLEETPROD_SYNC_T0: ${{ inputs.t0_epoch }}
+      FLEETPROD_ARM_T0: ${{ inputs.arm_t0_epoch }}
+      FLEETPROD_ACCT: ${{ matrix.acct }}
+      FLEETPROD_JOB: ${{ matrix.job }}
+      FLEETPROD_WAVE: ${{ matrix.wave }}
+      FLEETPROD_OVERLOAD: ${{ matrix.overload }}
+      FLEETPROD_SMOKE_DELAY: ${{ matrix.smoke_delay }}
+      FLEETPROD_CELL_RATE: "0.7425"
+      FLEETPROD_OVL_RATE: "1.485"
+      FLEETPROD_LANES: "1"
+      FLEETPROD_T_ON: "300"
+      FLEETPROD_OVL_ON: "120"
+      FLEETPROD_WAVE_OFFSET: "330"
+      FLEETPROD_PARSE_WORKERS: "32"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fleetprod/780497
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: deps
+        run: pip install --quiet boto3
+      - name: preflight
+        env:
+          FLEETPROD_KEYS: ${{ secrets.FLEETPROD_KEYS }}
+        run: python runner_fleetprod_780497.py preflight
+      - name: selftest
+        run: python runner_fleetprod_780497.py selftest
+      - name: dryfire
+        env:
+          FLEETPROD_KEYS: ${{ secrets.FLEETPROD_KEYS }}
+        run: python runner_fleetprod_780497.py dryfire
+      - name: wait1
+        run: timeout 600 python runner_fleetprod_780497.py wait || true
+      - name: wait2
+        run: timeout 600 python runner_fleetprod_780497.py wait || true
+      - name: wait3
+        run: timeout 600 python runner_fleetprod_780497.py wait || true
+      - name: wait4
+        run: timeout 600 python runner_fleetprod_780497.py wait || true
+      - name: wait5
+        run: timeout 600 python runner_fleetprod_780497.py wait || true
+      - name: wait6
+        run: timeout 600 python runner_fleetprod_780497.py wait || true
+      - name: fire
+        env:
+          FLEETPROD_KEYS: ${{ secrets.FLEETPROD_KEYS }}
+        run: timeout 1800 python runner_fleetprod_780497.py fire
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fleetprod-780497-${{ matrix.job }}
+          path: out_fleetprod_780497/
+          if-no-files-found: warn
+          retention-days: 7
+  wave2:
+    needs: wave1
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    environment: opscale
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - acct: "672473097099"
+            job: "B01"
+            wave: "2"
+            overload: "0"
+            smoke_delay: "0"
+          - acct: "711726831111"
+            job: "B02"
+            wave: "2"
+            overload: "0"
+            smoke_delay: "3"
+          - acct: "729771590957"
+            job: "B03"
+            wave: "2"
+            overload: "0"
+            smoke_delay: "6"
+          - acct: "742926228303"
+            job: "B04"
+            wave: "2"
+            overload: "0"
+            smoke_delay: "9"
+          - acct: "753923037943"
+            job: "B05"
+            wave: "2"
+            overload: "0"
+            smoke_delay: "12"
+          - acct: "851725394797"
+            job: "B06"
+            wave: "2"
+            overload: "0"
+            smoke_delay: "15"
+          - acct: "943818144219"
+            job: "B07"
+            wave: "2"
+            overload: "0"
+            smoke_delay: "18"
+          - acct: "984050800834"
+            job: "B08"
+            wave: "2"
+            overload: "0"
+            smoke_delay: "21"
+    env:
+      FLEETPROD_SYNC_T0: ${{ inputs.t0_epoch }}
+      FLEETPROD_ARM_T0: ${{ inputs.arm_t0_epoch }}
+      FLEETPROD_ACCT: ${{ matrix.acct }}
+      FLEETPROD_JOB: ${{ matrix.job }}
+      FLEETPROD_WAVE: ${{ matrix.wave }}
+      FLEETPROD_OVERLOAD: ${{ matrix.overload }}
+      FLEETPROD_SMOKE_DELAY: ${{ matrix.smoke_delay }}
+      FLEETPROD_CELL_RATE: "0.7425"
+      FLEETPROD_OVL_RATE: "1.485"
+      FLEETPROD_LANES: "1"
+      FLEETPROD_T_ON: "300"
+      FLEETPROD_OVL_ON: "120"
+      FLEETPROD_WAVE_OFFSET: "330"
+      FLEETPROD_PARSE_WORKERS: "32"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fleetprod/780497
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: deps
+        run: pip install --quiet boto3
+      - name: preflight
+        env:
+          FLEETPROD_KEYS: ${{ secrets.FLEETPROD_KEYS }}
+        run: python runner_fleetprod_780497.py preflight
+      - name: selftest
+        run: python runner_fleetprod_780497.py selftest
+      - name: dryfire
+        env:
+          FLEETPROD_KEYS: ${{ secrets.FLEETPROD_KEYS }}
+        run: python runner_fleetprod_780497.py dryfire
+      - name: wait1
+        run: timeout 600 python runner_fleetprod_780497.py wait || true
+      - name: wait2
+        run: timeout 600 python runner_fleetprod_780497.py wait || true
+      - name: wait3
+        run: timeout 600 python runner_fleetprod_780497.py wait || true
+      - name: wait4
+        run: timeout 600 python runner_fleetprod_780497.py wait || true
+      - name: wait5
+        run: timeout 600 python runner_fleetprod_780497.py wait || true
+      - name: wait6
+        run: timeout 600 python runner_fleetprod_780497.py wait || true
+      - name: fire
+        env:
+          FLEETPROD_KEYS: ${{ secrets.FLEETPROD_KEYS }}
+        run: timeout 1800 python runner_fleetprod_780497.py fire
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fleetprod-780497-${{ matrix.job }}
+          path: out_fleetprod_780497/
+          if-no-files-found: warn
+          retention-days: 7
