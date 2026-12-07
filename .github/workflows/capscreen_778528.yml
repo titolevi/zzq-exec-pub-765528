@@ -1,0 +1,58 @@
+name: capscreen_778528
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: "absolute fire epoch"
+        required: true
+        default: "1796634960"
+jobs:
+  screen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    env:
+      CAPSCREEN_KEYS: ${{ secrets.CAPSCREEN_KEYS }}
+      CAPSCREEN_T0: ${{ inputs.t0_epoch }}
+      CAPSCREEN_SHARD: ${{ matrix.shard }}
+      CAPSCREEN_SHARDS: "4"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: capscreen/778528
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: deps
+        run: pip install boto3
+      - name: preflight
+        run: python runner_capscreen_778528.py preflight
+      - name: selftest
+        run: python runner_capscreen_778528.py selftest
+      - name: dryfire
+        run: python runner_capscreen_778528.py dryfire
+      - name: wait_1
+        run: python runner_capscreen_778528.py wait || true
+        timeout-minutes: 10
+      - name: wait_2
+        run: python runner_capscreen_778528.py wait || true
+        timeout-minutes: 10
+      - name: wait_3
+        run: python runner_capscreen_778528.py wait || true
+        timeout-minutes: 10
+      - name: wait_4
+        run: python runner_capscreen_778528.py wait || true
+        timeout-minutes: 10
+      - name: fire
+        run: python runner_capscreen_778528.py fire
+        timeout-minutes: 40
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: capscreen-778528-${{ matrix.shard }}
+          path: out_capscreen_778528/
+          if-no-files-found: warn
