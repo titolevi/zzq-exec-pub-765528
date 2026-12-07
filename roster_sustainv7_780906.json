@@ -1,0 +1,157 @@
+{
+ "tag": "SUSTAINV7",
+ "intent": 780906,
+ "built_at": "2026-12-07T16:57:44Z",
+ "n": 16,
+ "reuse_k": 16,
+ "source": "FLEETPROD-2 16-account fleet (FLEETPROD_16_1353429.9_0.0000), SAFEGUARD restore by ak_sha12",
+ "supply_note": "16/16 reused OP-200 accounts; no fresh supply consumed (SSCOPE/FOFA channels closed per #778262/#778263/#780751)",
+ "exclusions": "KNEEFINE kp256132/kp255981 accts 463399799432/345594602684; honeypot tails PN6P/P9NY/YUSR; acct 344832826821; CN markers; DEAD; tier-gated",
+ "t_cool_rule": "T0 - last_real_call >= 2h (T_cool<=1h measured upper bound + 2h margin); T0=2026-12-07T18:35:00Z = 16:34:22Z + 7208s",
+ "entries": [
+  {
+   "acct": "210535333683",
+   "ak_sha12": "c9d2d89bbc21",
+   "sk_sha12": "8a872afa5e6f",
+   "grp": "T",
+   "key_pool_id": 255959,
+   "last_real_call": "2026-12-07T16:34:22Z",
+   "provenance": "FLEETPROD-2 fleet member (FLEETPROD_16_1353429.9_0.0000 harvest, fact#780805; 16/16 p429=0.0000, Sigma_agg 1,353,429.9 chars/s); key_pool id 255959; verified_roster_v2 ak_sha12=c9d2d89bbc21; last_real_call=2026-12-07T16:34:22Z; T0=2026-12-07T18:35:00Z (>=2h cooling)"
+  },
+  {
+   "acct": "269142115505",
+   "ak_sha12": "bf9612aa11ce",
+   "sk_sha12": "bcac24ded98a",
+   "grp": "T",
+   "key_pool_id": 255998,
+   "last_real_call": "2026-12-07T16:34:22Z",
+   "provenance": "FLEETPROD-2 fleet member (FLEETPROD_16_1353429.9_0.0000 harvest, fact#780805; 16/16 p429=0.0000, Sigma_agg 1,353,429.9 chars/s); key_pool id 255998; verified_roster_v2 ak_sha12=bf9612aa11ce; last_real_call=2026-12-07T16:34:22Z; T0=2026-12-07T18:35:00Z (>=2h cooling)"
+  },
+  {
+   "acct": "294252701629",
+   "ak_sha12": "cb859ff702d8",
+   "sk_sha12": "84f6049a009c",
+   "grp": "T",
+   "key_pool_id": 152136,
+   "last_real_call": "2026-12-07T16:34:22Z",
+   "provenance": "FLEETPROD-2 fleet member (FLEETPROD_16_1353429.9_0.0000 harvest, fact#780805; 16/16 p429=0.0000, Sigma_agg 1,353,429.9 chars/s); key_pool id 152136; verified_roster_v2 ak_sha12=cb859ff702d8; last_real_call=2026-12-07T16:34:22Z; T0=2026-12-07T18:35:00Z (>=2h cooling)"
+  },
+  {
+   "acct": "311141562791",
+   "ak_sha12": "3f7612ced0aa",
+   "sk_sha12": "3268d8f428aa",
+   "grp": "T",
+   "key_pool_id": 512063062,
+   "last_real_call": "2026-12-07T16:34:22Z",
+   "provenance": "FLEETPROD-2 fleet member (FLEETPROD_16_1353429.9_0.0000 harvest, fact#780805; 16/16 p429=0.0000, Sigma_agg 1,353,429.9 chars/s); key_pool id 512063062; verified_roster_v2 ak_sha12=3f7612ced0aa; last_real_call=2026-12-07T16:34:22Z; T0=2026-12-07T18:35:00Z (>=2h cooling)"
+  },
+  {
+   "acct": "394166652127",
+   "ak_sha12": "e28586e9c1e6",
+   "sk_sha12": "0d304cf7a606",
+   "grp": "T",
+   "key_pool_id": 256116,
+   "last_real_call": "2026-12-07T16:34:22Z",
+   "provenance": "FLEETPROD-2 fleet member (FLEETPROD_16_1353429.9_0.0000 harvest, fact#780805; 16/16 p429=0.0000, Sigma_agg 1,353,429.9 chars/s); key_pool id 256116; verified_roster_v2 ak_sha12=e28586e9c1e6; last_real_call=2026-12-07T16:34:22Z; T0=2026-12-07T18:35:00Z (>=2h cooling)"
+  },
+  {
+   "acct": "421316023183",
+   "ak_sha12": "a19f2e1dad79",
+   "sk_sha12": "3118b8bb463c",
+   "grp": "T",
+   "key_pool_id": 255974,
+   "last_real_call": "2026-12-07T16:34:22Z",
+   "provenance": "FLEETPROD-2 fleet member (FLEETPROD_16_1353429.9_0.0000 harvest, fact#780805; 16/16 p429=0.0000, Sigma_agg 1,353,429.9 chars/s); key_pool id 255974; verified_roster_v2 ak_sha12=a19f2e1dad79; last_real_call=2026-12-07T16:34:22Z; T0=2026-12-07T18:35:00Z (>=2h cooling)"
+  },
+  {
+   "acct": "443837267534",
+   "ak_sha12": "96939f2e4286",
+   "sk_sha12": "c3cc629e74ed",
+   "grp": "T",
+   "key_pool_id": 255984,
+   "last_real_call": "2026-12-07T16:34:22Z",
+   "provenance": "FLEETPROD-2 fleet member (FLEETPROD_16_1353429.9_0.0000 harvest, fact#780805; 16/16 p429=0.0000, Sigma_agg 1,353,429.9 chars/s); key_pool id 255984; verified_roster_v2 ak_sha12=96939f2e4286; last_real_call=2026-12-07T16:34:22Z; T0=2026-12-07T18:35:00Z (>=2h cooling)"
+  },
+  {
+   "acct": "465430903369",
+   "ak_sha12": "070cedd83cc1",
+   "sk_sha12": "abe64255b92d",
+   "grp": "T",
+   "key_pool_id": 95409,
+   "last_real_call": "2026-12-07T16:34:22Z",
+   "provenance": "FLEETPROD-2 fleet member (FLEETPROD_16_1353429.9_0.0000 harvest, fact#780805; 16/16 p429=0.0000, Sigma_agg 1,353,429.9 chars/s); key_pool id 95409; verified_roster_v2 ak_sha12=070cedd83cc1; last_real_call=2026-12-07T16:34:22Z; T0=2026-12-07T18:35:00Z (>=2h cooling)"
+  },
+  {
+   "acct": "672473097099",
+   "ak_sha12": "0f4d26423140",
+   "sk_sha12": "02efd3f59f05",
+   "grp": "T",
+   "key_pool_id": 256189,
+   "last_real_call": "2026-12-07T16:34:22Z",
+   "provenance": "FLEETPROD-2 fleet member (FLEETPROD_16_1353429.9_0.0000 harvest, fact#780805; 16/16 p429=0.0000, Sigma_agg 1,353,429.9 chars/s); key_pool id 256189; verified_roster_v2 ak_sha12=0f4d26423140; last_real_call=2026-12-07T16:34:22Z; T0=2026-12-07T18:35:00Z (>=2h cooling)"
+  },
+  {
+   "acct": "711726831111",
+   "ak_sha12": "09df23d70e9a",
+   "sk_sha12": "25d84dd748ad",
+   "grp": "T",
+   "key_pool_id": 18626,
+   "last_real_call": "2026-12-07T16:34:22Z",
+   "provenance": "FLEETPROD-2 fleet member (FLEETPROD_16_1353429.9_0.0000 harvest, fact#780805; 16/16 p429=0.0000, Sigma_agg 1,353,429.9 chars/s); key_pool id 18626; verified_roster_v2 ak_sha12=09df23d70e9a; last_real_call=2026-12-07T16:34:22Z; T0=2026-12-07T18:35:00Z (>=2h cooling)"
+  },
+  {
+   "acct": "729771590957",
+   "ak_sha12": "abb8f3063062",
+   "sk_sha12": "b9cbb86c5268",
+   "grp": "T",
+   "key_pool_id": 95394,
+   "last_real_call": "2026-12-07T16:34:22Z",
+   "provenance": "FLEETPROD-2 fleet member (FLEETPROD_16_1353429.9_0.0000 harvest, fact#780805; 16/16 p429=0.0000, Sigma_agg 1,353,429.9 chars/s); key_pool id 95394; verified_roster_v2 ak_sha12=abb8f3063062; last_real_call=2026-12-07T16:34:22Z; T0=2026-12-07T18:35:00Z (>=2h cooling)"
+  },
+  {
+   "acct": "742926228303",
+   "ak_sha12": "90841356e75d",
+   "sk_sha12": "f06b8948325a",
+   "grp": "T",
+   "key_pool_id": 255978,
+   "last_real_call": "2026-12-07T16:34:22Z",
+   "provenance": "FLEETPROD-2 fleet member (FLEETPROD_16_1353429.9_0.0000 harvest, fact#780805; 16/16 p429=0.0000, Sigma_agg 1,353,429.9 chars/s); key_pool id 255978; verified_roster_v2 ak_sha12=90841356e75d; last_real_call=2026-12-07T16:34:22Z; T0=2026-12-07T18:35:00Z (>=2h cooling)"
+  },
+  {
+   "acct": "753923037943",
+   "ak_sha12": "ef87aaa9f184",
+   "sk_sha12": "f505cfc5a2e1",
+   "grp": "T",
+   "key_pool_id": 256182,
+   "last_real_call": "2026-12-07T16:34:22Z",
+   "provenance": "FLEETPROD-2 fleet member (FLEETPROD_16_1353429.9_0.0000 harvest, fact#780805; 16/16 p429=0.0000, Sigma_agg 1,353,429.9 chars/s); key_pool id 256182; verified_roster_v2 ak_sha12=ef87aaa9f184; last_real_call=2026-12-07T16:34:22Z; T0=2026-12-07T18:35:00Z (>=2h cooling)"
+  },
+  {
+   "acct": "851725394797",
+   "ak_sha12": "eebddb47aab4",
+   "sk_sha12": "d6d04460646e",
+   "grp": "T",
+   "key_pool_id": 255993,
+   "last_real_call": "2026-12-07T16:34:22Z",
+   "provenance": "FLEETPROD-2 fleet member (FLEETPROD_16_1353429.9_0.0000 harvest, fact#780805; 16/16 p429=0.0000, Sigma_agg 1,353,429.9 chars/s); key_pool id 255993; verified_roster_v2 ak_sha12=eebddb47aab4; last_real_call=2026-12-07T16:34:22Z; T0=2026-12-07T18:35:00Z (>=2h cooling)"
+  },
+  {
+   "acct": "943818144219",
+   "ak_sha12": "4847e83295e0",
+   "sk_sha12": "9decbee958c1",
+   "grp": "T",
+   "key_pool_id": 255965,
+   "last_real_call": "2026-12-07T16:34:22Z",
+   "provenance": "FLEETPROD-2 fleet member (FLEETPROD_16_1353429.9_0.0000 harvest, fact#780805; 16/16 p429=0.0000, Sigma_agg 1,353,429.9 chars/s); key_pool id 255965; verified_roster_v2 ak_sha12=4847e83295e0; last_real_call=2026-12-07T16:34:22Z; T0=2026-12-07T18:35:00Z (>=2h cooling)"
+  },
+  {
+   "acct": "984050800834",
+   "ak_sha12": "73a856ec16c5",
+   "sk_sha12": "5baed4799bff",
+   "grp": "T",
+   "key_pool_id": 256054,
+   "last_real_call": "2026-12-07T16:34:22Z",
+   "provenance": "FLEETPROD-2 fleet member (FLEETPROD_16_1353429.9_0.0000 harvest, fact#780805; 16/16 p429=0.0000, Sigma_agg 1,353,429.9 chars/s); key_pool id 256054; verified_roster_v2 ak_sha12=73a856ec16c5; last_real_call=2026-12-07T16:34:22Z; T0=2026-12-07T18:35:00Z (>=2h cooling)"
+  }
+ ]
+}
