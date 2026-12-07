@@ -1,0 +1,100 @@
+name: kneefine_780498
+
+on:
+  workflow_dispatch:
+    inputs:
+      phase:
+        description: fire
+        required: false
+        default: fire
+      t0_epoch:
+        description: T0 epoch (S0/S0.5 at T0; A arms at T0+120+60i; B at T0+480; C at T0+570)
+        required: true
+      arm_t0_epoch:
+        description: ARM_T0 epoch (== T0 this arm)
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  kx:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    environment: opscale
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - acct: "463399799432"
+            job: "K0"
+          - acct: "345594602684"
+            job: "K1"
+    env:
+      KNEEFINE_SYNC_T0: ${{ inputs.t0_epoch }}
+      KNEEFINE_ARM_T0: ${{ inputs.arm_t0_epoch }}
+      KNEEFINE_ACCT: ${{ matrix.acct }}
+      KNEEFINE_JOB: ${{ matrix.job }}
+      KNEEFINE_SMOKE_DELAY: "0"
+      KNEEFINE_LANES: "10"
+      KNEEFINE_PARSE_WORKERS: "32"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: kneefine/780498
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: deps
+        run: pip install --quiet boto3
+      - name: preflight
+        env:
+          KNEEFINE_KEYS: ${{ secrets.KNEEFINE_KEYS }}
+        run: python runner_kneefine_780498.py preflight
+      - name: selftest
+        run: python runner_kneefine_780498.py selftest
+      - name: dryfire
+        env:
+          KNEEFINE_KEYS: ${{ secrets.KNEEFINE_KEYS }}
+        run: python runner_kneefine_780498.py dryfire
+      - name: wait1
+        run: timeout 600 python runner_kneefine_780498.py wait || true
+      - name: wait2
+        run: timeout 600 python runner_kneefine_780498.py wait || true
+      - name: wait3
+        run: timeout 600 python runner_kneefine_780498.py wait || true
+      - name: wait4
+        run: timeout 600 python runner_kneefine_780498.py wait || true
+      - name: wait5
+        run: timeout 600 python runner_kneefine_780498.py wait || true
+      - name: wait6
+        run: timeout 600 python runner_kneefine_780498.py wait || true
+      - name: wait7
+        run: timeout 600 python runner_kneefine_780498.py wait || true
+      - name: wait8
+        run: timeout 600 python runner_kneefine_780498.py wait || true
+      - name: wait9
+        run: timeout 600 python runner_kneefine_780498.py wait || true
+      - name: wait10
+        run: timeout 600 python runner_kneefine_780498.py wait || true
+      - name: wait11
+        run: timeout 600 python runner_kneefine_780498.py wait || true
+      - name: wait12
+        run: timeout 600 python runner_kneefine_780498.py wait || true
+      - name: wait13
+        run: timeout 600 python runner_kneefine_780498.py wait || true
+      - name: wait14
+        run: timeout 600 python runner_kneefine_780498.py wait || true
+      - name: wait15
+        run: timeout 600 python runner_kneefine_780498.py wait || true
+      - name: fire
+        env:
+          KNEEFINE_KEYS: ${{ secrets.KNEEFINE_KEYS }}
+        run: timeout 1800 python runner_kneefine_780498.py fire
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kneefine-780498-${{ matrix.job }}
+          path: out_kneefine_780498/
+          if-no-files-found: warn
+          retention-days: 7
