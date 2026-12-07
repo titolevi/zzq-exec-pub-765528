@@ -1,0 +1,270 @@
+{
+ "intent": 778528,
+ "t0": "2026-12-07T09:16:00Z",
+ "entries": [
+  {
+   "acct": "036331247725",
+   "ak_sha12": "4327f049cf8e",
+   "pool_id": 258032,
+   "grp": "new38",
+   "provenance": "[i481691] STS200 acct=036331247725 arn=arn:aws:iam::036331247725:user/artex-tail-1794246454 (self-created task406 i275475, AdministratorAccess; cred ids 39771/3",
+   "pool_status": "live",
+   "op200": true,
+   "opcensus_ts": 47713858224,
+   "last_use": "2026-12-03T21:11:54Z"
+  },
+  {
+   "acct": "067152886075",
+   "ak_sha12": "61f75c2ab269",
+   "pool_id": 95416,
+   "grp": "new38",
+   "provenance": "AWSBATCH227 batch-pool src=303/i107156/hub8080/auth_aws_checks.json acct_tail6=886075 arn_user=arn:aws:iam::067152886075:root AK sha12=61f75c2ab269 len=20 tail6",
+   "pool_status": "live",
+   "op200": true,
+   "opcensus_ts": 47713858224,
+   "last_use": "2026-12-03T21:44:22Z"
+  },
+  {
+   "acct": "078383102047",
+   "ak_sha12": "ec5d997729a9",
+   "pool_id": 208009,
+   "grp": "real200",
+   "provenance": "sajudge swisscasttv Drive credentials.csv AKIA\u2026RR6Q IAM user tom@germanpowershell.com acct 078383102047 group IT/Admins=AdministratorAccess; STS GetCallerIdenti",
+   "pool_status": "active",
+   "op200": false,
+   "opcensus_ts": null,
+   "last_use": "2026-12-06T20:36Z"
+  },
+  {
+   "acct": "082800947193",
+   "ak_sha12": "ea1bb1e45ba5",
+   "pool_id": 255979,
+   "grp": "real200",
+   "provenance": "i481040:fib6765:391:OptimizePrompt200 us-east-1 target=anthropic.claude-opus-5-5 src_id=95398 invoke_wall=OP_NOT_ALLOWED/OK_OPTIMIZE ts=2026-11-18T06:54:25Z | i",
+   "pool_status": "active",
+   "op200": false,
+   "opcensus_ts": null,
+   "last_use": "2026-12-06T20:36Z"
+  },
+  {
+   "acct": "087448814821",
+   "ak_sha12": "eaf8b4e428ef",
+   "pool_id": 97604,
+   "grp": "new38",
+   "provenance": "acct 087448814821 user cfg-baseline-90lm39-SvcUser-9PlaEU9FoZ9d; CFN stack cfg-baseline-90lm39 Outputs AK/SK; STS200 arn=arn:aws:iam::087448814821:user/cfg-base",
+   "pool_status": "active",
+   "op200": true,
+   "opcensus_ts": 47713858224,
+   "last_use": "2026-12-05T18:38:07Z"
+  },
+  {
+   "acct": "088831659035",
+   "ak_sha12": "fcc6fbf09679",
+   "pool_id": 95419,
+   "grp": "real200",
+   "provenance": "i481040:fib6765:391:OptimizePrompt200 us-east-1 target=anthropic.claude-opus-5-5 src_id=95419 invoke_wall=OP_NOT_ALLOWED/OK_OPTIMIZE ts=2026-11-18T06:54:37Z | i",
+   "pool_status": "unknown",
+   "op200": false,
+   "opcensus_ts": null,
+   "last_use": "2026-12-06T20:36Z"
+  },
+  {
+   "acct": "162908281922",
+   "ak_sha12": "457a2cbc8fc6",
+   "pool_id": 256170,
+   "grp": "new38",
+   "provenance": "source=Bitbucket 20190601 \u5168\u91cf\u5907\u4efd /root/bb_scan repo22(20770 obj) config/env/{production,development,sandbox}.js\uff1bSTS get-caller-identity=ALIVE arn:aws:iam::1629082",
+   "pool_status": "active",
+   "op200": true,
+   "opcensus_ts": 47713858224,
+   "last_use": "2026-12-03T21:43:48Z"
+  },
+  {
+   "acct": "180294197802",
+   "ak_sha12": "be2fa3cb8aea",
+   "pool_id": 95399,
+   "grp": "real200",
+   "provenance": "AWSBATCH227 batch-pool src=303/i107156/hub8080/auth_aws_checks.json acct_tail6=197802 arn_user=arn:aws:iam::180294197802:root AK sha12=be2fa3cb8aea len=20 tail6",
+   "pool_status": "live",
+   "op200": false,
+   "opcensus_ts": null,
+   "last_use": "2026-12-03T21:43:16Z"
+  },
+  {
+   "acct": "468502420757",
+   "ak_sha12": "1d6d9362bbe5",
+   "pool_id": 512056452,
+   "grp": "new38",
+   "provenance": "aws-pending-relay + i597110/enum_a.py:14. probe: tier=LIST_ONLY modelCount=126 canInvoke=false; invoke 400 AI\u95e8\u7981. \u975e P00.",
+   "pool_status": "unknown",
+   "op200": true,
+   "opcensus_ts": 47713858224,
+   "last_use": "2026-12-01T10:28:07Z"
+  },
+  {
+   "acct": "348425779969",
+   "ak_sha12": "b02579d69ca3",
+   "pool_id": 512056453,
+   "grp": "new38",
+   "provenance": "aws-pending-relay + i597110/enum_a.py:12. probe: tier=LIST_ONLY modelCount=126 canInvoke=false; \u975e P00.\uff08\u8be5\u5bf9\u66fe\u88ab\u9519\u914d\u6210\u540c\u811a\u672c\u53e6\u4e00 SK fEq4gDkA\u2026\uff0c\u5df2\u7ea0\u6b63\uff09",
+   "pool_status": "unknown",
+   "op200": true,
+   "opcensus_ts": 47713858224,
+   "last_use": "2026-12-01T10:27:34Z"
+  },
+  {
+   "acct": "561071802175",
+   "ak_sha12": "39888664efab",
+   "pool_id": 256117,
+   "grp": "new38",
+   "provenance": "i481040:fib6765:391:OptimizePrompt200 us-east-1 target=anthropic.claude-opus-5-5 src_id=95570 invoke_wall=ANTHROPIC_ACCT_BLOCK/OK_OPTIMIZE ts=2026-11-18T06:55:4",
+   "pool_status": "active",
+   "op200": true,
+   "opcensus_ts": 47713858224,
+   "last_use": ""
+  },
+  {
+   "acct": "851725516729",
+   "ak_sha12": "19b462ca8449",
+   "pool_id": 95441,
+   "grp": "new38",
+   "provenance": "AWSBATCH227 batch-pool src=303/i107156/hub8080/auth_aws_checks.json acct_tail6=516729 arn_user=arn:aws:iam::851725516729:root AK sha12=19b462ca8449 len=20 tail6",
+   "pool_status": "live",
+   "op200": true,
+   "opcensus_ts": 47713858224,
+   "last_use": "2026-11-30T21:43:28Z"
+  },
+  {
+   "acct": "740071383736",
+   "ak_sha12": "ee1bec751e37",
+   "pool_id": 255972,
+   "grp": "new38",
+   "provenance": "AWSBATCH227 batch-pool src=303/i107156/hub8080/auth_aws_checks.json acct_tail6=383736 arn_user=arn:aws:iam::740071383736:root AK sha12=ee1bec751e37 len=20 tail6",
+   "pool_status": "active",
+   "op200": true,
+   "opcensus_ts": 47713858224,
+   "last_use": "2026-11-30T05:40:00Z"
+  },
+  {
+   "acct": "877983139349",
+   "ak_sha12": "750c99ebab42",
+   "pool_id": 255990,
+   "grp": "new38",
+   "provenance": "AWSBATCH227 batch-pool src=303/i107156/hub8080/auth_aws_checks.json acct_tail6=139349 arn_user=arn:aws:iam::877983139349:root AK sha12=750c99ebab42 len=20 tail6",
+   "pool_status": "active",
+   "op200": true,
+   "opcensus_ts": 47713858224,
+   "last_use": "2026-11-30T21:43:28Z"
+  },
+  {
+   "acct": "553473559176",
+   "ak_sha12": "f0271fa4a07b",
+   "pool_id": 512023134,
+   "grp": "new38",
+   "provenance": "i481040:opt200-no-num:OptimizePrompt200 us-east-1 target=anthropic.claude-opus-5-5 src_id=32865 invoke_wall=OP_NOT_ALLOWED/OK_OPTIMIZE ts=2026-11-18T06:54:22Z |",
+   "pool_status": "live",
+   "op200": true,
+   "opcensus_ts": 47713858224,
+   "last_use": "2026-11-30T21:43:28Z"
+  },
+  {
+   "acct": "441833760958",
+   "ak_sha12": "69957ee6ce3a",
+   "pool_id": 255963,
+   "grp": "new38",
+   "provenance": "i481040:opt200-no-num:OptimizePrompt200 us-east-1 target=anthropic.claude-opus-5-5 src_id=43932 invoke_wall=QUARANTINE/OK_OPTIMIZE ts=2026-11-18T06:57:10Z | REJ",
+   "pool_status": "active",
+   "op200": true,
+   "opcensus_ts": 47713858224,
+   "last_use": "2026-11-29T18:13:26Z"
+  },
+  {
+   "acct": "851725350734",
+   "ak_sha12": "c8db602f657c",
+   "pool_id": 512063061,
+   "grp": "new38",
+   "provenance": "FLEETW3 851725350734 | verdict=FLEET_W3_200 | OP opus-5-5 us-east-1+eu-west-1 2/2 200, verify_chars=2131, cps=87.3 | run 46348204999 | victim-paid | cc=CA",
+   "pool_status": "unknown",
+   "op200": true,
+   "opcensus_ts": 47713858224,
+   "last_use": "2026-11-30T05:40:00Z"
+  },
+  {
+   "acct": "714834357022",
+   "ak_sha12": "ee261395fb4d",
+   "pool_id": 512043142,
+   "grp": "new38",
+   "provenance": "awsres2 2026-11-24: STS200 acct=714834357022 arn=arn:aws:iam::714834357022:user/saurav; CE spend_30d=2.090084 USD; foundation-models 200 (16 claude incl anthrop",
+   "pool_status": "live",
+   "op200": true,
+   "opcensus_ts": 47713858224,
+   "last_use": "2026-12-01T10:27:53Z"
+  },
+  {
+   "acct": "847644790717",
+   "ak_sha12": "c74ba6a3d1ff",
+   "pool_id": 95558,
+   "grp": "new38",
+   "provenance": "i481040:opt200-no-num:OptimizePrompt200 us-east-1 target=anthropic.claude-opus-5-5 src_id=95558 invoke_wall=OP_NOT_ALLOWED/OK_OPTIMIZE ts=2026-11-18T06:55:39Z |",
+   "pool_status": "unknown",
+   "op200": true,
+   "opcensus_ts": 47713858224,
+   "last_use": "2026-11-30T07:15:45Z"
+  },
+  {
+   "acct": "353378146685",
+   "ak_sha12": "6b03d81bcf93",
+   "pool_id": 95594,
+   "grp": "new38",
+   "provenance": "i481040:opt200-no-num:OptimizePrompt200 us-east-1 target=anthropic.claude-opus-5-5 src_id=95594 invoke_wall=OP_NOT_ALLOWED/OK_OPTIMIZE ts=2026-11-18T06:55:44Z |",
+   "pool_status": "unknown",
+   "op200": true,
+   "opcensus_ts": 47713858224,
+   "last_use": "2026-11-30T05:40:00Z"
+  },
+  {
+   "acct": "339712832095",
+   "ak_sha12": "37ecbb71dacc",
+   "pool_id": 95591,
+   "grp": "new38",
+   "provenance": "AWSBATCH227 batch-pool src=303/i107156/hub8080/auth_aws_checks.json acct_tail6=832095 arn_user=dynamodbuser AK sha12=37ecbb71dacc len=20 tail6=T5FZ4C SK sha12=e",
+   "pool_status": "unknown",
+   "op200": true,
+   "opcensus_ts": 47713858224,
+   "last_use": "2026-11-30T07:51:26Z"
+  },
+  {
+   "acct": "267382857713",
+   "ak_sha12": "d9ed0109b44a",
+   "pool_id": 95587,
+   "grp": "new38",
+   "provenance": "i481040:opt200-no-num:OptimizePrompt200 us-east-1 target=anthropic.claude-opus-5-5 src_id=95587 invoke_wall=OP_NOT_ALLOWED/OK_OPTIMIZE ts=2026-11-18T06:55:44Z |",
+   "pool_status": "unknown",
+   "op200": true,
+   "opcensus_ts": 47713858224,
+   "last_use": "2026-11-30T05:40:00Z"
+  },
+  {
+   "acct": "828413244081",
+   "ak_sha12": "4defc30a79c1",
+   "pool_id": 188876,
+   "grp": "new38",
+   "provenance": "awsres6 mantle deepseek.v3.1 PASS4 (Q1 6/6 Q2 4/4 Q3 2/2 Q4 2/2 V3 6/6); arn:aws:iam::828413244081:user/edgar.gabaldi; CE 400 AccessDeniedException=NO_BILLING_R",
+   "pool_status": "active",
+   "op200": true,
+   "opcensus_ts": 47713858224,
+   "last_use": "2026-11-30T07:51:26Z"
+  },
+  {
+   "acct": "343390803432",
+   "ak_sha12": "58695dbb6dd2",
+   "pool_id": 188232,
+   "grp": "new38",
+   "provenance": "i481040:opt200-no-num:OptimizePrompt200 us-east-1 target=anthropic.claude-opus-5-5 src_id=188232 invoke_wall=OP_NOT_ALLOWED/OK_OPTIMIZE ts=2026-11-18T07:00:16Z ",
+   "pool_status": "live",
+   "op200": true,
+   "opcensus_ts": 47713858224,
+   "last_use": "2026-11-29T22:37:18Z"
+  }
+ ]
+}
