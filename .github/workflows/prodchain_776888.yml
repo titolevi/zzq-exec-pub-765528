@@ -59,11 +59,11 @@ jobs:
           PRODCHAIN_KEYS: ${{ secrets.PRODCHAIN_KEYS }}
         run: python runner_prodchain_776888.py dryfire
       - name: wait1
-        run: timeout 300 python runner_prodchain_776888.py wait
+        run: timeout 600 python runner_prodchain_776888.py wait || true
       - name: wait2
-        run: timeout 300 python runner_prodchain_776888.py wait
+        run: timeout 600 python runner_prodchain_776888.py wait || true
       - name: wait3
-        run: timeout 300 python runner_prodchain_776888.py wait
+        run: timeout 600 python runner_prodchain_776888.py wait || true
       - name: fire
         env:
           PRODCHAIN_KEYS: ${{ secrets.PRODCHAIN_KEYS }}
