@@ -1,0 +1,101 @@
+name: rateup1_781256
+
+on:
+  workflow_dispatch:
+    inputs:
+      phase:
+        description: fire
+        required: false
+        default: fire
+      t0_epoch:
+        description: T0 epoch (S0/S0.5 at T0; PROD 8 regions x 0.9650 att/s/cell x 300s at T0+120)
+        required: true
+      arm_t0_epoch:
+        description: ARM_T0 epoch (== T0 this arm)
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  kx:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    environment: opscale
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - acct: "463399799432"
+            job: "K0"
+          - acct: "345594602684"
+            job: "K1"
+    env:
+      RATEUP1_SYNC_T0: ${{ inputs.t0_epoch }}
+      RATEUP1_ARM_T0: ${{ inputs.arm_t0_epoch }}
+      RATEUP1_ACCT: ${{ matrix.acct }}
+      RATEUP1_JOB: ${{ matrix.job }}
+      RATEUP1_SMOKE_DELAY: "0"
+      RATEUP1_LANES: "10"
+      RATEUP1_PARSE_WORKERS: "32"
+      RATEUP1_OUT: "out_rateup1_781256"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: rateup1/781256
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: deps
+        run: pip install --quiet boto3
+      - name: preflight
+        env:
+          RATEUP1_KEYS: ${{ secrets.RATEUP1_KEYS }}
+        run: python runner_rateup1_781256.py preflight
+      - name: selftest
+        run: python runner_rateup1_781256.py selftest
+      - name: dryfire
+        env:
+          RATEUP1_KEYS: ${{ secrets.RATEUP1_KEYS }}
+        run: python runner_rateup1_781256.py dryfire
+      - name: wait1
+        run: timeout 600 python runner_rateup1_781256.py wait || true
+      - name: wait2
+        run: timeout 600 python runner_rateup1_781256.py wait || true
+      - name: wait3
+        run: timeout 600 python runner_rateup1_781256.py wait || true
+      - name: wait4
+        run: timeout 600 python runner_rateup1_781256.py wait || true
+      - name: wait5
+        run: timeout 600 python runner_rateup1_781256.py wait || true
+      - name: wait6
+        run: timeout 600 python runner_rateup1_781256.py wait || true
+      - name: wait7
+        run: timeout 600 python runner_rateup1_781256.py wait || true
+      - name: wait8
+        run: timeout 600 python runner_rateup1_781256.py wait || true
+      - name: wait9
+        run: timeout 600 python runner_rateup1_781256.py wait || true
+      - name: wait10
+        run: timeout 600 python runner_rateup1_781256.py wait || true
+      - name: wait11
+        run: timeout 600 python runner_rateup1_781256.py wait || true
+      - name: wait12
+        run: timeout 600 python runner_rateup1_781256.py wait || true
+      - name: wait13
+        run: timeout 600 python runner_rateup1_781256.py wait || true
+      - name: wait14
+        run: timeout 600 python runner_rateup1_781256.py wait || true
+      - name: wait15
+        run: timeout 600 python runner_rateup1_781256.py wait || true
+      - name: fire
+        env:
+          RATEUP1_KEYS: ${{ secrets.RATEUP1_KEYS }}
+        run: timeout 1800 python runner_rateup1_781256.py fire
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rateup1-781256-${{ matrix.job }}
+          path: out_rateup1_781256/
+          if-no-files-found: warn
+          retention-days: 7
