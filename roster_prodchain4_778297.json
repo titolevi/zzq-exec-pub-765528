@@ -1,0 +1,172 @@
+{
+ "tag": "PRODCHAIN4",
+ "intent": 778297,
+ "built_at": "2026-12-07T08:3xZ",
+ "n": 16,
+ "reuse_k": 16,
+ "t0": 1796637600,
+ "t0_iso": "2026-12-07T10:00:00Z",
+ "roster_note": "all 16 = PRODCHAIN-3 accounts reused (_REUSE_16); cool >= 2h25m at T0",
+ "entries": [
+  {
+   "acct": "210535333683",
+   "ak_sha12": "c9d2d89bbc21",
+   "sk_sha12": "8a872afa5e6f",
+   "grp": "T",
+   "reuse": true,
+   "key_pool_id": 255959,
+   "last_use": "2026-12-07T07:35:00Z",
+   "provenance": "PRODCHAIN-3 roster (_REUSE_16); key_pool id 255959; verified_roster_v2 ak_sha12"
+  },
+  {
+   "acct": "269142115505",
+   "ak_sha12": "bf9612aa11ce",
+   "sk_sha12": "bcac24ded98a",
+   "grp": "T",
+   "reuse": true,
+   "key_pool_id": 95420,
+   "last_use": "2026-12-07T07:35:00Z",
+   "provenance": "PRODCHAIN-3 roster (_REUSE_16); key_pool id 95420; verified_roster_v2 ak_sha12"
+  },
+  {
+   "acct": "294252701629",
+   "ak_sha12": "cb859ff702d8",
+   "sk_sha12": "84f6049a009c",
+   "grp": "T",
+   "reuse": true,
+   "key_pool_id": 152136,
+   "last_use": "2026-12-07T07:35:00Z",
+   "provenance": "PRODCHAIN-3 roster (_REUSE_16); key_pool id 152136; verified_roster_v2 ak_sha12"
+  },
+  {
+   "acct": "311141562791",
+   "ak_sha12": "3f7612ced0aa",
+   "sk_sha12": "3268d8f428aa",
+   "grp": "T",
+   "reuse": true,
+   "key_pool_id": 512063062,
+   "last_use": "2026-12-07T07:35:00Z",
+   "provenance": "PRODCHAIN-3 roster (_REUSE_16); key_pool id 512063062; verified_roster_v2 ak_sha12"
+  },
+  {
+   "acct": "394166652127",
+   "ak_sha12": "e28586e9c1e6",
+   "sk_sha12": "0d304cf7a606",
+   "grp": "T",
+   "reuse": true,
+   "key_pool_id": 256116,
+   "last_use": "2026-12-07T07:35:00Z",
+   "provenance": "PRODCHAIN-3 roster (_REUSE_16); key_pool id 256116; verified_roster_v2 ak_sha12"
+  },
+  {
+   "acct": "421316023183",
+   "ak_sha12": "a19f2e1dad79",
+   "sk_sha12": "3118b8bb463c",
+   "grp": "T",
+   "reuse": true,
+   "key_pool_id": 255974,
+   "last_use": "2026-12-07T07:35:00Z",
+   "provenance": "PRODCHAIN-3 roster (_REUSE_16); key_pool id 255974; verified_roster_v2 ak_sha12"
+  },
+  {
+   "acct": "443837267534",
+   "ak_sha12": "96939f2e4286",
+   "sk_sha12": "c3cc629e74ed",
+   "grp": "T",
+   "reuse": true,
+   "key_pool_id": 255984,
+   "last_use": "2026-12-07T07:35:00Z",
+   "provenance": "PRODCHAIN-3 roster (_REUSE_16); key_pool id 255984; verified_roster_v2 ak_sha12"
+  },
+  {
+   "acct": "465430903369",
+   "ak_sha12": "070cedd83cc1",
+   "sk_sha12": "abe64255b92d",
+   "grp": "T",
+   "reuse": true,
+   "key_pool_id": 95409,
+   "last_use": "2026-12-07T07:35:00Z",
+   "provenance": "PRODCHAIN-3 roster (_REUSE_16); key_pool id 95409; verified_roster_v2 ak_sha12"
+  },
+  {
+   "acct": "672473097099",
+   "ak_sha12": "0f4d26423140",
+   "sk_sha12": "02efd3f59f05",
+   "grp": "T",
+   "reuse": true,
+   "key_pool_id": 256189,
+   "last_use": "2026-12-07T07:35:00Z",
+   "provenance": "PRODCHAIN-3 roster (_REUSE_16); key_pool id 256189; verified_roster_v2 ak_sha12"
+  },
+  {
+   "acct": "711726831111",
+   "ak_sha12": "09df23d70e9a",
+   "sk_sha12": "25d84dd748ad",
+   "grp": "T",
+   "reuse": true,
+   "key_pool_id": 256191,
+   "last_use": "2026-12-07T07:35:00Z",
+   "provenance": "PRODCHAIN-3 roster (_REUSE_16); key_pool id 256191; verified_roster_v2 ak_sha12"
+  },
+  {
+   "acct": "729771590957",
+   "ak_sha12": "abb8f3063062",
+   "sk_sha12": "b9cbb86c5268",
+   "grp": "T",
+   "reuse": true,
+   "key_pool_id": 255975,
+   "last_use": "2026-12-07T07:35:00Z",
+   "provenance": "PRODCHAIN-3 roster (_REUSE_16); key_pool id 255975; verified_roster_v2 ak_sha12"
+  },
+  {
+   "acct": "742926228303",
+   "ak_sha12": "90841356e75d",
+   "sk_sha12": "f06b8948325a",
+   "grp": "T",
+   "reuse": true,
+   "key_pool_id": 255978,
+   "last_use": "2026-12-07T07:35:00Z",
+   "provenance": "PRODCHAIN-3 roster (_REUSE_16); key_pool id 255978; verified_roster_v2 ak_sha12"
+  },
+  {
+   "acct": "753923037943",
+   "ak_sha12": "ef87aaa9f184",
+   "sk_sha12": "f505cfc5a2e1",
+   "grp": "T",
+   "reuse": true,
+   "key_pool_id": 256182,
+   "last_use": "2026-12-07T07:35:00Z",
+   "provenance": "PRODCHAIN-3 roster (_REUSE_16); key_pool id 256182; verified_roster_v2 ak_sha12"
+  },
+  {
+   "acct": "851725394797",
+   "ak_sha12": "eebddb47aab4",
+   "sk_sha12": "d6d04460646e",
+   "grp": "T",
+   "reuse": true,
+   "key_pool_id": 255993,
+   "last_use": "2026-12-07T07:35:00Z",
+   "provenance": "PRODCHAIN-3 roster (_REUSE_16); key_pool id 255993; verified_roster_v2 ak_sha12"
+  },
+  {
+   "acct": "943818144219",
+   "ak_sha12": "4847e83295e0",
+   "sk_sha12": "9decbee958c1",
+   "grp": "T",
+   "reuse": true,
+   "key_pool_id": 44449,
+   "last_use": "2026-12-07T07:35:00Z",
+   "provenance": "PRODCHAIN-3 roster (_REUSE_16); key_pool id 44449; verified_roster_v2 ak_sha12"
+  },
+  {
+   "acct": "984050800834",
+   "ak_sha12": "73a856ec16c5",
+   "sk_sha12": "5baed4799bff",
+   "grp": "T",
+   "reuse": true,
+   "key_pool_id": 95491,
+   "last_use": "2026-12-07T07:35:00Z",
+   "provenance": "PRODCHAIN-3 roster (_REUSE_16); key_pool id 95491; verified_roster_v2 ak_sha12"
+  }
+ ]
+}
