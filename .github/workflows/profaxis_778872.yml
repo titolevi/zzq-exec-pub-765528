@@ -1,0 +1,127 @@
+name: profaxis_778872
+
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: T0 epoch (gate start hard floor)
+        required: true
+      arm_t0_epoch:
+        description: ARM_T0 epoch (S2 start, all arms aligned)
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  pf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    environment: opscale
+    strategy:
+      fail-fast: false
+      matrix:
+        acct:
+          - "190828287475"
+          - "654654257321"
+        arm:
+          - "A"
+          - "B"
+          - "C"
+          - "D"
+    env:
+      PROFAXIS_SYNC_T0: ${{ inputs.t0_epoch }}
+      PROFAXIS_ARM_T0: ${{ inputs.arm_t0_epoch }}
+      PROFAXIS_ACCT: ${{ matrix.acct }}
+      PROFAXIS_ARM: ${{ matrix.arm }}
+      PROFAXIS_LANES: "4"
+      PROFAXIS_PARSE_WORKERS: "48"
+      PROFAXIS_OBS: "300"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: profaxis/778872
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: deps
+        run: pip install --quiet boto3
+      - name: preflight
+        env:
+          PROFAXIS_KEYS: ${{ secrets.PROFAXIS_KEYS }}
+        run: python runner_profaxis_778872.py preflight
+      - name: selftest
+        run: python runner_profaxis_778872.py selftest
+      - name: dryfire
+        run: python runner_profaxis_778872.py dryfire
+      - name: wait1
+        run: timeout 600 python runner_profaxis_778872.py wait || true
+      - name: wait2
+        run: timeout 600 python runner_profaxis_778872.py wait || true
+      - name: wait3
+        run: timeout 600 python runner_profaxis_778872.py wait || true
+      - name: wait4
+        run: timeout 600 python runner_profaxis_778872.py wait || true
+      - name: wait5
+        run: timeout 600 python runner_profaxis_778872.py wait || true
+      - name: wait6
+        run: timeout 600 python runner_profaxis_778872.py wait || true
+      - name: wait7
+        run: timeout 600 python runner_profaxis_778872.py wait || true
+      - name: wait8
+        run: timeout 600 python runner_profaxis_778872.py wait || true
+      - name: wait9
+        run: timeout 600 python runner_profaxis_778872.py wait || true
+      - name: wait10
+        run: timeout 600 python runner_profaxis_778872.py wait || true
+      - name: wait11
+        run: timeout 600 python runner_profaxis_778872.py wait || true
+      - name: wait12
+        run: timeout 600 python runner_profaxis_778872.py wait || true
+      - name: wait13
+        run: timeout 600 python runner_profaxis_778872.py wait || true
+      - name: wait14
+        run: timeout 600 python runner_profaxis_778872.py wait || true
+      - name: wait15
+        run: timeout 600 python runner_profaxis_778872.py wait || true
+      - name: wait16
+        run: timeout 600 python runner_profaxis_778872.py wait || true
+      - name: wait17
+        run: timeout 600 python runner_profaxis_778872.py wait || true
+      - name: wait18
+        run: timeout 600 python runner_profaxis_778872.py wait || true
+      - name: wait19
+        run: timeout 600 python runner_profaxis_778872.py wait || true
+      - name: wait20
+        run: timeout 600 python runner_profaxis_778872.py wait || true
+      - name: wait21
+        run: timeout 600 python runner_profaxis_778872.py wait || true
+      - name: wait22
+        run: timeout 600 python runner_profaxis_778872.py wait || true
+      - name: wait23
+        run: timeout 600 python runner_profaxis_778872.py wait || true
+      - name: wait24
+        run: timeout 600 python runner_profaxis_778872.py wait || true
+      - name: wait25
+        run: timeout 600 python runner_profaxis_778872.py wait || true
+      - name: wait26
+        run: timeout 600 python runner_profaxis_778872.py wait || true
+      - name: wait27
+        run: timeout 600 python runner_profaxis_778872.py wait || true
+      - name: wait28
+        run: timeout 600 python runner_profaxis_778872.py wait || true
+      - name: wait29
+        run: timeout 600 python runner_profaxis_778872.py wait || true
+      - name: wait30
+        run: timeout 600 python runner_profaxis_778872.py wait || true
+      - name: fire
+        env:
+          PROFAXIS_KEYS: ${{ secrets.PROFAXIS_KEYS }}
+        run: timeout 2400 python runner_profaxis_778872.py fire
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: profaxis-778872-${{ strategy.job-index }}
+          path: out_profaxis_778872/
+          if-no-files-found: warn
+          retention-days: 7
