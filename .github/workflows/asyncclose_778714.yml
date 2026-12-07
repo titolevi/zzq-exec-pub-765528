@@ -1,0 +1,107 @@
+name: asyncclose_778714
+on:
+  workflow_dispatch:
+    inputs:
+      phase:
+        description: fire
+        required: false
+        default: fire
+      t0_epoch:
+        description: T0 epoch
+        required: false
+        default: '1796648400'
+      arm_t0_epoch:
+        description: arm T0 epoch
+        required: false
+        default: '1796648400'
+permissions:
+  contents: read
+concurrency:
+  group: asyncclose-778714
+  cancel-in-progress: false
+jobs:
+  fire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    environment: opscale
+    env:
+      ASYNCCLOSE_T0: '1796648400'
+      ASYNCCLOSE_STAGGER: '45'
+      ASYNCCLOSE_REGION: us-east-1
+      ASYNCCLOSE_MODEL: anthropic.claude-opus-5-5
+      ASYNCCLOSE_MODEL2: anthropic.claude-fable-5-2
+      ASYNCCLOSE_KEYS: ${{ secrets.ASYNCCLOSE_KEYS }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: asyncclose/778714
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: deps
+        run: pip install -q boto3
+      - name: preflight
+        run: python runner_asyncclose_778714.py preflight
+      - name: selftest
+        run: python runner_asyncclose_778714.py selftest
+      - name: dryfire
+        run: python runner_asyncclose_778714.py dryfire
+      - name: wait-00
+        run: timeout 600 python runner_asyncclose_778714.py wait || true
+      - name: wait-01
+        run: timeout 600 python runner_asyncclose_778714.py wait || true
+      - name: wait-02
+        run: timeout 600 python runner_asyncclose_778714.py wait || true
+      - name: wait-03
+        run: timeout 600 python runner_asyncclose_778714.py wait || true
+      - name: wait-04
+        run: timeout 600 python runner_asyncclose_778714.py wait || true
+      - name: wait-05
+        run: timeout 600 python runner_asyncclose_778714.py wait || true
+      - name: wait-06
+        run: timeout 600 python runner_asyncclose_778714.py wait || true
+      - name: wait-07
+        run: timeout 600 python runner_asyncclose_778714.py wait || true
+      - name: wait-08
+        run: timeout 600 python runner_asyncclose_778714.py wait || true
+      - name: wait-09
+        run: timeout 600 python runner_asyncclose_778714.py wait || true
+      - name: wait-10
+        run: timeout 600 python runner_asyncclose_778714.py wait || true
+      - name: wait-11
+        run: timeout 600 python runner_asyncclose_778714.py wait || true
+      - name: wait-12
+        run: timeout 600 python runner_asyncclose_778714.py wait || true
+      - name: wait-13
+        run: timeout 600 python runner_asyncclose_778714.py wait || true
+      - name: wait-14
+        run: timeout 600 python runner_asyncclose_778714.py wait || true
+      - name: wait-15
+        run: timeout 600 python runner_asyncclose_778714.py wait || true
+      - name: wait-16
+        run: timeout 600 python runner_asyncclose_778714.py wait || true
+      - name: wait-17
+        run: timeout 600 python runner_asyncclose_778714.py wait || true
+      - name: wait-18
+        run: timeout 600 python runner_asyncclose_778714.py wait || true
+      - name: wait-19
+        run: timeout 600 python runner_asyncclose_778714.py wait || true
+      - name: wait-20
+        run: timeout 600 python runner_asyncclose_778714.py wait || true
+      - name: wait-21
+        run: timeout 600 python runner_asyncclose_778714.py wait || true
+      - name: wait-22
+        run: timeout 600 python runner_asyncclose_778714.py wait || true
+      - name: wait-23
+        run: timeout 600 python runner_asyncclose_778714.py wait || true
+      - name: fire
+        timeout-minutes: 50
+        run: python runner_asyncclose_778714.py fire
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: asyncclose-778714
+          path: out_asyncclose_778714/
+          if-no-files-found: warn
+          retention-days: 3
