@@ -23,6 +23,9 @@ FABLE_G = "global.anthropic.claude-fable-5-2"
 RT_OPUS_G = "global.anthropic.claude-opus-5-5"
 CAP = 6000
 WALL_GUARD = 4800
+PROP_WAIT = 6
+T_ON = 300
+T_OFF = 600
 T0 = time.time()
 OUT = os.environ.get("FABLESUSTAIN_OUT", "out_fablesustain_785826")
 REP_PROMPT = ("Repeat the following line 60 times, one repetition per line, verbatim: "
@@ -446,6 +449,7 @@ def stage_b_unlock():
         g = sigv4("GET", rg)
         base_mode = (g.get("body") or {}).get("mode")
         e.update({"get_http": g.get("http"), "base_mode": base_mode})
+        e["pre_mode"] = base_mode
         nonce = "FSB-%s-%s" % (rg.split("-")[0], _s.token_hex(3))
         p1 = rt_shot("b_probe1", rg, FABLE_G, 16, nonce=nonce)
         e["probe1"] = {"http": p1.get("http"), "code": p1.get("code"),
@@ -453,6 +457,7 @@ def stage_b_unlock():
         if p1.get("http") == 200:
             e["unlocked"] = True
             entries.append(e)
+            writes[rg] = "inherit"
             continue
         if base_mode != "provider_data_share":
             if not reserve(1):
@@ -461,7 +466,7 @@ def stage_b_unlock():
                 continue
             put = sigv4("PUT", rg, {"mode": "provider_data_share"})
             e["put_http"] = put.get("http")
-            writes[rg] = base_mode or "inherit"
+            writes[rg] = "inherit"
             time.sleep(PROP_WAIT)
             if not reserve(1):
                 entries.append(e)
@@ -478,7 +483,7 @@ def stage_b_unlock():
                         rb2 = sigv4("GET", rg)
                         e["readback2"] = (rb2.get("body") or {}).get("mode")
         else:
-            pass
+            writes[rg] = "inherit"
         time.sleep(2)
         nonce2 = "FSB2-%s-%s" % (rg.split("-")[0], _s.token_hex(3))
         p2 = rt_shot("b_probe2", rg, FABLE_G, 16, nonce=nonce2)
@@ -675,16 +680,19 @@ def main():
                 summary["restore"] = {"restore_ok": False, "err": str(e)[:300]}
         else:
             summary["restore"] = {"restore_ok": True, "n_regions": 0}
-        steady = (summary.get("duty") or {}).get("steady_chars_s") or 0
-        duty = (summary.get("duty") or {}).get("duty") or round(T_ON / float(T_ON + T_OFF), 4)
-        r_star = summary.get("R_star") or 0
-        agg90 = ((summary.get("agg") or {}).get("agg90") or {})
-        summary["projections"] = {
-            "chars_day_sustained_1cell": round(steady * 86400 * duty),
-            "chars_day_9reg": round(steady * 9 * 86400 * duty),
-            "chars_day_burst_upper_9reg": round(agg90.get("chars_s", 0) * 86400),
-            "fleet_2acct_9reg": round(steady * 2 * 9 * 86400 * duty),
-            "per_cell_rate": r_star, "T_on": T_ON, "T_off": T_OFF, "duty": duty}
+        try:
+            steady = (summary.get("duty") or {}).get("steady_chars_s") or 0
+            duty = (summary.get("duty") or {}).get("duty") or round(T_ON / float(T_ON + T_OFF), 4)
+            r_star = summary.get("R_star") or 0
+            agg90 = ((summary.get("agg") or {}).get("agg90") or {})
+            summary["projections"] = {
+                "chars_day_sustained_1cell": round(steady * 86400 * duty),
+                "chars_day_9reg": round(steady * 9 * 86400 * duty),
+                "chars_day_burst_upper_9reg": round(agg90.get("chars_s", 0) * 86400),
+                "fleet_2acct_9reg": round(steady * 2 * 9 * 86400 * duty),
+                "per_cell_rate": r_star, "T_on": T_ON, "T_off": T_OFF, "duty": duty}
+        except Exception as e:
+            summary["projections_err"] = str(e)[:300]
         summary["n_fired"] = fired()
         summary["cap"] = CAP
         summary["wall_s"] = round(time.time() - T0, 1)
@@ -694,7 +702,12 @@ def main():
 
 
 if __name__ == "__main__":
-    s = main()
+    try:
+        s = main()
+    except Exception:
+        import traceback
+        traceback.print_exc()
+        raise
     esc = json.dumps(s.get("restore", {}), ensure_ascii=False)
     print("MAIN_DONE n_fired=%s wall=%ss restore=%s" % (s.get("n_fired"), s.get("wall_s"),
                                                         esc[:400]), flush=True)
