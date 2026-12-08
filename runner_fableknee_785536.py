@@ -314,7 +314,7 @@ def run_wave(wave, kind, plan, join_timeout=800):
 
 
 def mk_nonce(tag, i):
-    return "%s-%s" % (tag, hashlib.sha256(("%s-%d-%d" % (tag, i, int(time.time())))
+    return "%s-%s" % (tag, hashlib.sha256(("%s|%s|%d" % (tag, i, int(time.time())))
                                           .encode()).hexdigest()[:8])
 
 
