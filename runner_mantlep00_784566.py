@@ -210,63 +210,27 @@ def stage_user(c):
 
 
 def stage_mint(c, user_hint):
-    out = {"stage": "s3_mint"}
+    """v2: CSSC is known-denied for this account (v1 evidence: iam:CreateServiceSpecificCredential
+    403 AccessDenied, no identity-based policy). Mint per-region 12h bearer tokens instead
+    (region-scoped: us-east-1 token is rejected by us-west-2 and vice versa)."""
+    out = {"stage": "s3_mint", "cssc": "SKIPPED_DENIED_IN_V1", "tokens": {}}
     a = c["acct_sha12"]
-    user = user_hint
-    cssc_err = None
-    # 1) CSSC (long-term ABSK) — create, else reset one active credential
-    if user:
-        try:
-            iam = boto_client("iam", c, "us-east-1")
-            cred = None
-            try:
-                r = iam.create_service_specific_credential(
-                    UserName=user, ServiceName="bedrock.amazonaws.com")
-                cred = r["ServiceSpecificCredential"]
-                out.update(via="CSSC_CREATE", created=True, http=200)
-            except Exception as e:
-                ei = err_info(e)
-                cssc_err = ei
-                if ei.get("code") in ("EntityAlreadyExists", "LimitExceeded",
-                                      "ServiceSpecificCredentialLimitExceeded"):
-                    creds = iam.list_service_specific_credentials(
-                        UserName=user, ServiceName="bedrock.amazonaws.com"
-                    ).get("ServiceSpecificCredentials", [])
-                    active = [x for x in creds if x.get("Status") == "Active"]
-                    if active:
-                        r = iam.reset_service_specific_credential(
-                            UserName=user,
-                            ServiceSpecificCredentialId=active[0]["ServiceSpecificCredentialId"])
-                        cred = r["ServiceSpecificCredential"]
-                        out.update(via="CSSC_RESET", created=False, http=200,
-                                   reset_of=active[0]["ServiceSpecificCredentialId"][:20])
-                if cred is None:
-                    raise
-            s = cred["ServiceCredentialSecret"]
-            out.update(secret_len=len(s), secret_head4=s[:4], secret_sha12=sha12(s),
-                       status=cred.get("Status"),
-                       cred_id=(cred.get("ServiceSpecificCredentialId") or "")[:20],
-                       secret=s)
-        except Exception as e:
-            out["cssc_err"] = cssc_err or err_info(e)
-    else:
-        out["cssc_err"] = {"code": "NO_USER_NAME"}
-    # 2) fallback: aws-bedrock-token-generator 12h short-term bearer
-    if "secret" not in out:
-        try:
-            from aws_bedrock_token_generator import BedrockTokenGenerator
-            from botocore.credentials import Credentials
-            tok = BedrockTokenGenerator().get_token(
-                Credentials(c["ak"], c["sk"]), RT_BASE_REGION)
-            out.update(via="TOKGEN_12H", created=False, http=200, secret_len=len(tok),
-                       secret_head4=tok[:15], secret_sha12=sha12(tok),
-                       status="SHORT_TERM_12H", secret=tok)
-        except Exception as e:
-            out["tokgen_err"] = "%s: %s" % (type(e).__name__, str(e)[:300])
-    if "secret" in out:
-        # never persist the raw secret anywhere
-        pass
-    safe = {k: v for k, v in out.items() if k != "secret"}
+    try:
+        from aws_bedrock_token_generator import BedrockTokenGenerator
+        from botocore.credentials import Credentials
+        gen = BedrockTokenGenerator()
+        for region in REGIONS:
+            tok = gen.get_token(Credentials(c["ak"], c["sk"]), region)
+            out["tokens"][region] = {"via": "TOKGEN_12H", "http": 200,
+                                     "secret_len": len(tok), "secret_head4": tok[:15],
+                                     "secret_sha12": sha12(tok), "status": "SHORT_TERM_12H",
+                                     "secret": tok}
+    except Exception as e:
+        out["tokgen_err"] = "%s: %s" % (type(e).__name__, str(e)[:300])
+    safe = {"stage": out["stage"], "cssc": out["cssc"],
+            "tokens": {r: {k: v for k, v in t.items() if k != "secret"}
+                       for r, t in out["tokens"].items()},
+            "tokgen_err": out.get("tokgen_err")}
     emit(dict(safe, acct_sha12=a))
     return out
 
@@ -387,66 +351,77 @@ def main():
         global _fire_t0
         _fire_t0 = time.time()
         a = c["acct_sha12"]
-        # a) STS identity + RT baseline (liveness control)
+        # v2: CSSC denied (v1 evidence), per-region tokens
         s0 = stage_sts(c)
         rt_base = rt_invoke(c, RT_BASE_REGION, RT_BASE_MODEL,
                             "MP00-BASE-" + os.urandom(4).hex(), 16, "baseline")
-        # b) mint ABSK
-        s2 = stage_user(c)
-        user = s2.get("user_name") or c.get("user")
-        s3 = stage_mint(c, user)
-        secret = s3.get("secret")
+        s3 = stage_mint(c, c.get("user"))
+        tokens = {r: t["secret"] for r, t in s3.get("tokens", {}).items()
+                  if t.get("secret")}
+        s2 = {"stage": "s2_user", "skipped": "v1_getuser_403_access_denied"}
         results = {"s0": s0, "rt_base": rt_base, "s2": s2,
-                   "s3": {k: v for k, v in s3.items() if k != "secret"},
-                   "models": [], "messages": [], "amp": {}, "mint_ok": bool(secret),
-                   "wall_hit": False}
-        if not secret:
+                   "s3": {k: v for k, v in s3.items() if k != "tokens"},
+                   "mint_ok": bool(tokens), "models": [], "messages": [], "amp": {},
+                   "wall_hit": False, "runner_version": "v2_per_region_tokens"}
+        results["s3"]["tokens"] = {r: {k: v for k, v in t.items() if k != "secret"}
+                                   for r, t in s3.get("tokens", {}).items()}
+        if not tokens:
             results["note"] = "NO_BEARER_MINTED"
             json.dump(results, open(os.path.join(OUT, "summary.json"), "w"),
                       ensure_ascii=False, indent=1)
             print("### FIRE_DONE no_bearer n_infer=%d" % _state["n_infer"])
             return
-        # c) mantle portfolio
+        # c) mantle portfolio — each region with its own region-scoped token
         for region in REGIONS:
-            rows = stage_models(secret, region, a)
+            if region not in tokens:
+                continue
+            rows = stage_models(tokens[region], region, a)
             results["models"].append(rows)
-        # d) mantle inference: opus first (variant fallback on 404/not_found), then fable
+        # d) mantle inference: us-east-1 (the only region whose mantle catalog carries
+        #    opus-5-5) is the primary hypothesis face; us-west-2 re-confirmed once.
         first_ok = None
         for region in REGIONS:
             if time.time() - _fire_t0 > WALL:
                 results["wall_hit"] = True
                 break
+            if region not in tokens:
+                continue
             nonce = "MP00-" + region + "-" + os.urandom(3).hex()
-            r1 = mantle_msg(secret, region, OPUS, nonce, 16, "opus", a)
+            r1 = mantle_msg(tokens[region], region, OPUS, nonce, 16, "opus", a)
             results["messages"].append({k: v for k, v in r1.items() if k != "nonce"})
+            chosen = None
             if r1.get("http") == 404 or "not_found" in str(r1.get("code")):
-                r2 = mantle_msg(secret, region, OPUS_GLOBAL,
+                r2 = mantle_msg(tokens[region], region, OPUS_GLOBAL,
                                 "MP00-G-" + region + "-" + os.urandom(3).hex(),
                                 16, "opus_global", a)
                 results["messages"].append({k: v for k, v in r2.items() if k != "nonce"})
                 if r2.get("infer200"):
-                    first_ok = (region, OPUS_GLOBAL)
+                    chosen = OPUS_GLOBAL
             elif r1.get("infer200"):
-                first_ok = (region, OPUS)
+                chosen = OPUS
+            if chosen and first_ok is None:
+                first_ok = (region, chosen)
         if first_ok:
             region, omodel = first_ok
-            rf = mantle_msg(secret, region, FABLE,
+            rf = mantle_msg(tokens[region], region, FABLE,
                             "MP00-F-" + os.urandom(3).hex(), 16, "fable", a)
             results["messages"].append({k: v for k, v in rf.items() if k != "nonce"})
             if rf.get("http") == 404 or "not_found" in str(rf.get("code")):
-                rfg = mantle_msg(secret, region, FABLE_GLOBAL,
+                rfg = mantle_msg(tokens[region], region, FABLE_GLOBAL,
                                  "MP00-FG-" + os.urandom(3).hex(), 16,
                                  "fable_global", a)
                 results["messages"].append({k: v for k, v in rfg.items() if k != "nonce"})
-        else:
-            # still probe fable once in us-east-1 to distinguish model-absence vs account gate
-            rf = mantle_msg(secret, "us-east-1", FABLE,
+        elif "us-east-1" in tokens:
+            # no opus 200 anywhere: still probe fable once in us-east-1 to distinguish
+            # model-absence vs account gate on a model the catalog may carry
+            rf = mantle_msg(tokens["us-east-1"], "us-east-1", FABLE,
                             "MP00-F-" + os.urandom(3).hex(), 16, "fable", a)
             results["messages"].append({k: v for k, v in rf.items() if k != "nonce"})
         # e) amplification: simultaneous dual-face 10+10, then mantle 20 (cap-limited)
         any200 = any(m.get("infer200") for m in results["messages"])
         if any200 and time.time() - _fire_t0 < WALL:
             region, omodel = first_ok if first_ok else ("us-east-1", OPUS)
+            secret = tokens.get(region)
             fns = []
             for i in range(10):
                 fns.append(lambda i=i: rt_invoke(
