@@ -1,0 +1,27 @@
+name: verify85988_fable
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: opscale
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: verify85988/fable
+      - name: deps
+        run: python3 -m pip install --quiet 'boto3>=1.28'
+      - name: run
+        env:
+          VERIFY85988_KEYS: ${{ secrets.VERIFY85988_KEYS }}
+        run: python3 verify_85988_runner.py
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verify85988-fable
+          path: out/
+          if-no-files-found: warn
