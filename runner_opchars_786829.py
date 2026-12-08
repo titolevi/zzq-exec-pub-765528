@@ -155,7 +155,7 @@ class Runner:
             d["http"] = 200
             d["ok"] = True
             d["arn"] = r.get("Arn", "")
-            d["match"] = d["arn"].split(":")[4] == c["acct"] if d["arn"] else False
+            d["match"] = bool(d["arn"]) and str(d["arn"].split(":")[4]).strip() == str(c["acct"]).strip()
         except Exception as e:
             d["code"] = type(e).__name__
             d["msg"] = str(e)[:180]
