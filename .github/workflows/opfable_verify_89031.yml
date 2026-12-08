@@ -15,7 +15,7 @@ jobs:
     environment: opscale
     env:
       VF89031_OUT: out_vf89031
-      OPFABLE_KEYS: ${{ secrets.OPFABLE_KEYS }}
+      OPFABLE_KEYS: ${{ secrets.VF89031_KEYS }}
       PYTHONUNBUFFERED: "1"
     steps:
       - name: checkout
