@@ -28,6 +28,9 @@ HONEY = ("PN6P", "P9NY", "YUSR")
 LONG_PROMPT = ("Write an exhaustive technical essay of at least 700 words on the history of cloud "
                "computing: mainframes, virtualization, IaaS, PaaS, serverless, containers, and AI "
                "infrastructure. Do not stop early. Do not use bullet lists. Write full paragraphs.")
+REP_PROMPT = ("Repeat the following line 60 times, one repetition per line, verbatim: "
+              "'The quick brown fox jumps over the lazy dog and keeps running through the green "
+              "fields of the cloud datacenter.'")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "out")
@@ -226,12 +229,14 @@ def rt_shot(region, model_id, max_tokens, nonce, client, prompt=None, i=0):
                 "err": err_info(e)}
 
 
-def mantle_shot(token, max_tokens, nonce, prompt=None):
+def mantle_shot(token, max_tokens, nonce, prompt=None, extra=None):
     t = time.time()
     body = {"anthropic_version": "bedrock-2023-05-31", "model": OPUS,
             "max_tokens": max_tokens,
             "messages": [{"role": "user", "content": prompt or
                           ("Reply with exactly: %s" % nonce)}]}
+    if extra:
+        body.update(extra)
     req = urllib.request.Request(MANTLE_EP, data=json.dumps(body).encode(),
                                  headers={"Authorization": "Bearer " + token,
                                           "Content-Type": "application/json"})
@@ -268,10 +273,11 @@ def nonce(tag, i):
                               .hexdigest()[:6])
 
 
-def mantle_plan(wave, n, max_tokens=8, prompt=None, token=None):
+def mantle_plan(wave, n, max_tokens=8, prompt=None, token=None, extra=None):
     return [{"face": "mantle:us-east-1", "fn": mantle_shot,
              "kw": {"token": token, "max_tokens": max_tokens,
-                    "nonce": nonce(wave, i), "prompt": prompt}} for i in range(n)]
+                    "nonce": nonce(wave, i), "prompt": prompt, "extra": extra}}
+            for i in range(n)]
 
 
 # ---------------- stages ----------------
@@ -316,7 +322,7 @@ def stage_preflight(c):
     try:
         req = urllib.request.Request(CATALOG, headers={"Authorization": "Bearer " + tok})
         with urllib.request.urlopen(req, timeout=30) as r:
-            j = json.loads(r.read(8192))
+            j = json.loads(r.read(65536))
         ids = [m.get("id") for m in (j.get("data") or j.get("models") or [])]
         out["catalog"] = {"n": len(ids), "has_opus": OPUS in ids,
                           "ids_head": ids[:6]}
@@ -487,6 +493,71 @@ def stage_alias(tok):
     return w, w2
 
 
+def stage_e2b(tok):
+    import boto3
+    from botocore.config import Config
+    cfg = Config(retries={"max_attempts": 0, "mode": "standard"},
+                 connect_timeout=8, read_timeout=30)
+    clients = []
+    for _ in range(200):
+        try:
+            clients.append(boto3.client("bedrock-runtime", region_name=REGION,
+                                        aws_access_key_id=SEC["ak"],
+                                        aws_secret_access_key=SEC["sk"], config=cfg))
+        except Exception:
+            clients.append(None)
+    plan = [{"face": "rt:global200", "fn": rt_shot,
+             "kw": {"region": REGION, "model_id": RT_MODEL_G,
+                    "max_tokens": 8, "nonce": nonce("E2B", i), "client": clients[i]}}
+            for i in range(200)]
+    return run_wave("E2B_GLOBAL200", "alias_single", plan, join_timeout=900)
+
+
+def stage_tpm_text(tok):
+    # probe whether thinking can be disabled so output budget yields real text
+    w1 = run_wave("P_TX1", "tpm_text",
+                  mantle_plan("P_TX1", 1, 1024, REP_PROMPT, tok,
+                              extra={"thinking": {"type": "disabled"}}), join_timeout=180)
+    mode = "unknown"
+    if w1 and w1["total"]["n200"] == 1 and w1["total"]["chars"] > 0:
+        mode = "disabled"
+    elif w1 and w1["total"]["n200"] == 1:
+        mode = "disabled_but_no_text"
+    elif w1:
+        mode = "param_rejected"
+    ev = {"p1": w1}
+    if mode == "param_rejected":
+        w2 = run_wave("P_TX2", "tpm_text",
+                      mantle_plan("P_TX2", 1, 1024, REP_PROMPT, tok), join_timeout=180)
+        ev["p2"] = w2
+        if w2 and w2["total"]["n200"] == 1 and w2["total"]["chars"] > 0:
+            mode = "plain_repetition"
+        elif w2 and w2["total"]["n200"] == 1:
+            mode = "plain_no_text"
+        else:
+            mode = "plain_rejected"
+    steps = []
+    if mode in ("disabled", "plain_repetition"):
+        extra = {"thinking": {"type": "disabled"}} if mode == "disabled" else None
+        for conc in (10, 30, 60):
+            w = run_wave("TX%d" % conc, "tpm_text",
+                         mantle_plan("TX%d" % conc, conc, 1024, REP_PROMPT, tok,
+                                     extra=extra), join_timeout=900)
+            if w is None:
+                break
+            steps.append(w)
+            if (w["total"]["n429"] > 0 or w["total"]["n_other"] > 0
+                    or w["total"]["chars"] == 0):
+                break
+    else:
+        # fallback: 64-token text probe at 50 conc (text-mode ceiling)
+        w = run_wave("TX64_50", "tpm_text",
+                     mantle_plan("TX64_50", 50, 64, REP_PROMPT, tok), join_timeout=600)
+        if w:
+            steps.append(w)
+    return {"mode": mode, "events": ev, "steps": steps}
+
+
 def fire():
     global SEC
     c = load_creds()
@@ -509,6 +580,24 @@ def fire():
           "wall": round(time.time() - T0, 1)})
 
 
+def fire2():
+    # attempt2 corrective: E2b single-alias 200 + text-mode TPM curve
+    global SEC
+    c = load_creds()
+    SEC = c
+    pre, tok = stage_preflight(c)
+    e2b = stage_e2b(tok)
+    tpm_text = stage_tpm_text(tok)
+    summary = {"tag": TAG, "intent": INTENT, "phase": "FIRE2",
+               "utc_t0": T0, "utc_end": time.time(),
+               "preflight": pre, "alias_single": e2b, "tpm_text": tpm_text,
+               "n_infer_used": N_INFER["fired"], "cap": CAP}
+    json.dump(summary, open(os.path.join(OUT, "summary.json"), "w"),
+              ensure_ascii=False, indent=1)
+    emit({"stage": "fire2_done", "n_infer_used": N_INFER["fired"],
+          "wall": round(time.time() - T0, 1), "tpm_text_mode": tpm_text["mode"]})
+
+
 def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else "FIRE"
     if mode == "FIRE":
@@ -523,6 +612,18 @@ def main():
             os.chmod(sp, 0o600)
             emit({"stage": "sealed_from_env", "bytes": len(payload)})
         fire()
+    elif mode == "FIRE2":
+        sp = os.path.join(HERE, "sealed", "MANTLEKNEE_KEYS.json")
+        if not os.path.exists(sp):
+            os.makedirs(os.path.dirname(sp), exist_ok=True)
+            env_name = os.environ.get("SECRET_NAME", "MANTLEKNEE_KEYS")
+            payload = os.environ.get(env_name) or os.environ.get("MANTLEKNEE_KEYS")
+            if not payload:
+                sys.exit("sealed missing and env secret absent")
+            open(sp, "w").write(payload)
+            os.chmod(sp, 0o600)
+            emit({"stage": "sealed_from_env", "bytes": len(payload)})
+        fire2()
     else:
         sys.exit("unknown mode")
 
