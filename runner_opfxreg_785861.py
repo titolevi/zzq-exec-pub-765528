@@ -68,15 +68,62 @@ BODY = build_prompt()
 MARK = "OPFXREG-" + secrets.token_hex(4)
 
 
+STREAM_EXC = ("accessDeniedException", "validationException", "throttlingException",
+              "internalServerException", "badGatewayException", "dependencyFailedException")
+
+
 def extract_text(resp):
+    """Consume the OptimizePrompt EventStream (shape OptimizedPromptStream).
+
+    Attempt2 fix: the API returns an event stream; text lives in
+    optimizedPromptEvent.optimizedPrompt.textPrompt.text, and errors are modeled as
+    in-stream events. Never reads fields off the stream object itself.
+    """
+    out = {"text": "", "analysis": "", "events": 0, "via": "", "err": ""}
     try:
-        t = (resp.get("optimizedPrompt") or {}).get("textPrompt") or {}
-        tx = t.get("text")
-        if isinstance(tx, str):
-            return tx
+        stream = (resp or {}).get("optimizedPrompt")
     except Exception:
-        pass
-    return ""
+        stream = None
+    if stream is None:
+        out["err"] = "NO_STREAM"
+        return out
+    pieces, vias, an = [], set(), []
+    try:
+        for ev in stream:
+            out["events"] += 1
+            if not isinstance(ev, dict):
+                continue
+            ev2 = ev.get("optimizedPromptEvent")
+            if isinstance(ev2, dict):
+                tp = ((ev2.get("optimizedPrompt") or {}).get("textPrompt") or {})
+                t = tp.get("text")
+                if isinstance(t, str) and t:
+                    pieces.append(t)
+                    vias.add("optimizedPrompt.textPrompt")
+                continue
+            anev = ev.get("analyzePromptEvent")
+            if isinstance(anev, dict):
+                m = anev.get("message")
+                if isinstance(m, str) and m:
+                    an.append(m)
+                    vias.add("analyzePrompt")
+                continue
+            for k in STREAM_EXC:
+                if k in ev:
+                    out["err"] = "%s:%s" % (k, str(ev[k])[:200])
+                    break
+            if out["err"]:
+                break
+    except botocore.exceptions.ClientError as e:
+        em = e.response.get("Error", {}) or {}
+        out["err"] = "%s:%s" % (em.get("Code") or "ClientError",
+                                str(em.get("Message") or "")[:200])
+    except Exception as e:
+        out["err"] = "%s:%s" % (type(e).__name__, str(e)[:200])
+    out["text"] = "".join(pieces)
+    out["analysis"] = "".join(an)[:2000]
+    out["via"] = ",".join(sorted(vias))[:120]
+    return out
 
 
 def op_fire(acct, ak, sk, region, phase, level, idx, marker, model):
@@ -107,13 +154,21 @@ def op_fire(acct, ak, sk, region, phase, level, idx, marker, model):
         d["lat_ms"] = int((time.time() - t0) * 1000)
         rec(d)
         return d
-    text = extract_text(resp)
+    ex = extract_text(resp)
     d["http"] = resp.get("ResponseMetadata", {}).get("HTTPStatusCode")
-    d["chars"] = len(text)
-    d["via"] = "textPrompt" if "optimizedPrompt" in resp else None
-    d["ok"] = d["http"] == 200
-    d["valid"] = bool(d["ok"] and d["chars"] > 0)
-    d["marker"] = bool(text.find(marker) >= 0)
+    d["chars"] = len(ex["text"])
+    d["via"] = ex["via"]
+    d["events"] = ex["events"]
+    d["analysis_len"] = len(ex["analysis"])
+    if ex["err"]:
+        d["code"] = "STREAM_" + ex["err"].split(":", 1)[0]
+        d["msg"] = ex["err"][:180]
+        d["ok"] = False
+        d["valid"] = False
+    else:
+        d["ok"] = d["http"] == 200
+        d["valid"] = bool(d["ok"] and d["chars"] > 0)
+    d["marker"] = bool(ex["text"].find(marker) >= 0)
     d["lat_ms"] = int((time.time() - t0) * 1000)
     rec(d)
     return d
@@ -216,8 +271,8 @@ def stats(rs):
 def dump_summary(res):
     res["fires_total"] = len(fires)
     res["spent"] = {"global": spent_global, "per_acct": dict(spent_acct)}
-    res["trust"] = {"n": len(fires), "valid": sum(1 for x in fires if x.get("valid")),
-                    "marker": sum(1 for x in fires if x.get("marker"))}
+    res["trust"] = {"n": len(fires), "valid": sum(1 for x in fires if x.get("valid") is True),
+                    "marker": sum(1 for x in fires if x.get("marker") is True)}
     with open(os.path.join(OUT, "summary.json"), "w") as fh:
         json.dump(res, fh, ensure_ascii=False, indent=1)
 
@@ -234,6 +289,7 @@ def main():
         print("CREDS_EMPTY")
         return 2
     res = {"tag": "OPFXREG", "intent": 785861, "namespace": "opfxreg/785861",
+           "runner_rev": "attempt2-streamext",
            "started": now(), "caps": {"global": GLOBAL_CAP, "acct": ACCT_CAP},
            "regions_old": REGIONS_OLD, "regions_new": REGIONS_NEW,
            "models": {"opus": MODEL_OP, "fable": MODEL_F}, "body_size": BODY_SIZE,
