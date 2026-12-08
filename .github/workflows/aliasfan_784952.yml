@@ -1,0 +1,45 @@
+name: aliasfan
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  aliasfan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: opscale
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: aliasfan/784952
+      - name: deps
+        timeout-minutes: 5
+        run: python3 -m pip install --quiet 'boto3>=1.28'
+      - name: preflight
+        timeout-minutes: 5
+        env:
+          SECRET_NAME: "ALIASFAN_KEYS"
+          ALIASFAN_KEYS: ${{ secrets.ALIASFAN_KEYS }}
+        run: python3 runner_aliasfan_784952.py PREFLIGHT
+      - name: fire
+        timeout-minutes: 14
+        continue-on-error: true
+        env:
+          SECRET_NAME: "ALIASFAN_KEYS"
+          ALIASFAN_KEYS: ${{ secrets.ALIASFAN_KEYS }}
+        run: timeout 720 python3 runner_aliasfan_784952.py FIRE
+      - name: sum
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          SECRET_NAME: "ALIASFAN_KEYS"
+          ALIASFAN_KEYS: ${{ secrets.ALIASFAN_KEYS }}
+        run: python3 runner_aliasfan_784952.py SUM
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aliasfan-784952
+          path: out/
+          if-no-files-found: warn
