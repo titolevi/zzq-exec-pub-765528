@@ -1,0 +1,46 @@
+{
+ "intent": 786829,
+ "tag": "OPCHARS",
+ "accounts": [
+  {
+   "acct": 847644790717,
+   "kp_id": 256115,
+   "ak_sha12": "c74ba6a3d1ff",
+   "sk_sha12": "620297b66533",
+   "ak_tail": "NN4Q",
+   "status": "live",
+   "note_head": "i481040:opt200-no-num:OptimizePrompt200 us-east-1 target=anthropic.claude-opus-5-5 src_id=95558 invo"
+  },
+  {
+   "acct": 353378146685,
+   "kp_id": 256129,
+   "ak_sha12": "6b03d81bcf93",
+   "sk_sha12": "97d4f33710be",
+   "ak_tail": "JV5S",
+   "status": "live",
+   "note_head": "i481040:opt200-no-num:OptimizePrompt200 us-east-1 target=anthropic.claude-opus-5-5 src_id=95594 invo"
+  },
+  {
+   "acct": 190828287475,
+   "kp_id": 256124,
+   "ak_sha12": "7ed191aab559",
+   "sk_sha12": "14cd0ce729ad",
+   "ak_tail": "CIO6",
+   "status": "active",
+   "note_head": "i481040:fib6765:391:OptimizePrompt200 us-east-1 target=anthropic.claude-opus-5-5 src_id=95586 invoke"
+  },
+  {
+   "acct": 767397811651,
+   "kp_id": 255956,
+   "ak_sha12": "5bdfd9f6adde",
+   "sk_sha12": "f5443cb16baa",
+   "ak_tail": "YNPB",
+   "status": "active",
+   "note_head": "i481040:opt200-no-num:OptimizePrompt200 us-east-1 target=anthropic.claude-opus-5-5 src_id=11759 invo"
+  }
+ ],
+ "bodies": {
+  "A_lorem_16k_sha256": "8119a90a5e84492e4f13fe81f4454cc05b5ea2752b3c6c622a021273351eeb44",
+  "B_capacity_probe_16k": "len16000"
+ }
+}
