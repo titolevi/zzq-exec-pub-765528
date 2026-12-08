@@ -1,0 +1,72 @@
+{
+ "tag": "OPCAP",
+ "intent": 784645,
+ "entries": [
+  {
+   "job": "J01",
+   "acct": "227859502605",
+   "key_pool_id": 512057461,
+   "grp": "OP_ONLY_TIER_A",
+   "note_class": "i783487 OP200 491chars + IM 400 Operation not allowed",
+   "ak_sha12": "e5ee0fa34a7e",
+   "sk_sha12": "dc297bb3117b",
+   "ak_head6": "AKIATK",
+   "ledger_accts_seen": [
+    "227859502605"
+   ],
+   "ledger_acct_match": true,
+   "pool_status": "unknown",
+   "pool_note": "来源:157.173.122.197(/home/salestracking/Web/project-0.0.1-SNAPSHOT.jar BOOT-INF/classes/config.json) S3 accessKey/secretKey,bucket=salesteamtracking,region ap-southeast-1;relay probe: 活体IAM arn:aws:iam"
+  },
+  {
+   "job": "J02",
+   "acct": "394166652127",
+   "key_pool_id": 256116,
+   "grp": "DUAL_IM_OP",
+   "note_class": "rateupsoak all-clean S0.5 OP-200 gate; prior OPREGIONFLEET_INDEPENDENT_6X",
+   "ak_sha12": "e28586e9c1e6",
+   "sk_sha12": "0d304cf7a606",
+   "ak_head6": "AKIAJT",
+   "ledger_accts_seen": [
+    "394166652127"
+   ],
+   "ledger_acct_match": true,
+   "pool_status": "active",
+   "pool_note": "i481040:fib6765:391:OptimizePrompt200 us-east-1 target=anthropic.claude-opus-5-5 src_id=95563 invoke_wall=OP_NOT_ALLOWED/OK_OPTIMIZE ts=2026-11-18T06:59:59Z | i481521:SONNET_OK target=anthropic.claude"
+  },
+  {
+   "job": "J03",
+   "acct": "851725394797",
+   "key_pool_id": 255993,
+   "grp": "DUAL_IM_OP",
+   "note_class": "rateupsoak all-clean S0.5 OP-200 gate; prior OP_ADMCEIL_ADMCEIL_BETWEEN",
+   "ak_sha12": "eebddb47aab4",
+   "sk_sha12": "d6d04460646e",
+   "ak_head6": "AKIA4M",
+   "ledger_accts_seen": [
+    "851725394797"
+   ],
+   "ledger_acct_match": true,
+   "pool_status": "live",
+   "pool_note": "i481040:opt200-no-num:OptimizePrompt200 us-east-1 target=anthropic.claude-opus-5-5 src_id=95414 invoke_wall=OP_NOT_ALLOWED/OK_OPTIMIZE ts=2026-11-18T06:54:34Z"
+  }
+ ],
+ "problems": [],
+ "exclude_set": [
+  "078383102047",
+  "079049956654",
+  "082800947193",
+  "088831659035",
+  "180294197802",
+  "207004411027",
+  "329332896618",
+  "353277056410",
+  "407445494438",
+  "753923037943",
+  "791299146659",
+  "809575175701",
+  "908142069343",
+  "911097676147",
+  "912753426912"
+ ]
+}
