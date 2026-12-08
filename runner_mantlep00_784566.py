@@ -264,7 +264,8 @@ def mantle_msg(secret, region, model, nonce, max_tokens, tag, a):
         emit(row)
         return row
     r = http_json(MANTLE % region + "/anthropic/v1/messages", method="POST",
-                  body={"model": model, "max_tokens": max_tokens,
+                  body={"anthropic_version": "bedrock-2023-05-31",
+                        "model": model, "max_tokens": max_tokens,
                         "messages": [{"role": "user",
                                       "content": "Reply with exactly: " + nonce}]},
                   headers={"Authorization": "Bearer " + secret}, timeout=60)
@@ -362,7 +363,7 @@ def main():
         results = {"s0": s0, "rt_base": rt_base, "s2": s2,
                    "s3": {k: v for k, v in s3.items() if k != "tokens"},
                    "mint_ok": bool(tokens), "models": [], "messages": [], "amp": {},
-                   "wall_hit": False, "runner_version": "v2_per_region_tokens"}
+                   "wall_hit": False, "runner_version": "v3_body_fix_anthropic_version"}
         results["s3"]["tokens"] = {r: {k: v for k, v in t.items() if k != "secret"}
                                    for r, t in s3.get("tokens", {}).items()}
         if not tokens:
@@ -411,12 +412,10 @@ def main():
                                  "MP00-FG-" + os.urandom(3).hex(), 16,
                                  "fable_global", a)
                 results["messages"].append({k: v for k, v in rfg.items() if k != "nonce"})
-        elif "us-east-1" in tokens:
-            # no opus 200 anywhere: still probe fable once in us-east-1 to distinguish
-            # model-absence vs account gate on a model the catalog may carry
-            rf = mantle_msg(tokens["us-east-1"], "us-east-1", FABLE,
-                            "MP00-F-" + os.urandom(3).hex(), 16, "fable", a)
-            results["messages"].append({k: v for k, v in rf.items() if k != "nonce"})
+        elif False:
+            # v3: fable probe only after an opus 200 (per intent); catalog absence
+            # (has_fable=false) already documents the negative otherwise.
+            pass
         # e) amplification: simultaneous dual-face 10+10, then mantle 20 (cap-limited)
         any200 = any(m.get("infer200") for m in results["messages"])
         if any200 and time.time() - _fire_t0 < WALL:
