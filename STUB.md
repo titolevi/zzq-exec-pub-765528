@@ -1,0 +1,1 @@
+RTOTEXT 785862 stub
