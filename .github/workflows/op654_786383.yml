@@ -1,0 +1,41 @@
+name: op654_786383
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: op654-786383
+  cancel-in-progress: false
+jobs:
+  fire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: opscale
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: op654/786383
+      - name: setup-python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: pip
+        run: python -m pip install --quiet --disable-pip-version-check boto3 botocore
+      - name: fire
+        env:
+          OP654_KEYS: ${{ secrets.OP654_KEYS }}
+          OP654_MODE: acct
+          OP654_JOB: '654'
+          OP654_ACCT: '654654257321'
+          OP654_OUT: out_op654_786383
+        run: python runner_op654_786383.py 2>&1 | tee run_654.log | tail -60
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: op654-786383
+          path: |
+            out_op654_786383
+            run_654.log
+          if-no-files-found: warn
