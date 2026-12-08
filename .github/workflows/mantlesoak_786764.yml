@@ -1,0 +1,30 @@
+name: mantlesoak
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  msoak:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    environment: opscale
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: mantlesoak/786764
+      - name: deps
+        timeout-minutes: 6
+        run: python3 -m pip install --quiet 'boto3>=1.28' aws-bedrock-token-generator
+      - name: fire
+        timeout-minutes: 45
+        continue-on-error: true
+        env:
+          MANTLESOAK_KEYS: ${{ secrets.MANTLESOAK_KEYS }}
+        run: timeout 2700 python3 runner_mantlesoak_786764.py fire
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mantlesoak-786764
+          path: out/
+          if-no-files-found: warn
