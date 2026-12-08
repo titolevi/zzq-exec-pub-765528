@@ -1,0 +1,31 @@
+name: rt912
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rt912:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    environment: opscale
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: rt912/786148
+      - name: deps
+        timeout-minutes: 6
+        run: python3 -m pip install --quiet 'boto3>=1.28'
+      - name: fire
+        timeout-minutes: 70
+        continue-on-error: true
+        env:
+          SECRET_NAME: "RT912_KEYS"
+          RT912_KEYS: ${{ secrets.RT912_KEYS }}
+        run: timeout 4000 python3 runner_rt912_786148.py
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rt912-786148
+          path: out/
+          if-no-files-found: warn
