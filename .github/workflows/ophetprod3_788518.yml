@@ -1,0 +1,58 @@
+name: ophetprod3
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: 'T0 epoch (absolute phase schedule)'
+        required: true
+permissions:
+  contents: read
+jobs:
+  ophetprod3:
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - job: J01
+            acct: '711726831111'
+            idx: '0'
+          - job: J02
+            acct: '087448814821'
+            idx: '1'
+          - job: J03
+            acct: '908142069343'
+            idx: '2'
+          - job: J04
+            acct: '791299146659'
+            idx: '3'
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    environment: opscale
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ophetprod3/788518
+      - name: deps
+        timeout-minutes: 8
+        run: python3 -m pip install --quiet 'boto3>=1.28' requests
+      - name: fire
+        timeout-minutes: 65
+        continue-on-error: true
+        env:
+          OPHETPROD3_KEYS: ${{ secrets.OPHETPROD3_KEYS }}
+          OPHETPROD3_JOB: ${{ matrix.job }}
+          OPHETPROD3_ACCT: ${{ matrix.acct }}
+          OPHETPROD3_IDX: ${{ matrix.idx }}
+          OPHETPROD3_T0: ${{ github.event.inputs.t0_epoch }}
+          OPHETPROD3_OUT: out
+        run: |
+          ulimit -n 65535 || true
+          timeout 3300 python3 runner_ophetprod3_788518.py
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ophetprod3-788518-${{ matrix.job }}
+          path: out/
+          if-no-files-found: warn
