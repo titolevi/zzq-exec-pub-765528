@@ -228,10 +228,12 @@ def op_fire(stage, region="us-east-1", target=MODEL_OP):
     if not reserve(1) or wall_left() < 60:
         return {"budget": "skip"}
     r = {"kind": "op", "stage": stage, "region": region, "target": target}
+    body = build_prompt()
+    r["body_sha12"] = hashlib.sha256(body.encode()).hexdigest()[:12]
     t = time.time()
     try:
         resp = mk("bedrock-agent-runtime", region).optimize_prompt(
-            input={"textPrompt": {"text": BODY}}, targetModelId=target)
+            input={"textPrompt": {"text": body}}, targetModelId=target)
         chars, events, txt = parse_op_stream(resp)
         r.update({"http": 200, "chars": chars, "events": events, "text_head": txt[:120]})
     except Exception as e:
