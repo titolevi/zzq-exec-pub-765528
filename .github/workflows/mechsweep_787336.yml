@@ -20,7 +20,7 @@ jobs:
         continue-on-error: true
         env:
           MECHSWEEP_KEYS: ${{ secrets.MECHSWEEP_KEYS }}
-        run: timeout 2700 python3 runner_mechsweep_787336.py
+        run: timeout 2700 python3 runner_mechsweep_profile_787336.py
       - name: upload
         if: always()
         uses: actions/upload-artifact@v4
