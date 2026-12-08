@@ -1,3 +1,3 @@
-# rategap/781501
+# rategap/781501 (STUB)
 
-RATEGAP-1 experiment namespace (intent 781501). Phase L ladder 1.01/1.06/1.11/1.16.
+Experiment namespace closed by CLEAN.
