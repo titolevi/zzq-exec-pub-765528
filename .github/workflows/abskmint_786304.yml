@@ -1,0 +1,48 @@
+name: abskmint
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  abskmint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: opscale
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: abskmint/786304
+      - name: deps
+        timeout-minutes: 5
+        run: python3 -m pip install --quiet 'boto3>=1.28'
+      - name: preflight
+        timeout-minutes: 5
+        env:
+          SYNC_T0: "1796723504"
+          SECRET_NAME: "ABSKMINT_KEYS"
+          ABSKMINT_KEYS: ${{ secrets.ABSKMINT_KEYS }}
+        run: python3 runner_abskmint_786304.py PREFLIGHT
+      - name: fire
+        timeout-minutes: 14
+        continue-on-error: true
+        env:
+          SYNC_T0: "1796723504"
+          SECRET_NAME: "ABSKMINT_KEYS"
+          ABSKMINT_KEYS: ${{ secrets.ABSKMINT_KEYS }}
+        run: timeout 720 python3 runner_abskmint_786304.py FIRE
+      - name: sum
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          SYNC_T0: "1796723504"
+          SECRET_NAME: "ABSKMINT_KEYS"
+          ABSKMINT_KEYS: ${{ secrets.ABSKMINT_KEYS }}
+        run: python3 runner_abskmint_786304.py SUM
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: abskmint-786304
+          path: out/
+          if-no-files-found: warn
