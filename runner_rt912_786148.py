@@ -21,6 +21,9 @@ HONEY = ("PN6P", "P9NY", "YUSR")
 REGIONS9 = ["us-east-1", "us-west-2", "eu-west-1", "eu-central-1", "us-east-2",
             "eu-west-2", "eu-west-3", "ca-central-1", "sa-east-1"]
 RT_OPUS_G = "global.anthropic.claude-opus-5-5"
+RT_OPUS_US = "us.anthropic.claude-opus-5-5"
+OP_REGION = "us-east-1"
+OP_MODEL = RT_OPUS_G
 CAP = 700
 WALL_GUARD = 4000
 SUSTAIN_FLOOR = 150   # fires kept for sustained stage
@@ -32,6 +35,7 @@ os.makedirs(OUT, exist_ok=True)
 FIRES = os.path.join(OUT, "fires.jsonl")
 SUMMARY = {"tag": TAG, "intent": INTENT, "utc_start": None, "utc_end": None,
            "acct": None, "sts": None, "opus_baseline": None,
+           "opus_diag": [],
            "text_tpm": {"steps": [], "variants": [], "winner": None},
            "ladder": {"rungs": [], "cstar": None, "skipped": []},
            "regions": {"per_region": []},
@@ -344,7 +348,7 @@ def run_rate(stage, rate, dur_s, prompt, max_tokens=1024):
 
     def worker(i):
         try:
-            r = rt_shot(stage, "us-east-1", RT_OPUS_G, max_tokens,
+            r = rt_shot(stage, OP_REGION, OP_MODEL, max_tokens,
                         mk_nonce(stage, i), prompt=prompt, idx=i)
         except Exception as e:
             r = {"stage": stage, "code": "EXC", "class": "other", "chars": 0,
@@ -428,15 +432,58 @@ def main():
                                 "prefix_ok": b.get("prefix_ok"),
                                 "usage": b.get("usage")}
     emit({"S1_base": SUMMARY["opus_baseline"]})
-    if b.get("code") != "200":
+    global OP_REGION, OP_MODEL
+    face_ok = b.get("code") == "200"
+    if not face_ok:
         SUMMARY["notes"].append("BASE_OPUS_NOT_200")
+        SUMMARY["notes"].append("ATTEMPT2_DIAG")
+        # diagnostic matrix: region / profile / plane discrimination
+        diag = []
+        d1 = rt_shot("diag_west_global", "us-west-2", RT_OPUS_G, 16, mk_nonce("DIAGW", 0))
+        diag.append(d1)
+        d2 = rt_shot("diag_us_alias", "us-east-1", RT_OPUS_US, 16, mk_nonce("DIAGA", 0))
+        diag.append(d2)
+        d3 = rt_op16k("diag_op_opus", "us-east-1", "anthropic.claude-opus-5-5")
+        diag.append(d3)
+        def slim(x):
+            e = x.get("err")
+            return {"tag": x.get("stage"), "region": x.get("region"),
+                    "model": x.get("model") or x.get("face"), "code": x.get("code"),
+                    "class": x.get("class"), "chars": x.get("chars"),
+                    "prefix_ok": x.get("prefix_ok"),
+                    "err": (e.get("msg") if isinstance(e, dict) else e)}
+        SUMMARY["opus_diag"] = [slim(x) for x in diag]
+        emit({"S1_diag": SUMMARY["opus_diag"]})
+        for x in (d1, d2):
+            if x.get("code") == "200":
+                OP_REGION = x.get("region")
+                OP_MODEL = x.get("model")
+                face_ok = True
+                break
+    if not face_ok:
+        # opus RT gated: still run eu-north-1 10th-region probe (non-blocking), then finish
+        eun = []
+        if time.time() - T0 < WALL_GUARD - 240:
+            n1 = mk_nonce("EUNG", 0)
+            eun.append(rt_shot("eun_global", "eu-north-1", RT_OPUS_G, 16, n1))
+            n2 = mk_nonce("EUNB", 0)
+            eun.append(rt_shot("eun_eualias", "eu-north-1", "eu.anthropic.claude-opus-5-5", 16, n2))
+            eun.append(rt_op16k("eun_op_opus", "eu-north-1", "anthropic.claude-opus-5-5"))
+        SUMMARY["eunorth1"]["shots"] = [
+            {"tag": x.get("stage"), "region": x.get("region"),
+             "model": x.get("model") or x.get("face"), "code": x.get("code"),
+             "class": x.get("class"), "chars": x.get("chars"),
+             "prefix_ok": x.get("prefix_ok"),
+             "err": ((x.get("err") or {}).get("msg") if isinstance(x.get("err"), dict) else x.get("err"))}
+            for x in eun]
+        emit({"S5_eunorth1_nobase": SUMMARY["eunorth1"]["shots"]})
         finish()
         return
     # S2 text-mode TPM
     tpm_steps = []
     for conc in (10, 30, 60):
-        plan = [{"fn": rt_shot, "kw": {"stage": "tpm_%d" % conc, "region": "us-east-1",
-                                       "model_id": RT_OPUS_G, "max_tokens": 1024,
+        plan = [{"fn": rt_shot, "kw": {"stage": "tpm_%d" % conc, "region": OP_REGION,
+                                       "model_id": OP_MODEL, "max_tokens": 1024,
                                        "nonce": None, "prompt": REP_PROMPT, "idx": i}}
                 for i in range(conc)]
         rec = run_wave("tpm_%d" % conc, "text_tpm", plan)
@@ -452,8 +499,8 @@ def main():
     if tr is not None and tr >= 0.5:
         for name, prompt in (("v1_prose", V1_PROMPT), ("v2_code", V2_PROMPT)):
             plan = [{"fn": rt_shot, "kw": {"stage": "var_%s" % name,
-                                           "region": "us-east-1",
-                                           "model_id": RT_OPUS_G, "max_tokens": 1024,
+                                           "region": OP_REGION,
+                                           "model_id": OP_MODEL, "max_tokens": 1024,
                                            "nonce": None, "prompt": prompt, "idx": i}}
                     for i in range(10)]
             rec = run_wave("var_%s" % name, "text_variant", plan)
@@ -471,8 +518,8 @@ def main():
             emit({"S3_ladder_skip": rung, "remaining": rem})
             continue
         plan = [{"fn": rt_shot, "kw": {"stage": "ladder_%d" % rung,
-                                       "region": "us-east-1",
-                                       "model_id": RT_OPUS_G, "max_tokens": 8,
+                                       "region": OP_REGION,
+                                       "model_id": OP_MODEL, "max_tokens": 8,
                                        "nonce": mk_nonce("L%d" % rung, i),
                                        "prompt": None, "idx": i}}
                 for i in range(rung)]
@@ -489,7 +536,7 @@ def main():
     per_region = []
     for rg in REGIONS9:
         plan = [{"fn": rt_shot, "kw": {"stage": "region_%s" % rg, "region": rg,
-                                       "model_id": RT_OPUS_G, "max_tokens": 1024,
+                                       "model_id": OP_MODEL, "max_tokens": 1024,
                                        "nonce": None, "prompt": REP_PROMPT, "idx": i}}
                 for i in range(5)]
         rec = run_wave("region_%s" % rg, "region_fanout", plan)
