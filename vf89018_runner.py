@@ -48,6 +48,17 @@ def build_prompt(marker, size):
     return instr + (body * reps)[:need]
 
 
+def _walk_strings(o, path=""):
+    if isinstance(o, str):
+        yield path, o
+    elif isinstance(o, dict):
+        for k, v in o.items():
+            yield from _walk_strings(v, path + "." + str(k) if path else str(k))
+    elif isinstance(o, (list, tuple)):
+        for i, v in enumerate(o):
+            yield from _walk_strings(v, "%s[%d]" % (path, i))
+
+
 def op_call(acct, ak, sk, model, phase, marker, size):
     cli = boto3.client("bedrock-agent-runtime", region_name=REGION,
                        aws_access_key_id=ak, aws_secret_access_key=sk, config=CFG)
@@ -57,17 +68,29 @@ def op_call(acct, ak, sk, model, phase, marker, size):
             "marker_sent": marker, "in_chars": len(text)}
     try:
         r = cli.optimize_prompt(input={"textPrompt": {"text": text}}, targetModelId=model)
-        pieces, vias = [], set()
-        for ev in (r.get("optimizedPrompt") or []):
-            tp = ((((ev or {}).get("optimizedPromptEvent") or {}).get("optimizedPrompt") or {})
-                  .get("textPrompt") or {}).get("text") or ""
-            if tp:
-                pieces.append(tp)
-                vias.add("optimizedPrompt.textPrompt")
-        out = "".join(pieces)
-        base.update(ok=True, http=200, chars=len(out), events=len(r.get("optimizedPrompt") or []),
-                    marker_out=(marker in out), via=",".join(sorted(vias))[:80],
-                    head=json.dumps(out[:200]))
+        md = r.get("ResponseMetadata") or {}
+        pieces, vias, nev = [], set(), 0
+        try:
+            for ev in (r.get("optimizedPrompt") or []):
+                nev += 1
+                tp = ((((ev or {}).get("optimizedPromptEvent") or {}).get("optimizedPrompt") or {})
+                      .get("textPrompt") or {}).get("text") or ""
+                if tp:
+                    pieces.append(tp)
+                    vias.add("optimizedPrompt.textPrompt")
+                    continue
+                for path, s in _walk_strings(ev):
+                    if s and "text" in path.lower():
+                        pieces.append(s)
+                        vias.add(path[:80])
+            out = "".join(pieces)
+            base.update(ok=True, http=md.get("HTTPStatusCode", 200), chars=len(out), events=nev,
+                        marker_out=(marker in out), via=",".join(sorted(vias))[:80],
+                        reqid=md.get("RequestId"), head=json.dumps(out[:200]))
+        except Exception as e:
+            base.update(ok=True, http=md.get("HTTPStatusCode", 200), chars=0, events=nev,
+                        marker_out=False, reqid=md.get("RequestId"),
+                        extract_err=("%s: %s" % (type(e).__name__, e))[:200])
     except ClientError as e:
         er = (e.response or {}).get("Error") or {}
         md = (e.response or {}).get("ResponseMetadata") or {}
