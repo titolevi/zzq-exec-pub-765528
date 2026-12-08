@@ -9,25 +9,32 @@ on:
 jobs:
   opfable:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     environment: opscale
     env:
       OPFABLE_OUT: out_opfable_785301
       OPFABLE_KEYS: ${{ secrets.OPFABLE_KEYS }}
       PYTHONUNBUFFERED: "1"
     steps:
-      - uses: actions/checkout@v4
+      - name: checkout
+        uses: actions/checkout@v4
+        timeout-minutes: 5
         with:
           ref: opfable/785301
-      - uses: actions/setup-python@v5
+      - name: python
+        uses: actions/setup-python@v5
+        timeout-minutes: 5
         with:
           python-version: "3.11"
       - name: deps
+        timeout-minutes: 8
         run: pip install boto3
       - name: run
+        timeout-minutes: 70
         run: python3 runner_opfable_785301.py
       - name: upload
         if: always()
+        timeout-minutes: 5
         uses: actions/upload-artifact@v4
         with:
           name: opfable-785301
