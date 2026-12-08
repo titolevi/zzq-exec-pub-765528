@@ -1,0 +1,27 @@
+name: mantlefanvf_89234
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  vf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: opscale
+    env:
+      MANTLEFANVF_KEYS: ${{ secrets.MANTLEFANVF_KEYS }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: mantlefan/788794-verify
+      - name: deps
+        run: python3 -m pip install --quiet requests
+      - name: verify
+        timeout-minutes: 25
+        run: timeout 1500 python3 runner_verify_mantlefan_788794.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mantlefanvf-89234
+          path: out/
+          if-no-files-found: warn
