@@ -28,7 +28,7 @@ jobs:
         env:
           SECRET_NAME: "P00FLEET_KEYS"
           P00FLEET_KEYS: ${{ secrets.P00FLEET_KEYS }}
-        run: timeout 3300 python3 runner_p00fleet_785451.py FIRE
+        run: timeout 3300 python3 runner_p00fleet_785451.py FIRE2
       - name: sum
         if: always()
         timeout-minutes: 4
