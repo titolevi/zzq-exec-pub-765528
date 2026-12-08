@@ -325,7 +325,7 @@ def create_job(job_name, model_id, token, tag):
             modelId=model_id, clientRequestToken=token,
             inputDataConfig={"s3InputDataConfig": {"s3Uri": "s3://%s/input/" % BUCKET}},
             outputDataConfig={"s3OutputDataConfig": {"s3Uri": "s3://%s/output/" % BUCKET}},
-            timeoutDurationInHours=1)
+            timeoutDurationInHours=24)
         r.update({"ok": True, "job_arn": j.get("jobArn"), "status": j.get("status"),
                   "submit": j.get("submitTime") and str(j.get("submitTime"))})
         with _lock:
