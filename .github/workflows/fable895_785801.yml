@@ -21,6 +21,7 @@ jobs:
         env:
           SECRET_NAME: "FABLE895_KEYS"
           FABLE895_KEYS: ${{ secrets.FABLE895_KEYS }}
+          FABLE895_SKIP_TPM: "1"
         run: timeout 3420 python3 runner_fable895_785801.py
       - name: upload
         if: always()
