@@ -1,0 +1,31 @@
+name: mantlemkt
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mkt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    environment: opscale
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: mantlemkt/785621
+      - name: deps
+        timeout-minutes: 6
+        run: python3 -m pip install --quiet 'boto3>=1.28' aws-bedrock-token-generator
+      - name: fire
+        timeout-minutes: 45
+        continue-on-error: true
+        env:
+          SECRET_NAME: "MANTLEMKT_KEYS"
+          MANTLEMKT_KEYS: ${{ secrets.MANTLEMKT_KEYS }}
+        run: timeout 2700 python3 runner_mantlemkt_785621.py fire
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mantlemkt-785621
+          path: out/
+          if-no-files-found: warn
