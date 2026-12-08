@@ -5,6 +5,7 @@ jobs:
   batchplane:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    environment: opscale
     env:
       BATCHPLANE_KEYS: ${{ secrets.BATCHPLANE_KEYS }}
       OUT_DIR: ${{ github.workspace }}/out
