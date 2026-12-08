@@ -1,0 +1,43 @@
+name: agkb_790048
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: 'epoch seconds for phase T0'
+        required: false
+        default: '0'
+permissions:
+  contents: read
+concurrency:
+  group: agkb-790048
+  cancel-in-progress: false
+jobs:
+  main:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment: opscale
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: agkb/790048
+      - name: setup-python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: pip
+        run: python -m pip install --quiet --disable-pip-version-check boto3 botocore
+      - name: fire
+        env:
+          AGKB_KEYS: ${{ secrets.AGKB_KEYS }}
+          T0_EPOCH: ${{ inputs.t0_epoch }}
+        run: python runner_agkb_790048.py 2>&1 | tee run_agkb.log | tail -150
+      - name: artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agkb-790048
+          path: |
+            out
+            run_agkb.log
+          retention-days: 7
