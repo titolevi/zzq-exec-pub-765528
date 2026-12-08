@@ -322,7 +322,7 @@ def stage_b_opus(region="us-east-1"):
     emit({"stage": "b_opus", "rec": SUMMARY["opus_baseline"]})
 
 
-def stage_c_text_tpm(region="us-east-1"):
+def stage_c_text_tpm(region="us-east-1", skip_waves=False):
     """GET retention baseline -> fable probe -> (PUT if retention) -> waves 10/30/60 @1024."""
     t = SUMMARY["text_tpm"]
     base = retention_request(region, "GET")
@@ -350,6 +350,10 @@ def stage_c_text_tpm(region="us-east-1"):
         emit({"stage": "c_text_tpm", "abort": "probe_not_retention", "rec": t["probe"]})
         return wrote
 
+    if skip_waves:
+        t["winner"] = "skipped_attempt2"
+        emit({"stage": "c_text_tpm", "skipped": True})
+        return wrote
     steps = []
     thinking_high = False
     for conc in (10, 30, 60):
@@ -400,7 +404,9 @@ def stage_c_text_tpm(region="us-east-1"):
 def stage_d_new_regions():
     """Per new region: GET baseline -> probe -> (PUT if retention) -> re-invoke -> readback.
     us-east-2 extra us. alias. Any unlocked -> 10-conc wave @8."""
-    t = SUMMARY.setdefault("region_matrix", {"per_region": {}})
+    if not SUMMARY.get("region_matrix"):
+        SUMMARY["region_matrix"] = {"per_region": {}}
+    t = SUMMARY["region_matrix"]
     written = []
     for r in NEW_REGIONS:
         ent = {"region": r}
@@ -526,7 +532,8 @@ def main():
             SUMMARY["notes"].append("STS account mismatch - abort")
             return
         stage_b_opus()
-        w = stage_c_text_tpm()
+        skip = os.environ.get("FABLE895_SKIP_TPM", "0") == "1"
+        w = stage_c_text_tpm(skip_waves=skip)
         if w:
             written.append({"region": "us-east-1", "baseline": "inherit"})
         written_d = stage_d_new_regions()
