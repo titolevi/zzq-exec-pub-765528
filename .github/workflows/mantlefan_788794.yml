@@ -1,0 +1,32 @@
+name: mantlefan
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mantlefan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    environment: opscale
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: mantlefan/788794
+      - name: deps
+        timeout-minutes: 8
+        run: python3 -m pip install --quiet requests
+      - name: fire
+        timeout-minutes: 90
+        continue-on-error: true
+        env:
+          MANTLEFAN_KEYS: ${{ secrets.MANTLEFAN_KEYS }}
+        run: |
+          ulimit -n 65535 || true
+          timeout 3300 python3 runner_mantlefan_788794.py
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mantlefan-788794
+          path: out/
+          if-no-files-found: warn
