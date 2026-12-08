@@ -1,0 +1,31 @@
+name: verify89169
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: opscale
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: verify/89169
+      - name: deps
+        timeout-minutes: 5
+        run: python3 -m pip install --quiet 'boto3>=1.28' requests
+      - name: fire
+        timeout-minutes: 10
+        continue-on-error: true
+        env:
+          VERIFY89169_KEYS: ${{ secrets.VERIFY89169_KEYS }}
+        run: |
+          timeout 600 python3 verify_89169.py
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verify-89169
+          path: out/
+          if-no-files-found: warn
