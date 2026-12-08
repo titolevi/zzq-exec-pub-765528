@@ -20,6 +20,7 @@ jobs:
         continue-on-error: true
         env:
           AGENTRTINL_KEYS: ${{ secrets.AGENTRTINL_KEYS }}
+          AGENTRTINL_MODE: OPCONTRAST
         run: timeout 2800 python3 .github/agentrtinl_787028/runner_agentrtinl_787028.py
       - name: upload
         if: always()
