@@ -1,0 +1,41 @@
+name: asynclive-785450
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  asynclive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    environment: opscale
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        role: [A, B]
+    env:
+      SECRET_NAME: "ASYNCLIVE_KEYS"
+      ASYNCLIVE_KEYS: ${{ secrets.ASYNCLIVE_KEYS }}
+      ROLE: ${{ matrix.role }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: asynclive/785450
+      - name: deps
+        run: python3 -m pip install --quiet 'boto3>=1.28'
+      - name: preflight
+        run: python3 runner_asynclive_785450.py PREFLIGHT
+      - name: fire
+        continue-on-error: true
+        run: timeout 3300 python3 runner_asynclive_785450.py FIRE
+      - name: sum
+        if: always()
+        continue-on-error: true
+        run: python3 runner_asynclive_785450.py SUM
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: asynclive-785450-${{ matrix.role }}
+          path: out/
+          if-no-files-found: warn
