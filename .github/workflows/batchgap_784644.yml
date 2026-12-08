@@ -22,7 +22,7 @@ jobs:
       - name: preflight
         timeout-minutes: 5
         env:
-          SYNC_T0: "1796707209"
+          SYNC_T0: "1796707357"
           SECRET_NAME: "BATCHGAP_KEYS"
           ROLE: ${{ matrix.role }}
           BATCHGAP_KEYS: ${{ secrets.BATCHGAP_KEYS }}
@@ -31,7 +31,7 @@ jobs:
         timeout-minutes: 58
         continue-on-error: true
         env:
-          SYNC_T0: "1796707209"
+          SYNC_T0: "1796707357"
           SECRET_NAME: "BATCHGAP_KEYS"
           ROLE: ${{ matrix.role }}
           BATCHGAP_KEYS: ${{ secrets.BATCHGAP_KEYS }}
@@ -41,7 +41,7 @@ jobs:
         continue-on-error: true
         timeout-minutes: 5
         env:
-          SYNC_T0: "1796707209"
+          SYNC_T0: "1796707357"
           SECRET_NAME: "BATCHGAP_KEYS"
           ROLE: ${{ matrix.role }}
           BATCHGAP_KEYS: ${{ secrets.BATCHGAP_KEYS }}
