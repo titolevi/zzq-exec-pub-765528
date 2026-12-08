@@ -49,14 +49,26 @@ def load_entries():
     return ents
 
 
+_cli = {}
+_cli_lock = threading.Lock()
+
+
 def boto_client(svc, ent, region):
+    key = (svc, region, ent.get("ak"))
+    with _cli_lock:
+        c = _cli.get(key)
+        if c is not None:
+            return c
     import boto3
     from botocore.config import Config
     cfg = Config(retries={"total_max_attempts": 1, "mode": "standard"},
                  connect_timeout=10, read_timeout=30)
-    return boto3.client(svc, region_name=region,
-                        aws_access_key_id=ent["ak"], aws_secret_access_key=ent["sk"],
-                        config=cfg)
+    c = boto3.client(svc, region_name=region,
+                     aws_access_key_id=ent["ak"], aws_secret_access_key=ent["sk"],
+                     config=cfg)
+    with _cli_lock:
+        _cli[key] = c
+    return c
 
 
 def err_info(e):
@@ -79,9 +91,10 @@ def op_fire(ent, region, text, level, lane):
     try:
         r = ag.optimize_prompt(input={"textPrompt": {"text": text}}, targetModelId=MODEL)
         chars = 0
-        op = (r or {}).get("optimizedPrompt") or {}
-        for ev in (op.get("optimizedPromptEvents") or []):
-            chars += len((ev or {}).get("text") or "")
+        # optimizedPrompt is an iterable EventStream: {"optimizedPromptEvent": {"optimizedPrompt": {"textPrompt": {"text": ...}}}}
+        for ev in ((r or {}).get("optimizedPrompt") or []):
+            chars += len(((((ev or {}).get("optimizedPromptEvent") or {})
+                           .get("optimizedPrompt") or {}).get("textPrompt") or {}).get("text") or "")
         rec.update(http=200, code="OK", chars=chars, lat=round(time.time() - t0, 3))
     except Exception as e:
         code, http, msg = err_info(e)
@@ -220,6 +233,36 @@ def main_fire():
     summary["baseline"] = base
     summary["region_used"] = region
     save()
+    # ---- 6) CE billing (read-only, one attempt) ----
+    try:
+        ce = boto_client("ce", ent, "us-east-1")
+        r = ce.get_cost_and_usage(
+            TimePeriod={"Start": "2026-12-06", "End": "2026-12-09"},
+            Granularity="DAILY", Metrics=["UsageQuantity", "UnblendedCost"],
+            Filter={"Dimensions": {"Key": "SERVICE", "Values": ["Amazon Bedrock"]}},
+            GroupBy=[{"Type": "DIMENSION", "Key": "USAGE_TYPE"}])
+        days = []
+        for t in r.get("ResultsByTime", []):
+            row = {"day": t.get("TimePeriod", {}).get("Start"), "groups": []}
+            for g in t.get("Groups", [])[:40]:
+                q = (g.get("Metrics", {}).get("UsageQuantity") or {}).get("Amount")
+                c = (g.get("Metrics", {}).get("UnblendedCost") or {}).get("Amount")
+                try:
+                    qf = float(q or 0); cf = float(c or 0)
+                except Exception:
+                    qf, cf = 0, 0
+                if qf or cf:
+                    row["groups"].append({"usage_type": (g.get("Keys") or [""])[0],
+                                          "qty": round(qf, 4), "cost": round(cf, 6)})
+            row["groups"].sort(key=lambda x: -x["qty"])
+            row["groups"] = row["groups"][:20]
+            days.append(row)
+        summary["ce"] = {"ok": True, "days": days}
+    except Exception as e:
+        code, http, msg = err_info(e)
+        summary["ce"] = {"ok": False, "code": code, "http": http, "msg": (msg or "")[:240]}
+    save()
+
     if not (base.get("http") == 200 and base.get("chars")):
         summary["verdict_hint"] = "OP_BASELINE_FAIL"
         save()
@@ -227,6 +270,7 @@ def main_fire():
         sys.exit(0)
 
     # ---- 3) OP concurrency ladder ----
+    boto_client("bedrock-agent-runtime", ent, region)  # pre-create client (connection warm)
     ladder = []
     max_clean = 0
     p429_first = None
@@ -253,6 +297,7 @@ def main_fire():
     save()
 
     # ---- 4) IM probe (same account) ----
+    boto_client("bedrock-runtime", ent, region)
     im = im_fire(ent, region, "IMCAP-" + nonce[:6], 0, 0)
     fh.write(json.dumps(im, ensure_ascii=False) + "\n")
     summary["im_probe"] = im
@@ -294,36 +339,6 @@ def main_fire():
                             "op_lanes": lanes_op}
         save()
         log("CROSS", json.dumps(summary["cross"], ensure_ascii=False))
-
-    # ---- 6) CE billing (read-only, one attempt) ----
-    try:
-        ce = boto_client("ce", ent, "us-east-1")
-        r = ce.get_cost_and_usage(
-            TimePeriod={"Start": "2026-12-06", "End": "2026-12-09"},
-            Granularity="DAILY", Metrics=["UsageQuantity", "UnblendedCost"],
-            Filter={"Dimensions": {"Key": "SERVICE", "Values": ["Amazon Bedrock"]}},
-            GroupBy=[{"Type": "DIMENSION", "Key": "USAGE_TYPE"}])
-        days = []
-        for t in r.get("ResultsByTime", []):
-            row = {"day": t.get("TimePeriod", {}).get("Start"), "groups": []}
-            for g in t.get("Groups", [])[:40]:
-                q = (g.get("Metrics", {}).get("UsageQuantity") or {}).get("Amount")
-                c = (g.get("Metrics", {}).get("UnblendedCost") or {}).get("Amount")
-                try:
-                    qf = float(q or 0); cf = float(c or 0)
-                except Exception:
-                    qf, cf = 0, 0
-                if qf or cf:
-                    row["groups"].append({"usage_type": (g.get("Keys") or [""])[0],
-                                          "qty": round(qf, 4), "cost": round(cf, 6)})
-            row["groups"].sort(key=lambda x: -x["qty"])
-            row["groups"] = row["groups"][:20]
-            days.append(row)
-        summary["ce"] = {"ok": True, "days": days}
-    except Exception as e:
-        code, http, msg = err_info(e)
-        summary["ce"] = {"ok": False, "code": code, "http": http, "msg": (msg or "")[:240]}
-    save()
 
     summary["fires_total"] = _fires[0]
     summary["done_utc"] = iso()
