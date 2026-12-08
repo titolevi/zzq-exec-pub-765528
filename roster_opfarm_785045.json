@@ -1,7 +1,7 @@
 {
  "intent": 785045,
  "tag": "OPFARM",
- "created_utc": "2026-12-08T06:11:50Z",
+ "created_utc": "2026-12-08T06:16:39Z",
  "roster_basis": "OPCENSUS OP-200 chars>0 (AWS_INVOKE_VERDICTS op200_accounts) + key_pool SAFEGUARD",
  "entries": [
   {
@@ -25,13 +25,13 @@
    "grp": "T"
   },
   {
-   "acct": "267382857713",
-   "key_pool_id": 256125,
-   "ak_sha12": "d9ed0109b44a",
-   "sk_sha12": "847ed2edcd89",
-   "ak_head8": "AKIAT4QK",
-   "ak_tail4": "JD4Y",
-   "pool_status": "live",
+   "acct": "190828287475",
+   "key_pool_id": 256124,
+   "ak_sha12": "7ed191aab559",
+   "sk_sha12": "14cd0ce729ad",
+   "ak_head8": "AKIASY3S",
+   "ak_tail4": "CIO6",
+   "pool_status": "active",
    "grp": "T"
   },
   {

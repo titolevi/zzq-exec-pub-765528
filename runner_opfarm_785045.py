@@ -63,17 +63,18 @@ def rec(**kw):
         fires.append(kw)
 
 
+BODY_SIZE = 16000  # OPCENSUS-proven size: ~4K tokens, under the 10000-token OP hard cap
+
+
 def build_prompt(marker):
-    lorem = ("lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor "
-             "incididunt ut labore et dolore magna aliqua ut enim ad minim veniam quis nostrud "
-             "exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat duis aute "
-             "irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla "
-             "pariatur excepteur sint occaecat cupidatat non proident sunt in culpa qui officia "
-             "deserunt mollit anim id est laborum ")
-    head = ("Task instruction for an engineering brief rewrite: keep every section and preserve "
-            "the verification marker %s verbatim.\n" % marker)
-    body = head + (lorem * 160)  # ~16K chars total, matches OPCENSUS 16.7K output level
-    return body
+    # event marker inside the instruction; body padded to exactly BODY_SIZE chars
+    instr = ("Optimize the following text. Keep every line, preserve meaning, "
+             "and return the optimized text only. Task marker %s. " % marker)
+    body = ("lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor "
+            "incididunt ut labore et dolore magna aliqua. ")
+    need = BODY_SIZE - len(instr)
+    reps = need // len(body) + 1
+    return instr + (body * reps)[:need]
 
 
 def op_fire(acct, ak, sk, region, phase, level, idx, marker):
