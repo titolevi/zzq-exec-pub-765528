@@ -40,6 +40,13 @@ OPUS = "anthropic.claude-opus-5-5"
 FABLE = "anthropic.claude-fable-5-2"
 TAG = "ABSKMINT 788004"
 OPUS_RT = "global.anthropic.claude-opus-5-5"
+# account metadata (public, no secrets): job / group / mint-user hints
+META = {
+    "304708116601": {"job": "J01", "group": "Q_V2", "hints": []},
+    "631240970402": {"job": "J02", "group": "Q_V2", "hints": []},
+    "051826699092": {"job": "J03", "group": "Q_V2", "hints": []},
+    "553473559176": {"job": "J04", "group": "TIER_A", "hints": ["s.smith-svc", "4462886752"]},
+}
 REP = ("Repeat the following line 60 times, one repetition per line, verbatim: "
        "'The quick brown fox jumps over the lazy dog and keeps running through the "
        "green fields of the cloud datacenter.'")
@@ -344,15 +351,13 @@ def run_account(job, acct, ak, sk, group, hints):
 
 def fire(creds):
     os.makedirs(OUT, exist_ok=True)
-    roster = json.load(open("roster_abskmint_788004.json"))
-    meta = {c["acct"]: c for c in roster["chosen"]}
     results = []
     for c in creds:
         acct = c["acct"]
-        m = meta.get(acct, {})
+        m = META.get(acct, {})
         print("### ACCOUNT_START %s %s" % (m.get("job"), acct))
         r = run_account(m.get("job"), acct, c["ak"], c["sk"], m.get("group"),
-                        m.get("mint_user_hints"))
+                        m.get("hints"))
         results.append(r)
         with open(os.path.join(OUT, "%s_%s.json" % (m.get("job") or "J", acct)), "w") as f:
             json.dump(r, f, ensure_ascii=False, indent=1)
