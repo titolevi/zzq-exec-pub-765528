@@ -257,17 +257,12 @@ def stage_sts():
 
 def mint_token():
     from aws_bedrock_token_generator import BedrockTokenGenerator
+    from botocore.credentials import Credentials
     tok = BedrockTokenGenerator().get_token(Credentials(C["ak"], C["sk"]),
                                             MANTLE_REGION)
     TOKEN[MANTLE_REGION] = tok
     return emit({"stage": "s1_token", "region": MANTLE_REGION,
                  "http": 200, "len": len(tok), "head": tok[:26]})
-
-
-class Credentials:
-    def __init__(self, ak, sk):
-        self.access_key = ak
-        self.secret_key = sk
 
 
 def fire():
