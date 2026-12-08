@@ -238,9 +238,25 @@ def s6b_optimize(cands):
             ag = boto_client(c, "bedrock-agent-runtime", "us-east-1", sk=c.get("sk_used"))
             r = ag.optimize_prompt(input={"textPrompt": {"text": text}},
                                    targetModelId=OPUS)
-            out = ((r.get("optimizedPrompt") or {}).get("textPrompt") or {}).get("text", "")
+            out = ""
+            events = 0
+            err = None
+            try:
+                for ev in r.get("optimizedPrompt") or []:
+                    events += 1
+                    if not isinstance(ev, dict):
+                        continue
+                    if "optimizedPrompt" in ev:
+                        out += (((ev.get("optimizedPrompt") or {}).get("textPrompt") or {}).get("text") or "")
+                    for ek in ("accessDeniedException", "validationException", "internalServerException",
+                               "dependencyFailedException", "throttlingException"):
+                        if ek in ev:
+                            err = (ek, str(ev.get(ek))[:300])
+            except Exception as ee:
+                err = ("stream_error", str(ee)[:200])
             report("s6b", acct_sha12=sha12(c["acct"]), group=c["group"], http=200,
-                   model=OPUS, chars=len(out), text_head=out[:100])
+                   model=OPUS, chars=len(out), text_head=out[:100],
+                   note=(("events=%d" % events) + (" err=%s" % (err,) if err else ""))[:300])
             c["op"] = {"http": 200, "chars": len(out)}
         except Exception as e:
             ei = boto_err(e, c.get("sk_used"))
@@ -288,6 +304,7 @@ def s2_mint(cands):
             sc = r.get("ServiceSpecificCredential") or {}
             sec = sc.get("ServiceCredentialSecret") or ""
             c["absk"] = sec
+            c["mint_scid"] = sc.get("ServiceSpecificCredentialId")
             c["mint"] = {"http": 200, "via": "create"}
             report("s2", acct_sha12=sha12(c["acct"]), group=c["group"], http=200, minted=True,
                    via="create", secret_len=len(sec), secret_head6=sec[:6],
@@ -310,10 +327,11 @@ def s2_mint(cands):
                     if not target:
                         raise RuntimeError("no existing credential to reset (list empty)")
                     rr = iam.reset_service_specific_credential(
-                        UserName=c["iam_user"], ServiceName="bedrock.amazonaws.com",
+                        UserName=c["iam_user"],
                         ServiceSpecificCredentialId=target)
                     sec = ((rr.get("ServiceSpecificCredential") or {}).get("ServiceCredentialSecret") or "")
                     c["absk"] = sec
+                    c["mint_scid"] = target
                     c["mint"] = {"http": 200, "via": "reset"}
                     report("s2", acct_sha12=sha12(c["acct"]), group=c["group"], http=200,
                            minted=True, via="reset", secret_len=len(sec), secret_head6=sec[:6],
@@ -481,17 +499,10 @@ def s7_cleanup(cands):
                    note="reset_existing_left_in_place")
             continue
         try:
-            iam = boto_client(c, "iam", "us-east-1", sk=c.get("sk_used"))
-            r = iam.list_service_specific_credentials(
-                ServiceName="bedrock.amazonaws.com", UserName=c["iam_user"])
-            mine = None
-            for x in (r.get("ServiceSpecificCredentials") or []):
-                if x.get("Status") == "Active":
-                    mine = x.get("ServiceSpecificCredentialId")
-                    break
+            mine = c.get("mint_scid")
             if mine and take():
                 iam.delete_service_specific_credential(
-                    UserName=c["iam_user"], ServiceName="bedrock.amazonaws.com",
+                    UserName=c["iam_user"],
                     ServiceSpecificCredentialId=mine)
                 report("s7", acct_sha12=sha12(c["acct"]), group=c["group"], http=200,
                        deleted=True, note="cleanup_created_ssc")
