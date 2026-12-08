@@ -56,7 +56,7 @@ def budget_ok():
     return SHOT[0] < MAX_SHOTS and time.time() < DEADLINE
 
 
-def http_json(method, url, headers, body=None, timeout=45):
+def http_json(method, url, headers, body=None, timeout=45, max_read=524288):
     data = None
     h = dict(headers)
     if body is not None:
@@ -66,13 +66,84 @@ def http_json(method, url, headers, body=None, timeout=45):
     t0 = time.time()
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
-            raw = r.read(8192).decode("utf-8", "ignore")
+            raw = r.read(max_read).decode("utf-8", "ignore")
             return r.status, raw, round(time.time() - t0, 3)
     except urllib.error.HTTPError as e:
-        raw = e.read(8192).decode("utf-8", "ignore")
+        raw = e.read(65536).decode("utf-8", "ignore")
         return e.code, raw, round(time.time() - t0, 3)
     except Exception as e:
         return -1, "%s: %s" % (type(e).__name__, str(e)[:300]), round(time.time() - t0, 3)
+
+
+# --- OptimizePrompt EventStream parser (fixed; same canonical chain as rateaxis2) ---
+def _iter_stream(stream):
+    if stream is None:
+        return
+    if isinstance(stream, dict):
+        evs = stream.get("Events")
+        if isinstance(evs, list):
+            for e in evs:
+                yield e
+        else:
+            yield stream
+        return
+    if isinstance(stream, (list, tuple)):
+        for e in stream:
+            yield e
+        return
+    for e in stream:
+        yield e
+
+
+def _longest_str(o):
+    best = [None]
+
+    def walk(v):
+        if isinstance(v, str):
+            if best[0] is None or len(v) > len(best[0]):
+                best[0] = v
+        elif isinstance(v, dict):
+            for vv in v.values():
+                walk(vv)
+        elif isinstance(v, (list, tuple, set)):
+            for vv in v:
+                walk(vv)
+    walk(o)
+    return best[0]
+
+
+def parse_op_resp(resp):
+    """returns (chars, events, text, raw_heads)"""
+    chars, events, parts, raws = 0, 0, [], []
+    stream = resp.get("optimizedPrompt") if isinstance(resp, dict) else resp
+    try:
+        for ev in _iter_stream(stream):
+            events += 1
+            if isinstance(ev, dict):
+                errkeys = [k for k in ev.keys() if k.endswith("Exception")]
+                if errkeys:
+                    return chars, events, "".join(parts), "ERR_EVENT:" + ",".join(errkeys)
+                ev2 = ev.get("optimizedPromptEvent")
+                if isinstance(ev2, dict):
+                    tp = ((ev2.get("optimizedPrompt") or {}).get("textPrompt") or {})
+                    t = tp.get("text")
+                    if isinstance(t, str) and t:
+                        chars += len(t)
+                        parts.append(t)
+                        continue
+                t2 = _longest_str(ev)
+                if isinstance(t2, str) and len(t2) >= 20:
+                    chars += len(t2)
+                    parts.append(t2)
+            if len(raws) < 3:
+                raws.append(repr(ev)[:300])
+    except Exception as e:
+        return chars, events, "".join(parts), "STREAM_ERR:%s|%s" % (repr(e)[:200], "".join(raws)[:400])
+    if events == 0 and isinstance(resp, dict):
+        t = _longest_str(resp)
+        if isinstance(t, str) and len(t) >= 20:
+            chars, parts = len(t), [t]
+    return chars, events, "".join(parts), "".join(raws)[:600]
 
 
 def classify(code, raw):
@@ -186,10 +257,13 @@ def run_account(c):
             ar = boto3.client("bedrock-agent-runtime", **dict(kw, region_name=reg))
             r = ar.optimize_prompt(input={"textPrompt": {"text": op_body}},
                                    targetModelId=OPUS)
-            t = ((r.get("optimizedPrompt") or {}).get("textPrompt") or {}).get("text", "")
-            op_res = {"region": reg, "http": 200, "chars": len(t)}
-            shot("op_baseline", acct=acct, region=reg, http=200, chars=len(t))
-            break
+            chars, events, text, raw = parse_op_resp(r)
+            op_res = {"region": reg, "http": 200, "chars": chars, "events": events,
+                      "head": text[:60]}
+            shot("op_baseline", acct=acct, region=reg, http=200, chars=chars,
+                 events=events, head=text[:40])
+            if chars > 0:
+                break
         except ClientError as e:
             code = e.response.get("ResponseMetadata", {}).get("HTTPStatusCode")
             ec = e.response.get("Error", {})
@@ -220,20 +294,22 @@ def run_account(c):
 
     # d) mantle catalog
     code, raw, lat = http_json("GET", MANTLE_CAT, H)
-    n_models, has_opus, ids_head = None, False, []
+    n_models, has_opus, has_fable, ids_head = None, False, False, []
     try:
         j = json.loads(raw)
         data = j.get("data") or j.get("models") or []
         ids = [m.get("id") for m in data if isinstance(m, dict)]
         n_models = len(ids)
         has_opus = any("claude-opus-5-5" in (i or "") for i in ids)
+        has_fable = any("fable-5-2" in (i or "") for i in ids)
         ids_head = [i for i in ids if "opus-5-5" in (i or "")][:3]
     except Exception:
         pass
     res["catalog"] = {"http": code, "n_models": n_models, "has_opus_5_5": has_opus,
-                      "opus_ids": ids_head, "raw_head": raw[:300], "lat": lat}
+                      "has_fable_5_2": has_fable, "opus_ids": ids_head,
+                      "raw_head": raw[:300], "lat": lat}
     shot("catalog", acct=acct, http=code, n_models=n_models, has_opus=has_opus,
-         raw=raw[:200])
+         has_fable=has_fable, raw=raw[:200])
 
     # e) mantle POST opus-5-5
     n = nonce("mt-" + acct)
