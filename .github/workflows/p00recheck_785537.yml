@@ -1,0 +1,41 @@
+name: p00recheck
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  p00recheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: opscale
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: p00recheck/785537
+      - name: deps
+        timeout-minutes: 5
+        run: python3 -m pip install --quiet 'boto3>=1.28' 'aws-bedrock-token-generator>=1.0' 'requests>=2.31'
+      - name: preflight
+        timeout-minutes: 5
+        env:
+          SYNC_T0: "1796715041"
+          OUT_DIR: "out"
+          SECRET_NAME: "P00RECHECK_KEYS"
+          P00RECHECK_KEYS: ${{ secrets.P00RECHECK_KEYS }}
+        run: python3 runner_p00recheck_785537.py PREFLIGHT
+      - name: fire
+        timeout-minutes: 14
+        continue-on-error: true
+        env:
+          SYNC_T0: "1796715041"
+          OUT_DIR: "out"
+          SECRET_NAME: "P00RECHECK_KEYS"
+          P00RECHECK_KEYS: ${{ secrets.P00RECHECK_KEYS }}
+        run: timeout 720 python3 runner_p00recheck_785537.py FIRE
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p00recheck-785537
+          path: out/
+          if-no-files-found: warn
