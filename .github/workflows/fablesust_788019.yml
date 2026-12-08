@@ -1,0 +1,60 @@
+name: fablesust_788019
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: 'epoch seconds for phase T0'
+        required: false
+        default: '0'
+permissions:
+  contents: read
+concurrency:
+  group: fablesust-788019
+  cancel-in-progress: false
+jobs:
+  acct:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    environment: opscale
+    strategy:
+      fail-fast: false
+      max-parallel: 7
+      matrix:
+        include:
+          - { job: J01, acct: '190828287475', idx: 0 }
+          - { job: J02, acct: '767397811651', idx: 1 }
+          - { job: J03, acct: '980413424150', idx: 2 }
+          - { job: J04, acct: '911097676147', idx: 3 }
+          - { job: J05, acct: '851725350734', idx: 4 }
+          - { job: J06, acct: '553473559176', idx: 5 }
+          - { job: J07, acct: '345594602684', idx: 6 }
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: fablesust/788019
+      - name: setup-python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: pip
+        run: python -m pip install --quiet --disable-pip-version-check boto3 botocore
+      - name: fire
+        env:
+          FABLESUST_KEYS: ${{ secrets.FABLESUST_KEYS }}
+          FABLESUST_MODE: all
+          FABLESUST_JOB: ${{ matrix.job }}
+          FABLESUST_ACCT: ${{ matrix.acct }}
+          FABLESUST_IDX: ${{ matrix.idx }}
+          FABLESUST_T0: ${{ inputs.t0_epoch }}
+          FABLESUST_FIRED_CAP: '150'
+          FABLESUST_OUT: out_fablesust_788019_${{ matrix.job }}
+        run: python runner_fablesust_788019.py 2>&1 | tee run_${{ matrix.job }}.log | tail -80
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fablesust-788019-${{ matrix.job }}
+          path: |
+            out_fablesust_788019_${{ matrix.job }}
+            run_${{ matrix.job }}.log
