@@ -1,0 +1,35 @@
+name: opfarm_785045
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: "T0 epoch (informational)"
+        required: false
+        default: "0"
+jobs:
+  farm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: opscale
+    env:
+      OPFARM_OUT: out_opfarm_785045
+      OPFARM_KEYS: ${{ secrets.OPFARM_KEYS }}
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: opfarm/785045
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: deps
+        run: pip install boto3
+      - name: run
+        run: python3 runner_opfarm_785045.py
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: opfarm-785045
+          path: out_opfarm_785045
+          if-no-files-found: warn
