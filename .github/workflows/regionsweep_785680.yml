@@ -1,0 +1,46 @@
+name: regionsweep
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regionsweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 52
+    environment: opscale
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: regionsweep/785680
+      - name: deps
+        timeout-minutes: 6
+        run: python3 -m pip install --quiet 'boto3>=1.28'
+      - name: preflight
+        timeout-minutes: 4
+        continue-on-error: true
+        env:
+          SECRET_NAME: "REGIONSWEEP_KEYS"
+          REGIONSWEEP_KEYS: ${{ secrets.REGIONSWEEP_KEYS }}
+        run: timeout 220 python3 runner_regionsweep_785680.py PREFLIGHT
+      - name: fire
+        timeout-minutes: 44
+        continue-on-error: true
+        env:
+          SECRET_NAME: "REGIONSWEEP_KEYS"
+          REGIONSWEEP_KEYS: ${{ secrets.REGIONSWEEP_KEYS }}
+        run: timeout 2500 python3 runner_regionsweep_785680.py FIRE
+      - name: sum
+        if: always()
+        timeout-minutes: 4
+        continue-on-error: true
+        env:
+          SECRET_NAME: "REGIONSWEEP_KEYS"
+          REGIONSWEEP_KEYS: ${{ secrets.REGIONSWEEP_KEYS }}
+        run: timeout 200 python3 runner_regionsweep_785680.py SUM
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: regionsweep-785680
+          path: out/
+          if-no-files-found: warn
