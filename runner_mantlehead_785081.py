@@ -93,7 +93,9 @@ def mantle_shot(nonce, wave, i, max_tokens=8):
             j = json.loads(raw or b"{}")
             txt = "".join(b.get("text", "") for b in j.get("content", []))
             row.update({"http": r.status, "chars": len(txt),
-                        "nonce_ok": nonce in txt, "text_head": txt[:80],
+                        "nonce_ok": nonce in txt,
+                        "prefix_ok": bool(txt) and nonce.startswith(txt),
+                        "text_head": txt[:80],
                         "usage": j.get("usage"), "lat": round(time.time() - t0, 3)})
     except Exception as e:
         row.update(err_info(e))
@@ -123,6 +125,7 @@ def rt_shot(region, nonce, wave, i, max_tokens=8):
         j = json.loads(r["body"].read(8192))
         txt = "".join(b.get("text", "") for b in j.get("content", []))
         row.update({"http": 200, "chars": len(txt), "nonce_ok": nonce in txt,
+                    "prefix_ok": bool(txt) and nonce.startswith(txt),
                     "text_head": txt[:80], "usage": j.get("usage"),
                     "lat": round(time.time() - t0, 3)})
     except Exception as e:
@@ -145,6 +148,7 @@ def summarize(rows, intended):
             "max_lat": lats[-1] if lats else None,
             "chars": sum(x.get("chars") or 0 for x in rows),
             "nonce_ok": sum(1 for x in rows if x.get("nonce_ok")),
+            "prefix_ok": sum(1 for x in rows if x.get("prefix_ok")),
             "err_codes": sorted(set(str(x.get("code") or x.get("http"))
                                     for x in rows
                                     if x.get("http") != 200))[:8]}
@@ -373,6 +377,31 @@ def sum_stage():
              [x["wave"] for x in summary["soak"]]))
 
 
+def fire_soak3():
+    os.makedirs(OUT, exist_ok=True)
+    _n["t0"] = time.time()
+    s0 = stage_sts()
+    if not s0.get("acct_match"):
+        emit({"stage": "abort", "why": "sts mismatch"})
+        return
+    try:
+        mint_token()
+    except Exception as e:
+        emit({"stage": "abort", "why": "token mint failed", "err": str(e)[:200]})
+        return
+    for r in range(1, 4):
+        if r > 1:
+            time.sleep(10)
+        w = run_wave("S3_R%d" % r, "soak", mix_plan("S3_R%d" % r, 10),
+                     join_timeout=300)
+        if w is None:
+            break
+        if w["p429"] is not None and w["p429"] > 5.0:
+            emit({"stage": "soak_degrade_note", "round": r, "p429": w["p429"], "skipped_degrade": True})
+    emit({"stage": "fire_done", "n_infer": _n["infer"],
+          "elapsed": round(time.time() - _n["t0"], 1)})
+
+
 def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else "FIRE"
     os.makedirs(OUT, exist_ok=True)
@@ -392,6 +421,8 @@ def main():
         return
     if mode == "FIRE":
         fire()
+    elif mode == "SOAK3":
+        fire_soak3()
     elif mode == "SUM":
         sum_stage()
     else:
