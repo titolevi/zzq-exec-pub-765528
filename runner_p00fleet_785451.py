@@ -410,6 +410,23 @@ def stage_mantle(keys):
     return out
 
 
+def stage_mint_only(keys):
+    out = {}
+    for acct, k in keys.items():
+        if PINS.get(acct, {}).get("face") != "dual":
+            continue
+        st = {"acct": acct}
+        try:
+            token = mint_token(k["ak"], k["sk"])
+            st["mint"] = {"ok": True, "len": len(token)}
+            st["_token"] = token
+        except Exception as e:
+            st["mint"] = {"ok": False, "err": err_info(e)}
+        out[acct] = st
+        emit({"stage": "mint2", "acct": acct, "mint": st["mint"]})
+    return out
+
+
 def stage_soak(keys, mantle_state):
     import boto3
     rounds = []
@@ -427,7 +444,7 @@ def stage_soak(keys, mantle_state):
                 n = min(cstar, 50)
                 plan += [{"face": "mt:%s:us-east-1" % acct[-4:], "acct": acct,
                           "fn": mantle_shot,
-                          "kw": {"token": (mantle_state.get(acct) or {}).get("token"),
+                          "kw": {"token": (mantle_state.get(acct) or {}).get("_token") or (mantle_state.get(acct) or {}).get("token"),
                                  "max_tokens": 8, "nonce": nonce("SK%d" % rnd, i)}}
                          for i in range(n)]
         for acct in keys:
@@ -581,6 +598,22 @@ def main():
     if mode == "PREFLIGHT":
         ok = stage_preflight(keys)
         return 0 if ok else 3
+    if mode == "FIRE2":
+        # corrected attempt: device fix only - re-run the soak legs (attempt1 mantle soak
+        # bearer was None -> TypeError, zero AWS calls in those 150 slots)
+        ok = stage_preflight(keys)
+        if not ok:
+            emit({"stage": "abort", "reason": "preflight_pin_or_sts_fail"})
+            return 3
+        mt = stage_mint_only(keys)
+        soak = stage_soak(keys, mt)
+        summary2 = {"tag": TAG, "intent": INTENT, "attempt": 2, "ts": now(),
+                    "mode": "FIRE2_corrected_soak", "soak": soak,
+                    "fires_total": SEQ[0], "n_infer": N_INFER[0],
+                    "wall_s": round(time.time() - T0[0], 1), "waves": WAVES}
+        json.dump(summary2, open(os.path.join(OUT, "summary_soak2.json"), "w"), indent=1)
+        emit({"stage": "done2", "fires": SEQ[0], "n_infer": N_INFER[0]})
+        return 0
     if mode == "FIRE":
         ok = stage_preflight(keys)
         if not ok:
