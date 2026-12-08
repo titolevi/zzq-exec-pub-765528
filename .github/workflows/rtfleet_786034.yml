@@ -1,0 +1,31 @@
+name: rtfleet
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rtfleet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment: opscale
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: rtfleet/786034
+      - name: deps
+        timeout-minutes: 6
+        run: python3 -m pip install --quiet 'boto3>=1.28'
+      - name: fire
+        timeout-minutes: 85
+        continue-on-error: true
+        env:
+          SECRET_NAME: "RTFLEET_KEYS"
+          RTFLEET_KEYS: ${{ secrets.RTFLEET_KEYS }}
+        run: timeout 5000 python3 runner_rtfleet_786034.py
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rtfleet-786034
+          path: out/
+          if-no-files-found: warn
