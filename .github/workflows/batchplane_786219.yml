@@ -1,0 +1,33 @@
+name: B2-BATCHPLANE-786219
+on:
+  workflow_dispatch:
+jobs:
+  batchplane:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BATCHPLANE_KEYS: ${{ secrets.BATCHPLANE_KEYS }}
+      OUT_DIR: ${{ github.workspace }}/out
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: batchplane/786219
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: deps
+        run: pip install --quiet boto3
+      - name: preflight
+        run: python3 runner_batchplane_786219.py PREFLIGHT
+      - name: fire
+        timeout-minutes: 20
+        run: |
+          mkdir -p out
+          python3 runner_batchplane_786219.py FIRE
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: batchplane-786219
+          path: out/
+          if-no-files-found: warn
