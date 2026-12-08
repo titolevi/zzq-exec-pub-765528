@@ -1,0 +1,34 @@
+name: opfable_verify_89018
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: "T0 epoch (informational)"
+        required: false
+        default: "0"
+jobs:
+  vf89018:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: opscale
+    env:
+      VF89018_OUT: out_vf89018
+      OPFABLE_KEYS: ${{ secrets.OPFABLE_KEYS }}
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: opfable/vf89018
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: deps
+        run: pip install boto3
+      - name: replay
+        run: python3 vf89018_runner.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vf89018-art
+          path: out_vf89018
+          if-no-files-found: warn
