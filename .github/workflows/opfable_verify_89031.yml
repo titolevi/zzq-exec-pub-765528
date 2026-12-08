@@ -1,0 +1,44 @@
+name: opfable_verify_89031
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: "T0 epoch (informational)"
+        required: false
+        default: "0"
+permissions:
+  contents: read
+jobs:
+  vf89031:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: opscale
+    env:
+      VF89031_OUT: out_vf89031
+      OPFABLE_KEYS: ${{ secrets.OPFABLE_KEYS }}
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        timeout-minutes: 5
+        with:
+          ref: opfable/vf89031
+      - name: python
+        uses: actions/setup-python@v5
+        timeout-minutes: 5
+        with:
+          python-version: "3.11"
+      - name: deps
+        timeout-minutes: 5
+        run: pip install boto3
+      - name: replay
+        timeout-minutes: 12
+        run: python3 vf89031_runner.py
+      - name: upload
+        if: always()
+        timeout-minutes: 5
+        uses: actions/upload-artifact@v4
+        with:
+          name: vf89031-art
+          path: out_vf89031
+          if-no-files-found: warn
