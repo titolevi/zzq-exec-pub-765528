@@ -1,0 +1,39 @@
+name: opreg_786567
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: opreg-786567
+  cancel-in-progress: false
+jobs:
+  fire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    environment: opscale
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: opreg/786567
+      - name: setup-python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: pip
+        run: python -m pip install --quiet --disable-pip-version-check boto3 botocore
+      - name: fire
+        env:
+          OPREG_KEYS: ${{ secrets.OPREG_KEYS }}
+          OPREG_MODE: sweep
+          OPREG_OUT: out_opreg_786567
+        run: python runner_opreg_786567.py 2>&1 | tee run_opreg.log | tail -80
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: opreg-786567
+          path: |
+            out_opreg_786567
+            run_opreg.log
+          if-no-files-found: warn
