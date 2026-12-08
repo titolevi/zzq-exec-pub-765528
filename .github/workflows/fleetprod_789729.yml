@@ -1,0 +1,82 @@
+name: fleetprod_789729
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: 'epoch seconds for phase T0'
+        required: false
+        default: '0'
+permissions:
+  contents: read
+concurrency:
+  group: fleetprod-789729
+  cancel-in-progress: false
+jobs:
+  main:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment: opscale
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        include:
+          - { job: J01, acct: '163742782521', idx: 0, cap: 1425 }
+          - { job: J02, acct: '210535333683', idx: 1, cap: 1425 }
+          - { job: J03, acct: '740071383736', idx: 2, cap: 1425 }
+          - { job: J04, acct: '742926228303', idx: 3, cap: 1425 }
+          - { job: J05, acct: '779846825266', idx: 4, cap: 1425 }
+          - { job: J06, acct: '443837267534', idx: 5, cap: 1425 }
+          - { job: J07, acct: '877983139349', idx: 6, cap: 1425 }
+          - { job: J08, acct: '511481144456', idx: 7, cap: 1425 }
+          - { job: J09, acct: '463399799432', idx: 8, cap: 1425 }
+          - { job: J10, acct: '162908281922', idx: 9, cap: 1425 }
+          - { job: J11, acct: '943818144219', idx: 10, cap: 1425 }
+          - { job: J12, acct: '729771590957', idx: 11, cap: 1425 }
+          - { job: J13, acct: '465430903369', idx: 12, cap: 1425 }
+          - { job: J14, acct: '067152886075', idx: 13, cap: 1425 }
+          - { job: J15, acct: '269142115505', idx: 14, cap: 1425 }
+          - { job: J16, acct: '767398128867', idx: 15, cap: 1425 }
+          - { job: J17, acct: '353378146685', idx: 16, cap: 1425 }
+          - { job: J18, acct: '190828287475', idx: 17, cap: 1425 }
+          - { job: J19, acct: '911097676147', idx: 18, cap: 1425 }
+          - { job: J20, acct: '851725350734', idx: 19, cap: 1425 }
+          - { job: J21, acct: '553473559176', idx: 20, cap: 1425 }
+          - { job: J22, acct: '980413424150', idx: 21, cap: 1425 }
+          - { job: J23, acct: '407445494438', idx: 22, cap: 1425 }
+          - { job: J24, acct: '847644790717', idx: 23, cap: 1425 }
+          - { job: J25, acct: '711726831111', idx: 24, cap: 1425 }
+          - { job: J26, acct: '087448814821', idx: 25, cap: 1425 }
+          - { job: J27, acct: '908142069343', idx: 26, cap: 1425 }
+          - { job: J28, acct: '791299146659', idx: 27, cap: 1425 }
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: fleetprod/789729
+      - name: setup-python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: pip
+        run: python -m pip install --quiet --disable-pip-version-check boto3 botocore
+      - name: fire
+        env:
+          FLEETPROD_KEYS: ${{ secrets.FLEETPROD_KEYS }}
+          FLEETPROD_MODE: all
+          FLEETPROD_JOB: ${{ matrix.job }}
+          FLEETPROD_ACCT: ${{ matrix.acct }}
+          FLEETPROD_IDX: ${{ matrix.idx }}
+          FLEETPROD_T0: ${{ inputs.t0_epoch }}
+          FLEETPROD_FIRED_CAP: ${{ matrix.cap }}
+          FLEETPROD_OUT: out_fleetprod_789729_${{ matrix.job }}
+        run: python runner_fleetprod_789729.py 2>&1 | tee run_${{ matrix.job }}.log | tail -80
+      - name: artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fleetprod-789729-${{ matrix.job }}
+          path: |
+            out_fleetprod_789729_${{ matrix.job }}
+            run_${{ matrix.job }}.log
+          retention-days: 7
