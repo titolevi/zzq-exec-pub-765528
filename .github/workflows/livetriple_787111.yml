@@ -1,0 +1,30 @@
+name: livetriple
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  triple:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    environment: opscale
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: livetriple/787111
+      - name: deps
+        timeout-minutes: 6
+        run: python3 -m pip install --quiet -U 'boto3' 'botocore' 'aws-bedrock-token-generator'
+      - name: fire
+        timeout-minutes: 52
+        continue-on-error: true
+        env:
+          LIVETRIPLE_KEYS: ${{ secrets.LIVETRIPLE_KEYS }}
+        run: timeout 3000 python3 runner_livetriple_787111.py
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: livetriple-787111
+          path: out/
+          if-no-files-found: warn
