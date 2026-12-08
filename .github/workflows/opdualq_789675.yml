@@ -1,0 +1,55 @@
+name: opdualq
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: 'T0 epoch (absolute phase schedule)'
+        required: true
+permissions:
+  contents: read
+jobs:
+  opdualq:
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - job: J01
+            acct: '345594602684'
+            idx: '0'
+          - job: J02
+            acct: '343390803432'
+            idx: '1'
+          - job: J03
+            acct: '714834357022'
+            idx: '2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment: opscale
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: opdualq/789675
+      - name: deps
+        timeout-minutes: 8
+        run: python3 -m pip install --quiet 'boto3>=1.28' requests
+      - name: fire
+        timeout-minutes: 89
+        continue-on-error: true
+        env:
+          OPQDUAL_KEYS: ${{ secrets.OPQDUAL_KEYS }}
+          OPQDUAL_JOB: ${{ matrix.job }}
+          OPQDUAL_ACCT: ${{ matrix.acct }}
+          OPQDUAL_IDX: ${{ matrix.idx }}
+          OPQDUAL_T0: ${{ github.event.inputs.t0_epoch }}
+          OPQDUAL_OUT: out
+        run: |
+          ulimit -n 65535 || true
+          timeout 5310 python3 runner_opdualq_789675.py
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: opdualq-789675-${{ matrix.job }}
+          path: out/
+          if-no-files-found: warn
