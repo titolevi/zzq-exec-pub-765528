@@ -1,0 +1,96 @@
+name: regionpack_784034
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        required: false
+        type: string
+        default: "0"
+      arm_t0_epoch:
+        required: false
+        type: string
+        default: "0"
+permissions:
+  contents: read
+jobs:
+  fire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        include:
+          - { job: J01, acct: "180294197802", idx: "1", slot: "0" }
+          - { job: J02, acct: "088831659035", idx: "2", slot: "2" }
+          - { job: J03, acct: "079049956654", idx: "3", slot: "4" }
+          - { job: J04, acct: "078383102047", idx: "4", slot: "6" }
+          - { job: J05, acct: "082800947193", idx: "5", slot: "8" }
+          - { job: J06, acct: "207004411027", idx: "6", slot: "10" }
+          - { job: J07, acct: "353277056410", idx: "7", slot: "12" }
+          - { job: J08, acct: "329332896618", idx: "8", slot: "14" }
+    environment: opscale
+    env:
+      REGIONPACK_SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+      REGIONPACK_ARM_T0: ${{ github.event.inputs.arm_t0_epoch }}
+      REGIONPACK_ACCT: ${{ matrix.acct }}
+      REGIONPACK_JOB: ${{ matrix.job }}
+      REGIONPACK_IDX: ${{ matrix.idx }}
+      REGIONPACK_SLOT: ${{ matrix.slot }}
+      REGIONPACK_CELL_RATE: "0.9650"
+      REGIONPACK_T_ON: "300"
+      REGIONPACK_LADDER: "4:0,6:2100,8:4200"
+      REGIONPACK_LANES: "2"
+      REGIONPACK_OUT: out_regionpack_784034
+      REGIONPACK_RUN_ID: ${{ github.run_id }}
+      REGIONPACK_ARTIFACT: regionpack-784034-${{ matrix.job }}
+      REGIONPACK_KEYS: ${{ secrets.REGIONPACK_KEYS }}
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: regionpack/784034
+      - name: setup
+        run: |
+          python3 -m pip install --quiet --disable-pip-version-check boto3 botocore
+          python3 -c "import boto3,botocore;print('BOTO3',boto3.__version__,botocore.__version__)"
+      - name: preflight
+        run: timeout 300 python3 runner_regionpack_784034.py preflight
+      - name: selftest
+        run: timeout 180 python3 runner_regionpack_784034.py selftest
+      - name: dryfire
+        run: timeout 300 python3 runner_regionpack_784034.py dryfire
+      - name: wait1
+        timeout-minutes: 12
+        run: timeout 600 python3 runner_regionpack_784034.py wait || true
+      - name: wait2
+        timeout-minutes: 12
+        run: timeout 600 python3 runner_regionpack_784034.py wait || true
+      - name: wait3
+        timeout-minutes: 12
+        run: timeout 600 python3 runner_regionpack_784034.py wait || true
+      - name: wait4
+        timeout-minutes: 12
+        run: timeout 600 python3 runner_regionpack_784034.py wait || true
+      - name: wait5
+        timeout-minutes: 12
+        run: timeout 600 python3 runner_regionpack_784034.py wait || true
+      - name: wait6
+        timeout-minutes: 12
+        run: timeout 600 python3 runner_regionpack_784034.py wait || true
+      - name: fire
+        timeout-minutes: 135
+        run: timeout 7800 python3 runner_regionpack_784034.py fire
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: regionpack-784034-${{ matrix.job }}
+          path: out_regionpack_784034/
+          if-no-files-found: warn
+          retention-days: 7
+      - name: finalize
+        if: always()
+        run: |
+          echo "FINALIZE"
+          ls -la out_regionpack_784034/ 2>/dev/null | tail -20 || true
