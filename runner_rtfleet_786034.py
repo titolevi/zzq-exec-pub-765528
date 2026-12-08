@@ -395,7 +395,7 @@ def main():
         snaps = [c.snap(T_ON) for c in cellsA]
         for s in snaps:
             s["rate_start"] = RATE_A if (a["acct"], s["region"]) not in bad_cell else 0.5
-            wave_row(dict(type="phase", phase="A", **s))
+            wave_row(dict(s, type="phase"))  # s already carries phase= (fix: no duplicate kw)
         result_cells["A"].extend([dict(s, phase="A") for s in snaps])
         # Phase B
         startB = startA + T_ON + T_OFF
@@ -417,12 +417,18 @@ def main():
         snaps = [c.snap(T_ON) for c in cellsB]
         for s in snaps:
             s["rate_start"] = RATE_B if (a["acct"], s["region"]) not in bad_cell else 0.5
-            wave_row(dict(type="phase", phase="B", **s))
+            wave_row(dict(s, type="phase"))  # s already carries phase= (fix: no duplicate kw)
         result_cells["B"].extend([dict(s, phase="B") for s in snaps])
+    def safe_phases(a, slot, idx):
+        try:
+            acct_phases(a, slot, idx)
+        except Exception:
+            wave_row(dict(type="fatal", where="phases", acct=a["acct"],
+                          msg=traceback.format_exc()[-800:]))
     t_soak0 = time.time()
     ths = []
     for i, a in enumerate(ACCOUNTS):
-        th = threading.Thread(target=acct_phases, args=(a, i * SLOT_STAGGER, i), daemon=True)
+        th = threading.Thread(target=safe_phases, args=(a, i * SLOT_STAGGER, i), daemon=True)
         th.start(); ths.append(th)
     [t.join(timeout=T_ON*2 + T_OFF + SLOT_STAGGER + 900) for t in ths]
     summary["stages"]["s3_s4_duty"] = result_cells
