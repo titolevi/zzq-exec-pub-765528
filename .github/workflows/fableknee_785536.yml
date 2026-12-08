@@ -1,0 +1,31 @@
+name: fableknee
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fableknee:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    environment: opscale
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fableknee/785536
+      - name: deps
+        timeout-minutes: 6
+        run: python3 -m pip install --quiet 'boto3>=1.28'
+      - name: fire
+        timeout-minutes: 62
+        continue-on-error: true
+        env:
+          SECRET_NAME: "FABLEKNEE_KEYS"
+          FABLEKNEE_KEYS: ${{ secrets.FABLEKNEE_KEYS }}
+        run: timeout 3420 python3 runner_fableknee_785536.py
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fableknee-785536
+          path: out/
+          if-no-files-found: warn
