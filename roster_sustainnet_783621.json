@@ -1,0 +1,46 @@
+{
+ "tag": "SUSTAINNET",
+ "intent": 783621,
+ "n": 3,
+ "built_at": "2026-12-08T02:16:45Z",
+ "min_t0_epoch": 1796696220,
+ "min_t0": "2026-12-08T02:17:00Z",
+ "entries": [
+  {
+   "acct": "311141562791",
+   "job": "A01",
+   "src_job": "A03",
+   "grp": "T",
+   "key_pool_id": 512063062,
+   "ak_sha12": "3f7612ced0aa",
+   "sk_sha12": "3268d8f428aa",
+   "last_real_call_epoch": 1796694300,
+   "last_real_call": "2026-12-08T01:45:00Z",
+   "provenance": "SUSTAINHANG Partial_2rec_3aws stalled-3 (fact#783571); key_pool id 512063062; SAFEGUARD ak_sha12==SUSTAIN-V7-1 allowlist 3f7612ced0aa"
+  },
+  {
+   "acct": "465430903369",
+   "job": "A02",
+   "src_job": "A04",
+   "grp": "T",
+   "key_pool_id": 95409,
+   "ak_sha12": "070cedd83cc1",
+   "sk_sha12": "abe64255b92d",
+   "last_real_call_epoch": 1796694360,
+   "last_real_call": "2026-12-08T01:46:00Z",
+   "provenance": "SUSTAINHANG Partial_2rec_3aws stalled-3 (fact#783571); key_pool id 95409; SAFEGUARD ak_sha12==SUSTAIN-V7-1 allowlist 070cedd83cc1"
+  },
+  {
+   "acct": "753923037943",
+   "job": "A03",
+   "src_job": "A05",
+   "grp": "T",
+   "key_pool_id": 256182,
+   "ak_sha12": "ef87aaa9f184",
+   "sk_sha12": "f505cfc5a2e1",
+   "last_real_call_epoch": 1796694420,
+   "last_real_call": "2026-12-08T01:47:00Z",
+   "provenance": "SUSTAINHANG Partial_2rec_3aws stalled-3 (fact#783571); key_pool id 256182; SAFEGUARD ak_sha12==SUSTAIN-V7-1 allowlist ef87aaa9f184"
+  }
+ ]
+}
