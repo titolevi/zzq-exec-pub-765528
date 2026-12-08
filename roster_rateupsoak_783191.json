@@ -1,0 +1,153 @@
+{
+ "built": "2026-12-08T00:45:03Z",
+ "source": "SUSTAIN-V7-1 (run 47873089165) 11/16 all-clean accounts via key_pool SAFEGUARD",
+ "excluded": {
+  "rategap_inflight": [
+   "345594602684",
+   "463399799432"
+  ],
+  "sustain_hang_retest": [
+   "210535333683",
+   "269142115505",
+   "311141562791",
+   "465430903369",
+   "753923037943"
+  ],
+  "scp_region_limited": [
+   "441833760958"
+  ]
+ },
+ "last_real_call_max_epoch": 1796688056.344,
+ "t0_candidate_epoch": 1796690820.0,
+ "entries": [
+  {
+   "acct": "294252701629",
+   "grp": "T",
+   "ak_sha12": "cb859ff702d8",
+   "sk_sha12": "84f6049a009c",
+   "key_pool_id": 152136,
+   "key_pool_status": "active",
+   "provenance": "SUSTAIN-V7-1 run 47873089165 clean 5/5 cycles p429=0 (11 of 16 all-clean); released",
+   "last_real_call": "2026-12-07T23:08:08Z",
+   "last_real_call_epoch": 1796684888.343
+  },
+  {
+   "acct": "394166652127",
+   "grp": "T",
+   "ak_sha12": "e28586e9c1e6",
+   "sk_sha12": "0d304cf7a606",
+   "key_pool_id": 256116,
+   "key_pool_status": "active",
+   "provenance": "SUSTAIN-V7-1 run 47873089165 clean 5/5 cycles p429=0 (11 of 16 all-clean); released",
+   "last_real_call": "2026-12-07T23:16:15Z",
+   "last_real_call_epoch": 1796685375.345
+  },
+  {
+   "acct": "421316023183",
+   "grp": "T",
+   "ak_sha12": "a19f2e1dad79",
+   "sk_sha12": "3118b8bb463c",
+   "key_pool_id": 255974,
+   "key_pool_status": "active",
+   "provenance": "SUSTAIN-V7-1 run 47873089165 clean 5/5 cycles p429=0 (11 of 16 all-clean); released",
+   "last_real_call": "2026-12-07T23:20:19Z",
+   "last_real_call_epoch": 1796685619.343
+  },
+  {
+   "acct": "443837267534",
+   "grp": "T",
+   "ak_sha12": "96939f2e4286",
+   "sk_sha12": "c3cc629e74ed",
+   "key_pool_id": 255984,
+   "key_pool_status": "active",
+   "provenance": "SUSTAIN-V7-1 run 47873089165 clean 5/5 cycles p429=0 (11 of 16 all-clean); released",
+   "last_real_call": "2026-12-07T23:24:22Z",
+   "last_real_call_epoch": 1796685862.342
+  },
+  {
+   "acct": "672473097099",
+   "grp": "T",
+   "ak_sha12": "0f4d26423140",
+   "sk_sha12": "02efd3f59f05",
+   "key_pool_id": 256189,
+   "key_pool_status": "live",
+   "provenance": "SUSTAIN-V7-1 run 47873089165 clean 5/5 cycles p429=0 (11 of 16 all-clean); released",
+   "last_real_call": "2026-12-07T23:32:30Z",
+   "last_real_call_epoch": 1796686350.344
+  },
+  {
+   "acct": "711726831111",
+   "grp": "T",
+   "ak_sha12": "09df23d70e9a",
+   "sk_sha12": "25d84dd748ad",
+   "key_pool_id": 18626,
+   "key_pool_status": "live",
+   "provenance": "SUSTAIN-V7-1 run 47873089165 clean 5/5 cycles p429=0 (11 of 16 all-clean); released",
+   "last_real_call": "2026-12-07T23:36:34Z",
+   "last_real_call_epoch": 1796686594.344
+  },
+  {
+   "acct": "729771590957",
+   "grp": "T",
+   "ak_sha12": "abb8f3063062",
+   "sk_sha12": "b9cbb86c5268",
+   "key_pool_id": 95394,
+   "key_pool_status": "live",
+   "provenance": "SUSTAIN-V7-1 run 47873089165 clean 5/5 cycles p429=0 (11 of 16 all-clean); released",
+   "last_real_call": "2026-12-07T23:40:38Z",
+   "last_real_call_epoch": 1796686838.345
+  },
+  {
+   "acct": "742926228303",
+   "grp": "T",
+   "ak_sha12": "90841356e75d",
+   "sk_sha12": "f06b8948325a",
+   "key_pool_id": 255978,
+   "key_pool_status": "active",
+   "provenance": "SUSTAIN-V7-1 run 47873089165 clean 5/5 cycles p429=0 (11 of 16 all-clean); released",
+   "last_real_call": "2026-12-07T23:44:41Z",
+   "last_real_call_epoch": 1796687081.345
+  },
+  {
+   "acct": "851725394797",
+   "grp": "T",
+   "ak_sha12": "eebddb47aab4",
+   "sk_sha12": "d6d04460646e",
+   "key_pool_id": 255993,
+   "key_pool_status": "live",
+   "provenance": "SUSTAIN-V7-1 run 47873089165 clean 5/5 cycles p429=0 (11 of 16 all-clean); released",
+   "last_real_call": "2026-12-07T23:52:49Z",
+   "last_real_call_epoch": 1796687569.342
+  },
+  {
+   "acct": "943818144219",
+   "grp": "T",
+   "ak_sha12": "4847e83295e0",
+   "sk_sha12": "9decbee958c1",
+   "key_pool_id": 255965,
+   "key_pool_status": "active",
+   "provenance": "SUSTAIN-V7-1 run 47873089165 clean 5/5 cycles p429=0 (11 of 16 all-clean); released",
+   "last_real_call": "2026-12-07T23:56:52Z",
+   "last_real_call_epoch": 1796687812.342
+  },
+  {
+   "acct": "984050800834",
+   "grp": "T",
+   "ak_sha12": "73a856ec16c5",
+   "sk_sha12": "5baed4799bff",
+   "key_pool_id": 256054,
+   "key_pool_status": "active",
+   "provenance": "SUSTAIN-V7-1 run 47873089165 clean 5/5 cycles p429=0 (11 of 16 all-clean); released",
+   "last_real_call": "2026-12-08T00:00:56Z",
+   "last_real_call_epoch": 1796688056.344
+  }
+ ],
+ "arm": {
+  "rate_per_cell": 0.965,
+  "regions": 8,
+  "t_on": 300,
+  "period": 2100,
+  "cycles": 5,
+  "t_off": 1800
+ }
+}
