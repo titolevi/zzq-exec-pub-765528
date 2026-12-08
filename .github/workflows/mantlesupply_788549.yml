@@ -1,0 +1,32 @@
+name: mantlesupply
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mantlesupply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    environment: opscale
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: mantlesupply/788549
+      - name: deps
+        timeout-minutes: 8
+        run: python3 -m pip install --quiet requests
+      - name: fire
+        timeout-minutes: 90
+        continue-on-error: true
+        env:
+          MANTLESUPPLY_KEYS: ${{ secrets.MANTLESUPPLY_KEYS }}
+        run: |
+          ulimit -n 65535 || true
+          timeout 3300 python3 runner_mantlesupply_788549.py
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mantlesupply-788549
+          path: out/
+          if-no-files-found: warn
