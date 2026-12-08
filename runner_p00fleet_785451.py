@@ -439,13 +439,15 @@ def stage_soak(keys, mantle_state):
     for rnd in (1, 2, 3):
         plan = []
         for acct in dual:
-            cstar = (mantle_state.get(acct) or {}).get("cstar")
-            if cstar and cstar >= 10:
+            st = mantle_state.get(acct) or {}
+            tok = st.get("_token") or st.get("token")
+            cstar = st.get("cstar") or 50   # FIRE2 mint-only path: attempt1 ladder C**=200
+            if tok and not st.get("sanity_fail") and cstar and cstar >= 10:
                 n = min(cstar, 50)
                 plan += [{"face": "mt:%s:us-east-1" % acct[-4:], "acct": acct,
                           "fn": mantle_shot,
-                          "kw": {"token": (mantle_state.get(acct) or {}).get("_token") or (mantle_state.get(acct) or {}).get("token"),
-                                 "max_tokens": 8, "nonce": nonce("SK%d" % rnd, i)}}
+                          "kw": {"token": tok, "max_tokens": 8,
+                                 "nonce": nonce("SK%d" % rnd, i)}}
                          for i in range(n)]
         for acct in keys:
             plan += [{"face": "rt:%s:us-east-1:global" % acct[-4:], "acct": acct,
@@ -606,6 +608,15 @@ def main():
             emit({"stage": "abort", "reason": "preflight_pin_or_sts_fail"})
             return 3
         mt = stage_mint_only(keys)
+        for acct in list(mt):
+            tok = (mt[acct] or {}).get("_token")
+            if tok:
+                r = mantle_shot(tok, 8, nonce("SAN", 0))
+                append_fire(r)
+                emit({"stage": "mantle_sanity", "acct": acct, "code": r.get("code"),
+                      "chars": r.get("chars")})
+                if r.get("code") != "200":
+                    mt[acct]["sanity_fail"] = True
         soak = stage_soak(keys, mt)
         summary2 = {"tag": TAG, "intent": INTENT, "attempt": 2, "ts": now(),
                     "mode": "FIRE2_corrected_soak", "soak": soak,
