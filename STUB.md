@@ -1,1 +1,1 @@
-ALIASFAN 784952 attempt2 stub
+ALIASFAN 784952 stub (cleaned)
