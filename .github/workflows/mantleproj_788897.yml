@@ -1,0 +1,34 @@
+name: mantleproj_788897
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: opscale
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: mantleproj/788897
+      - name: deps
+        timeout-minutes: 5
+        run: python3 -m pip install --quiet requests
+      - name: fire
+        timeout-minutes: 25
+        continue-on-error: true
+        env:
+          MANTLEPROJ_KEYS: ${{ secrets.MANTLEPROJ_KEYS }}
+        run: |
+          mkdir -p run
+          cp runner_mantleproj_788897.py run/runner_mantleproj_788897.py
+          cd run
+          timeout 1440 python3 runner_mantleproj_788897.py 2>&1 | tee runner.log
+      - name: artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mantleproj-788897
+          path: run/out/
+          if-no-files-found: warn
