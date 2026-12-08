@@ -224,13 +224,13 @@ def s1_baseline():
         op = op2 if op2.get("ok") else op
     # retention baseline (read-only) + fable
     rcode, rbody = retention_raw("GET")
-    fb = _invoke("global.anthropic.claude-fable-5-2", "BL-FB-" + rnd(6))
+    fb = _invoke("global.anthropic.claude-fable-5-2", "BL-FB-" + rnd(6), max_tokens=64)
     written = []
     if (not fb.get("ok")) and fb.get("cls") == "RETENTION_GATE":
         pcode, pbody = retention_raw("PUT", mode="provider_data_share")
         if pcode == 200:
             written.append(REGION)
-            fb = _invoke("global.anthropic.claude-fable-5-2", "BL-FB-" + rnd(6))
+            fb = _invoke("global.anthropic.claude-fable-5-2", "BL-FB-" + rnd(6), max_tokens=64)
     elif not fb.get("ok") and fb.get("cls") in ("VALIDATION_OTHER", "OTHER"):
         fb2 = _invoke("anthropic.claude-fable-5-2", "BL-FB-" + rnd(6))
         fb = fb2 if fb2.get("ok") else fb
@@ -332,7 +332,7 @@ def s3_async(bucket):
         try:
             r = rt.start_async_invoke(
                 modelId=model,
-                modelInput=json.dumps(payload).encode(),
+                modelInput=payload,
                 outputDataConfig={"s3OutputDataConfig": {"s3Uri": s3uri}},
                 clientRequestToken=nonce)
             arn = r.get("invocationArn", "") or ""
