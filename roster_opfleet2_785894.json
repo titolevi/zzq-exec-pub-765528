@@ -1,0 +1,153 @@
+{
+ "intent": 785894,
+ "tag": "OPFLEET2",
+ "built_utc": "2026-12-08T08:31:17Z",
+ "entries": [
+  {
+   "job": "J01",
+   "acct": "180294197802",
+   "key_pool_id": 95399,
+   "ak_sha12": "be2fa3cb8aea",
+   "sk_sha12": "72ed37180f8c",
+   "grp": "M",
+   "status": "live",
+   "provenance": "mergefleet i785065 J01"
+  },
+  {
+   "job": "J02",
+   "acct": "088831659035",
+   "key_pool_id": 255997,
+   "ak_sha12": "fcc6fbf09679",
+   "sk_sha12": "93a29d583133",
+   "grp": "M",
+   "status": "live",
+   "provenance": "mergefleet i785065 J02"
+  },
+  {
+   "job": "J03",
+   "acct": "079049956654",
+   "key_pool_id": 33002,
+   "ak_sha12": "292739ad69d1",
+   "sk_sha12": "a728190e3199",
+   "grp": "M",
+   "status": "live",
+   "provenance": "mergefleet i785065 J03"
+  },
+  {
+   "job": "J04",
+   "acct": "078383102047",
+   "key_pool_id": 208009,
+   "ak_sha12": "ec5d997729a9",
+   "sk_sha12": "607f67e1973a",
+   "grp": "M",
+   "status": "active",
+   "provenance": "mergefleet i785065 J04"
+  },
+  {
+   "job": "J05",
+   "acct": "082800947193",
+   "key_pool_id": 255979,
+   "ak_sha12": "ea1bb1e45ba5",
+   "sk_sha12": "3cd2ff43f937",
+   "grp": "M",
+   "status": "active",
+   "provenance": "mergefleet i785065 J05"
+  },
+  {
+   "job": "J06",
+   "acct": "207004411027",
+   "key_pool_id": 256126,
+   "ak_sha12": "f6c538bf90a4",
+   "sk_sha12": "5b9ce9e56474",
+   "grp": "M",
+   "status": "live",
+   "provenance": "mergefleet i785065 J06"
+  },
+  {
+   "job": "J07",
+   "acct": "353277056410",
+   "key_pool_id": 256128,
+   "ak_sha12": "5809a654e035",
+   "sk_sha12": "f1cdcc971116",
+   "grp": "M",
+   "status": "active",
+   "provenance": "mergefleet i785065 J07"
+  },
+  {
+   "job": "J08",
+   "acct": "329332896618",
+   "key_pool_id": 512063513,
+   "ak_sha12": "5e530a83f737",
+   "sk_sha12": "5eb8cf965e26",
+   "grp": "M",
+   "status": "unknown",
+   "provenance": "mergefleet i785065 J08"
+  },
+  {
+   "job": "N01",
+   "acct": "809575175701",
+   "key_pool_id": 256168,
+   "ak_sha12": "e59f234d5068",
+   "sk_sha12": "d2ef5b413865",
+   "grp": "N",
+   "status": "live",
+   "provenance": "mantlemkt i785621 / mantletiera i785368 (AdministratorAccess, OP-200)"
+  },
+  {
+   "job": "N02",
+   "acct": "421316023183",
+   "key_pool_id": 95393,
+   "ak_sha12": "a19f2e1dad79",
+   "sk_sha12": "3118b8bb463c",
+   "grp": "N",
+   "status": "live",
+   "provenance": "mantlemkt i785621 / mantletiera i785368 (OP-200)"
+  },
+  {
+   "job": "N03",
+   "acct": "851725394797",
+   "key_pool_id": 255993,
+   "ak_sha12": "eebddb47aab4",
+   "sk_sha12": "d6d04460646e",
+   "grp": "N",
+   "status": "live",
+   "provenance": "mantlemkt i785621 / opcap i784645 (OP-200)"
+  },
+  {
+   "job": "N04",
+   "acct": "227859502605",
+   "key_pool_id": 512055720,
+   "ak_sha12": "7765b68f13d7",
+   "sk_sha12": "1c08b62b06d3",
+   "grp": "N",
+   "status": "unknown",
+   "provenance": "opcap i784645 J01 gold root (OP-only tier-a, OP-200)"
+  },
+  {
+   "job": "N05",
+   "acct": "394166652127",
+   "key_pool_id": 256116,
+   "ak_sha12": "e28586e9c1e6",
+   "sk_sha12": "0d304cf7a606",
+   "grp": "N",
+   "status": "active",
+   "provenance": "opcap i784645 J03 (dual, OP-200)"
+  }
+ ],
+ "problems": [],
+ "n": 13,
+ "regions_new": [
+  "eu-west-1",
+  "eu-central-1",
+  "us-east-2",
+  "ca-central-1"
+ ],
+ "regions_proven_5": [
+  "us-east-1",
+  "us-west-2",
+  "eu-west-2",
+  "eu-west-3",
+  "sa-east-1"
+ ],
+ "gate_model": "anthropic.claude-opus-5-5"
+}
