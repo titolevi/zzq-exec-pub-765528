@@ -1,0 +1,32 @@
+name: op895
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  op895:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    environment: opscale
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: op895/786727
+      - name: deps
+        timeout-minutes: 6
+        run: python3 -m pip install --quiet 'boto3>=1.28'
+      - name: fire
+        timeout-minutes: 62
+        continue-on-error: true
+        env:
+          SECRET_NAME: "OP895_KEYS"
+          OP895_KEYS: ${{ secrets.OP895_KEYS }}
+          OUTDIR: out
+        run: timeout 3500 python3 runner_op895_786727.py
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: op895-786727
+          path: out/
+          if-no-files-found: warn
