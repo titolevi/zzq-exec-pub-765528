@@ -1,0 +1,43 @@
+name: opcap_784645
+# B2-OPCAP-1 (intent 784645): OptimizePrompt concurrency ladder (2->5->10->20, us-west-2)
+# + same-account InvokeModel probe/cross + read-only CE billing. One job per account.
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: "sync T0 (unix epoch, informational)"
+        required: false
+        default: ""
+jobs:
+  fire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - { job: J01, acct: "227859502605" }
+          - { job: J02, acct: "394166652127" }
+          - { job: J03, acct: "851725394797" }
+    environment: opscale
+    env:
+      OPCAP_ACCT: ${{ matrix.acct }}
+      OPCAP_JOB: ${{ matrix.job }}
+      OPCAP_OUT: out_opcap_784645
+      OPCAP_RUN_ID: ${{ github.run_id }}
+      OPCAP_KEYS: ${{ secrets.OPCAP_KEYS }}
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: opcap/784645
+      - name: fire
+        timeout-minutes: 25
+        run: python3 runner_opcap_784645.py fire
+      - name: artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: opcap-784645-${{ matrix.job }}
+          path: out_opcap_784645/
