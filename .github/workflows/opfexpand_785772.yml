@@ -1,0 +1,92 @@
+name: opfexpand_785772
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: opfexpand-785772
+  cancel-in-progress: false
+jobs:
+  fire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    environment: opscale
+    strategy:
+      fail-fast: false
+      max-parallel: 13
+      matrix:
+        include:
+          - { job: J01, acct: '180294197802', grp: M }
+          - { job: J02, acct: '088831659035', grp: M }
+          - { job: J03, acct: '079049956654', grp: M }
+          - { job: J04, acct: '078383102047', grp: M }
+          - { job: J05, acct: '082800947193', grp: M }
+          - { job: J06, acct: '207004411027', grp: M }
+          - { job: J07, acct: '353277056410', grp: M }
+          - { job: J08, acct: '329332896618', grp: M }
+          - { job: N01, acct: '809575175701', grp: N }
+          - { job: N02, acct: '421316023183', grp: N }
+          - { job: N03, acct: '851725394797', grp: N }
+          - { job: N04, acct: '227859502605', grp: N }
+          - { job: N05, acct: '394166652127', grp: N }
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: opfexpand/785772
+      - name: setup-python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: pip
+        run: python -m pip install --quiet --disable-pip-version-check boto3 botocore
+      - name: fire
+        env:
+          OPFEXPAND_KEYS: ${{ secrets.OPFEXPAND_KEYS }}
+          OPFEXPAND_MODE: acct
+          OPFEXPAND_JOB: ${{ matrix.job }}
+          OPFEXPAND_ACCT: ${{ matrix.acct }}
+          OPFEXPAND_GRP: ${{ matrix.grp }}
+          OPFEXPAND_OUT: out_opfexpand_785772_${{ matrix.job }}
+        run: python runner_opfexpand_785772.py 2>&1 | tee run_${{ matrix.job }}.log | tail -50
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: opfexpand-785772-${{ matrix.job }}
+          path: |
+            out_opfexpand_785772_${{ matrix.job }}
+            run_${{ matrix.job }}.log
+          if-no-files-found: warn
+  farm:
+    needs: fire
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: opscale
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: opfexpand/785772
+      - name: setup-python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: pip
+        run: python -m pip install --quiet --disable-pip-version-check boto3 botocore
+      - name: farmwave
+        env:
+          OPFEXPAND_KEYS: ${{ secrets.OPFEXPAND_KEYS }}
+          OPFEXPAND_MODE: farm
+          OPFEXPAND_OUT: out_opfexpand_785772_FARM
+        run: python runner_opfexpand_785772.py 2>&1 | tee run_FARM.log | tail -50
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: opfexpand-785772-FARM
+          path: |
+            out_opfexpand_785772_FARM
+            run_FARM.log
+          if-no-files-found: warn
