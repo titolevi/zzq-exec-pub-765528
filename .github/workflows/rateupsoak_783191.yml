@@ -1,0 +1,90 @@
+name: rateupsoak_783191
+# B2-SUSTAIN-RATEUP-SOAK-1 (intent 783191): 11 SUSTAIN-V7-1 all-clean accounts x v7 8 regions
+# x 1 lane @0.9650 att/s/cell x 300s burst, T_off=1800s, 5 cycles (PERIOD=2100s), slot-staggered.
+# Kernel: sustainv7 cycles + PACK-1B timeout fix (read_timeout=30 / retry once / timeout columns)
+# + lane-level dynamic ISE health gate (fact#782678). One GH job per account, single dispatch.
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: "absolute sync T0 (unix epoch)"
+        required: false
+        default: ""
+      arm_t0_epoch:
+        description: "absolute arm T0 (unix epoch)"
+        required: false
+        default: ""
+jobs:
+  fire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      max-parallel: 11
+      matrix:
+        include:
+          - { job: S01, acct: "294252701629", slot: 0 }
+          - { job: S02, acct: "394166652127", slot: 190 }
+          - { job: S03, acct: "421316023183", slot: 381 }
+          - { job: S04, acct: "443837267534", slot: 572 }
+          - { job: S05, acct: "672473097099", slot: 763 }
+          - { job: S06, acct: "711726831111", slot: 954 }
+          - { job: S07, acct: "729771590957", slot: 1145 }
+          - { job: S08, acct: "742926228303", slot: 1336 }
+          - { job: S09, acct: "851725394797", slot: 1527 }
+          - { job: S10, acct: "943818144219", slot: 1718 }
+          - { job: S11, acct: "984050800834", slot: 1909 }
+    environment: opscale
+    env:
+      RATEUPSOAK_SYNC_T0: ${{ github.event.inputs.t0_epoch }}
+      RATEUPSOAK_ARM_T0: ${{ github.event.inputs.arm_t0_epoch }}
+      RATEUPSOAK_ACCT: ${{ matrix.acct }}
+      RATEUPSOAK_JOB: ${{ matrix.job }}
+      RATEUPSOAK_SLOT: ${{ matrix.slot }}
+      RATEUPSOAK_WAVE: "1"
+      RATEUPSOAK_OVERLOAD: "0"
+      RATEUPSOAK_PROBE: "0"
+      RATEUPSOAK_CELL_RATE: "0.9650"
+      RATEUPSOAK_T_ON: "300"
+      RATEUPSOAK_PERIOD: "2100"
+      RATEUPSOAK_CYCLES: "5"
+      RATEUPSOAK_LANES: "1"
+      RATEUPSOAK_OUT: out_rateupsoak_783191
+      RATEUPSOAK_RUN_ID: ${{ github.run_id }}
+      RATEUPSOAK_ARTIFACT: rateupsoak-783191-${{ matrix.job }}
+      RATEUPSOAK_KEYS: ${{ secrets.RATEUPSOAK_KEYS }}
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: rateupsoak/783191
+      - name: preflight
+        run: python3 runner_rateupsoak_783191.py preflight
+      - name: selftest
+        run: python3 runner_rateupsoak_783191.py selftest
+      - name: dryfire
+        run: python3 runner_rateupsoak_783191.py dryfire
+      - name: wait1
+        timeout-minutes: 12
+        run: python3 runner_rateupsoak_783191.py wait || true
+      - name: wait2
+        timeout-minutes: 12
+        run: python3 runner_rateupsoak_783191.py wait || true
+      - name: wait3
+        timeout-minutes: 12
+        run: python3 runner_rateupsoak_783191.py wait || true
+      - name: wait4
+        timeout-minutes: 12
+        run: python3 runner_rateupsoak_783191.py wait || true
+      - name: wait5
+        timeout-minutes: 12
+        run: python3 runner_rateupsoak_783191.py wait || true
+      - name: fire
+        timeout-minutes: 240
+        run: python3 runner_rateupsoak_783191.py fire
+      - name: artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rateupsoak-783191-${{ matrix.job }}
+          path: out_rateupsoak_783191/
