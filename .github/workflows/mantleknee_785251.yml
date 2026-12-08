@@ -1,6 +1,11 @@
 name: mantleknee
 on:
   workflow_dispatch:
+    inputs:
+      phase:
+        description: "FIRE or FIRE2"
+        required: false
+        default: "FIRE"
 permissions:
   contents: read
 jobs:
@@ -21,7 +26,7 @@ jobs:
         env:
           SECRET_NAME: "MANTLEKNEE_KEYS"
           MANTLEKNEE_KEYS: ${{ secrets.MANTLEKNEE_KEYS }}
-        run: timeout 3420 python3 runner_mantleknee_785251.py FIRE
+        run: timeout 3420 python3 runner_mantleknee_785251.py ${{ github.event.inputs.phase || 'FIRE' }}
       - name: upload
         if: always()
         uses: actions/upload-artifact@v4
