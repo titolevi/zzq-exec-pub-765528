@@ -1,0 +1,31 @@
+name: fable895
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fable895:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    environment: opscale
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fable895/785801
+      - name: deps
+        timeout-minutes: 6
+        run: python3 -m pip install --quiet 'boto3>=1.28'
+      - name: fire
+        timeout-minutes: 62
+        continue-on-error: true
+        env:
+          SECRET_NAME: "FABLE895_KEYS"
+          FABLE895_KEYS: ${{ secrets.FABLE895_KEYS }}
+        run: timeout 3420 python3 runner_fable895_785801.py
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fable895-785801
+          path: out/
+          if-no-files-found: warn
