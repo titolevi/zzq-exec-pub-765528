@@ -104,6 +104,7 @@ def parse_op_resp(r):
 
 
 def main():
+    global SHOTS
     os.makedirs(OUT, exist_ok=True)
     import boto3
     from botocore.config import Config
