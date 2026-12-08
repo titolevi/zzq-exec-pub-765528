@@ -1,0 +1,63 @@
+name: opknee2
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: 'T0 epoch (absolute phase schedule)'
+        required: true
+permissions:
+  contents: read
+jobs:
+  opknee2:
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - job: J01
+            acct: '711726831111'
+            idx: '0'
+            role: 'LC'
+          - job: J02
+            acct: '087448814821'
+            idx: '1'
+            role: 'LC'
+          - job: J03
+            acct: '908142069343'
+            idx: '2'
+            role: 'L'
+          - job: J04
+            acct: '791299146659'
+            idx: '3'
+            role: 'L'
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    environment: opscale
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: opknee2/788796
+      - name: deps
+        timeout-minutes: 8
+        run: python3 -m pip install --quiet 'boto3>=1.28' requests
+      - name: fire
+        timeout-minutes: 65
+        continue-on-error: true
+        env:
+          OPKNEE2_KEYS: ${{ secrets.OPKNEE2_KEYS }}
+          OPKNEE2_JOB: ${{ matrix.job }}
+          OPKNEE2_ACCT: ${{ matrix.acct }}
+          OPKNEE2_IDX: ${{ matrix.idx }}
+          OPKNEE2_ROLE: ${{ matrix.role }}
+          OPKNEE2_T0: ${{ github.event.inputs.t0_epoch }}
+          OPKNEE2_OUT: out
+        run: |
+          ulimit -n 65535 || true
+          timeout 3300 python3 runner_opknee2_788796.py
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: opknee2-788796-${{ matrix.job }}
+          path: out/
+          if-no-files-found: warn
