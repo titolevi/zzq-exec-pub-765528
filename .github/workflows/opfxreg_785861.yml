@@ -1,0 +1,42 @@
+name: opfxreg_785861
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: "T0 epoch (informational)"
+        required: false
+        default: "0"
+jobs:
+  opfxreg:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    environment: opscale
+    env:
+      OPFXREG_OUT: out_opfxreg_785861
+      OPFXREG_KEYS: ${{ secrets.OPFXREG_KEYS }}
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        timeout-minutes: 5
+        with:
+          ref: opfxreg/785861
+      - name: python
+        uses: actions/setup-python@v5
+        timeout-minutes: 5
+        with:
+          python-version: "3.11"
+      - name: deps
+        timeout-minutes: 8
+        run: pip install boto3
+      - name: run
+        timeout-minutes: 70
+        run: python3 runner_opfxreg_785861.py
+      - name: upload
+        if: always()
+        timeout-minutes: 5
+        uses: actions/upload-artifact@v4
+        with:
+          name: opfxreg-785861
+          path: out_opfxreg_785861
+          if-no-files-found: warn
