@@ -119,8 +119,11 @@ class Runner:
     def __init__(self):
         self.idx = int(os.environ.get("OPCHARS_IDX", "0"))
         self.creds = json.loads(os.environ["OPCHARS_KEYS"])["creds"]
-        self.me = next(c for c in self.creds if c["acct"] == os.environ.get("OPCHARS_ACCT") or False) \
-            if os.environ.get("OPCHARS_ACCT") else self.creds[self.idx]
+        want = str(os.environ.get("OPCHARS_ACCT", "")).strip()
+        picked = [c for c in self.creds if want and str(c["acct"]) == want]
+        if not picked and want:
+            raise SystemExit("ACCT_NOT_IN_SEALED %s" % want)
+        self.me = picked[0] if picked else self.creds[self.idx]
         self.out = os.environ.get("OPCHARS_OUT", "out_opchars_786829_J%02d" % self.idx)
         os.makedirs(self.out, exist_ok=True)
         self.fh = open(os.path.join(self.out, "fires.jsonl"), "a")
