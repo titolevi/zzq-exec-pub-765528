@@ -662,7 +662,7 @@ def cmd_selftest():
     chk("t_off", abs(T_OFF - 1800.0) < 1e-9, "t_off=%s" % T_OFF)
     chk("keepalive", KEEPALIVE_N >= 1 and KEEPALIVE_N <= 5, "ka=%d" % KEEPALIVE_N)
     chk("idx", 1 <= IDX <= 8, "idx=%d" % IDX)
-    chk("slot", 0 <= SLOT < 120, "slot=%.1f" % SLOT)
+    chk("slot", 0 <= SLOT <= 900 and SLOT % 30 == 0, "slot=%.1f" % SLOT)
     chk("health_gate", (H_WIN >= 6 and H_MIN >= 3 and H_MINHITS >= 2 and 0 < H_TRIP <= 1.0
                         and 30.0 <= H_COOL <= 600.0), "win=%d min=%d hits=%d trip=%.2f cool=%.0f"
         % (H_WIN, H_MIN, H_MINHITS, H_TRIP, H_COOL))
