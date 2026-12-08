@@ -18,7 +18,7 @@ jobs:
       - name: preflight
         timeout-minutes: 5
         env:
-          SYNC_T0: "1796723504"
+          SYNC_T0: "1796723642"
           SECRET_NAME: "ABSKMINT_KEYS"
           ABSKMINT_KEYS: ${{ secrets.ABSKMINT_KEYS }}
         run: python3 runner_abskmint_786304.py PREFLIGHT
@@ -26,7 +26,7 @@ jobs:
         timeout-minutes: 14
         continue-on-error: true
         env:
-          SYNC_T0: "1796723504"
+          SYNC_T0: "1796723642"
           SECRET_NAME: "ABSKMINT_KEYS"
           ABSKMINT_KEYS: ${{ secrets.ABSKMINT_KEYS }}
         run: timeout 720 python3 runner_abskmint_786304.py FIRE
@@ -35,7 +35,7 @@ jobs:
         continue-on-error: true
         timeout-minutes: 5
         env:
-          SYNC_T0: "1796723504"
+          SYNC_T0: "1796723642"
           SECRET_NAME: "ABSKMINT_KEYS"
           ABSKMINT_KEYS: ${{ secrets.ABSKMINT_KEYS }}
         run: python3 runner_abskmint_786304.py SUM
