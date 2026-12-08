@@ -1,1 +1,1 @@
-asyncinv/785302 namespace. Placeholder only.
+ASYNCINV 785302 stub
