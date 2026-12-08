@@ -27,7 +27,7 @@ jobs:
         env:
           SECRET_NAME: "MANTLEHEAD_KEYS"
           MANTLEHEAD_KEYS: ${{ secrets.MANTLEHEAD_KEYS }}
-        run: timeout 3300 python3 runner_mantlehead_785081.py FIRE
+        run: timeout 3300 python3 runner_mantlehead_785081.py SOAK3
       - name: sum
         if: always()
         continue-on-error: true
