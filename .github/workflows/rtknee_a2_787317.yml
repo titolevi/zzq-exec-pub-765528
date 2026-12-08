@@ -1,0 +1,30 @@
+name: rtknee-a2
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rtknee-a2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    environment: opscale
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: rtknee/787317
+      - name: deps
+        timeout-minutes: 6
+        run: python3 -m pip install --quiet 'boto3>=1.28'
+      - name: fire
+        timeout-minutes: 65
+        continue-on-error: true
+        env:
+          RTKNEE_KEYS: ${{ secrets.RTKNEE_KEYS }}
+        run: timeout 3300 python3 runner_rtknee_a2_787317.py fire
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rtknee-787317-a2
+          path: out2/
+          if-no-files-found: warn
