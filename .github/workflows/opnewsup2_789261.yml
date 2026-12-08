@@ -1,0 +1,52 @@
+name: opnewsup2
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: 'T0 epoch (absolute phase schedule)'
+        required: true
+permissions:
+  contents: read
+jobs:
+  opnewsup:
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - job: J01
+            acct: '343390803432'
+            idx: '0'
+          - job: J02
+            acct: '714834357022'
+            idx: '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: opscale
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: opnewsup2/789261
+      - name: deps
+        timeout-minutes: 8
+        run: python3 -m pip install --quiet 'boto3>=1.28' requests
+      - name: fire
+        timeout-minutes: 50
+        continue-on-error: true
+        env:
+          OPNEWSUP2_KEYS: ${{ secrets.OPNEWSUP2_KEYS }}
+          OPNEWSUP2_JOB: ${{ matrix.job }}
+          OPNEWSUP2_ACCT: ${{ matrix.acct }}
+          OPNEWSUP2_IDX: ${{ matrix.idx }}
+          OPNEWSUP2_T0: ${{ github.event.inputs.t0_epoch }}
+          OPNEWSUP2_OUT: out
+        run: |
+          ulimit -n 65535 || true
+          timeout 2905 python3 runner_opnewsup2_789261.py
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: opnewsup2-789261-${{ matrix.job }}
+          path: out/
+          if-no-files-found: warn
