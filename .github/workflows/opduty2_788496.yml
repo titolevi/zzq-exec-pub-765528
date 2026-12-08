@@ -1,0 +1,56 @@
+name: opduty2_788496
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: 'epoch seconds for phase T0'
+        required: false
+        default: '0'
+permissions:
+  contents: read
+concurrency:
+  group: opduty2-788496
+  cancel-in-progress: false
+jobs:
+  acct:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    environment: opscale
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - { job: J01, acct: '847644790717', idx: 0 }
+          - { job: J02, acct: '980413424150', idx: 1 }
+          - { job: J03, acct: '407445494438', idx: 2 }
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: opduty2/788496
+      - name: setup-python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: pip
+        run: python -m pip install --quiet --disable-pip-version-check boto3 botocore
+      - name: fire
+        env:
+          OPDUTY2_KEYS: ${{ secrets.OPDUTY2_KEYS }}
+          OPDUTY2_MODE: all
+          OPDUTY2_JOB: ${{ matrix.job }}
+          OPDUTY2_ACCT: ${{ matrix.acct }}
+          OPDUTY2_IDX: ${{ matrix.idx }}
+          OPDUTY2_T0: ${{ inputs.t0_epoch }}
+          OPDUTY2_FIRED_CAP: '10000'
+          OPDUTY2_OUT: out_opduty2_788496_${{ matrix.job }}
+        run: python runner_opduty2_788496.py 2>&1 | tee run_${{ matrix.job }}.log | tail -80
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: opduty2-788496-${{ matrix.job }}
+          path: |
+            out_opduty2_788496_${{ matrix.job }}
+            run_${{ matrix.job }}.log
