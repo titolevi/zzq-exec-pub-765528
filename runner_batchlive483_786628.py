@@ -12,7 +12,7 @@ import boto3
 from botocore.config import Config
 from botocore.exceptions import ClientError
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out2")
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out")
 os.makedirs(OUT, exist_ok=True)
 
 ACCT = "483411789967"
@@ -27,7 +27,7 @@ NONCE = secrets.token_hex(8)
 JOB_NONCE = "bl483p-" + NONCE
 T0 = time.time()
 fires = []
-summary = {"intent": 786628, "attempt": 2, "tag": "BATCHLIVE483",
+summary = {"intent": 786628, "attempt": 3, "tag": "BATCHLIVE483",
            "acct_expected": ACCT, "nonce": NONCE, "job_nonce": JOB_NONCE,
            "t0_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
            "sts": None, "roles_page": {}, "get_role": [], "role_candidates": [],
@@ -209,13 +209,16 @@ def main():
             except ClientError as e:
                 summary["job_stopped"] = errf(e)
 
+    for x in fires:
+        if x.get("kind") in ("get_role", "create_job", "list_roles", "sts", "opus_restamp", "poll", "stop_job"):
+            print("FIRE " + json.dumps(x, ensure_ascii=False)[:1200])
     summary["wall_s"] = secs()
     summary["n_fired"] = len(fires)
     json.dump(summary, open(os.path.join(OUT, "summary2.json"), "w"), ensure_ascii=False, indent=1)
     with open(os.path.join(OUT, "fires2.jsonl"), "w") as f:
         for x in fires:
             f.write(json.dumps(x, ensure_ascii=False) + "\n")
-    print("### ATTEMPT2_DONE wall=%ss n=%s roles=%s trusted=%s submit=%s job=%s"
+    print("### ATTEMPT3_DONE wall=%ss n=%s roles=%s trusted=%s submit=%s job=%s"
           % (summary["wall_s"], len(fires), len(roles), len(trusted), len(submit),
              summary["job_state"]))
 
