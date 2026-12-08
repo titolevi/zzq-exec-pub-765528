@@ -1,0 +1,1 @@
+ABSKMINT 786304 stub
