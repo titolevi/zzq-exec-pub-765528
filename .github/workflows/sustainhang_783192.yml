@@ -1,0 +1,98 @@
+name: sustainhang_783192
+
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: 'T0 epoch (C0 at T0+slot; P0 at T0+slot+300+1800)'
+        required: true
+      arm_t0_epoch:
+        description: 'ARM_T0 epoch (== T0)'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  fire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    environment: opscale
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        include:
+          - acct: "210535333683"
+            job: "A01"
+            slot: "0"
+          - acct: "269142115505"
+            job: "A02"
+            slot: "60"
+          - acct: "311141562791"
+            job: "A03"
+            slot: "120"
+          - acct: "465430903369"
+            job: "A04"
+            slot: "180"
+          - acct: "753923037943"
+            job: "A05"
+            slot: "240"
+    env:
+      SUSTAINHANG_SYNC_T0: ${{ inputs.t0_epoch }}
+      SUSTAINHANG_ARM_T0: ${{ inputs.arm_t0_epoch }}
+      SUSTAINHANG_ACCT: ${{ matrix.acct }}
+      SUSTAINHANG_JOB: ${{ matrix.job }}
+      SUSTAINHANG_SLOT: ${{ matrix.slot }}
+      SUSTAINHANG_PROBE: "1"
+      SUSTAINHANG_CELL_RATE: "0.7425"
+      SUSTAINHANG_LANES: "1"
+      SUSTAINHANG_T_ON: "300"
+      SUSTAINHANG_PERIOD: "3900"
+      SUSTAINHANG_CYCLES: "1"
+      SUSTAINHANG_PROBE_GAP: "1800"
+      SUSTAINHANG_WAVE: "1"
+      SUSTAINHANG_OVERLOAD: "0"
+      SUSTAINHANG_SMOKE_DELAY: "0"
+      SUSTAINHANG_PARSE_WORKERS: "32"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: sustainhang/783192
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: deps
+        run: pip install --quiet boto3
+      - name: preflight
+        env:
+          SUSTAINHANG_KEYS: ${{ secrets.SUSTAINHANG_KEYS }}
+        run: python runner_sustainhang_783192.py preflight
+      - name: selftest
+        run: python runner_sustainhang_783192.py selftest
+      - name: dryfire
+        env:
+          SUSTAINHANG_KEYS: ${{ secrets.SUSTAINHANG_KEYS }}
+        run: python runner_sustainhang_783192.py dryfire
+      - name: wait1
+        run: timeout 600 python runner_sustainhang_783192.py wait || true
+      - name: wait2
+        run: timeout 600 python runner_sustainhang_783192.py wait || true
+      - name: wait3
+        run: timeout 600 python runner_sustainhang_783192.py wait || true
+      - name: wait4
+        run: timeout 600 python runner_sustainhang_783192.py wait || true
+      - name: wait5
+        run: timeout 600 python runner_sustainhang_783192.py wait || true
+      - name: wait6
+        run: timeout 600 python runner_sustainhang_783192.py wait || true
+      - name: fire
+        env:
+          SUSTAINHANG_KEYS: ${{ secrets.SUSTAINHANG_KEYS }}
+        run: timeout 4200 python runner_sustainhang_783192.py fire
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sustainhang-783192-${{ matrix.job }}
+          path: out_sustainhang_783192/
+          if-no-files-found: warn
