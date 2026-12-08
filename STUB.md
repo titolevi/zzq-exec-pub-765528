@@ -1,1 +1,1 @@
-ABSKMINT 784412 stub
+ABSKMINT 784412 stub (cleaned)
