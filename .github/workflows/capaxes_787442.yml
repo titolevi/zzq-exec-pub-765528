@@ -20,6 +20,7 @@ jobs:
         continue-on-error: true
         env:
           CAPAXES_KEYS: ${{ secrets.CAPAXES_KEYS }}
+          CAPAXES_MODE: mantle32
         run: timeout 2700 python3 runner_capaxes_787442.py
       - name: upload
         if: always()
