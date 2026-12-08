@@ -1,0 +1,32 @@
+name: fablert2
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fablert2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    environment: opscale
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fablert2/787855
+      - name: deps
+        timeout-minutes: 8
+        run: python3 -m pip install --quiet 'boto3>=1.28' requests
+      - name: fire
+        timeout-minutes: 65
+        continue-on-error: true
+        env:
+          FABLERT2_KEYS: ${{ secrets.FABLERT2_KEYS }}
+        run: |
+          ulimit -n 65535 || true
+          timeout 3300 python3 runner_fablert2_787855.py
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fablert2-787855
+          path: out/
+          if-no-files-found: warn
