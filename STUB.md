@@ -1,2 +1,1 @@
-# agentrtquar/786147
-STUB
+AGENTRTQUAR 786147 stub
