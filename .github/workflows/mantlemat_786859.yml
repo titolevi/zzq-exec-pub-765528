@@ -1,0 +1,32 @@
+name: mantlemat
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mantlemat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    environment: opscale
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: mantlemat/786859
+      - name: deps
+        timeout-minutes: 6
+        run: python3 -m pip install --quiet 'boto3>=1.28' aws-bedrock-token-generator
+      - name: fire
+        timeout-minutes: 42
+        continue-on-error: true
+        env:
+          SECRET_NAME: "MANTLEMAT_KEYS"
+          MANTLEMAT_KEYS: ${{ secrets.MANTLEMAT_KEYS }}
+          OUTDIR: out
+        run: timeout 2600 python3 runner_mantlemat_786859.py
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mantlemat-786859
+          path: out/
+          if-no-files-found: warn
