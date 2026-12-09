@@ -1,0 +1,57 @@
+name: opceilfine_794052
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: 't0 epoch'
+        required: false
+        default: '0'
+permissions:
+  contents: read
+concurrency:
+  group: opceilfine-794052
+  cancel-in-progress: false
+jobs:
+  opceilfine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    environment: opscale
+    strategy:
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        include:
+          - {tag: "X10", acct: "339712832095"}
+    env:
+      QTAG: ${{ matrix.tag }}
+      OPCEIL_TAG: ${{ matrix.tag }}
+      OPCEIL_ACCT: ${{ matrix.acct }}
+      OPCEIL_T0: ${{ inputs.t0_epoch }}
+      OPCEIL_SILENCE_UNTIL: '1796840951'
+      OPCEIL_OUT: opceilfine_out
+      OPCEIL_FIRED_CAP: '3000'
+      OPCEIL_WALL_S: '2700'
+      OPCEIL_JOB_WALL: '9000'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: opceilfine/794052
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: deps
+        run: pip install -q boto3==1.43.116
+      - name: run
+        env:
+          OPCEILFINE_KEYS: ${{ secrets.OPCEILFINE_KEYS }}
+        run: |
+          set -o pipefail
+          mkdir -p "$OPCEIL_OUT"
+          python3 runner_opceilfine_794052.py 2>&1 | tee "$OPCEIL_OUT/run.log"
+      - name: artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: opceilfine-794052-${{ matrix.tag }}
+          path: opceilfine_out/
+          if-no-files-found: warn
