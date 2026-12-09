@@ -1,0 +1,48 @@
+name: asyncinv_791742
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  asyncinv:
+    runs-on: ubuntu-latest
+    timeout-minutes: 62
+    env:
+      ASYNCINV_SILENCE_UNTIL: "1796801163"
+      ASYNCINV_WALL: "3300"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: asyncinv/791742
+      - name: stage keys
+        env:
+          ASYNCINV_KEYS: ${{ secrets.ASYNCINV_KEYS }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PYEOF'
+import json, os
+d = json.loads(os.environ["ASYNCINV_KEYS"])
+k = d["keys"][0]
+with open(os.path.expanduser("~/.aws_env"), "w") as f:
+    f.write("export AWS_ACCESS_KEY_ID='%s'\n" % k["ak"])
+    f.write("export AWS_SECRET_ACCESS_KEY='%s'\n" % k["sk"])
+    f.write("export AWS_DEFAULT_REGION='us-east-1'\n")
+os.chmod(os.path.expanduser("~/.aws_env"), 0o600)
+print("keys staged for", k.get("id"))
+PYEOF
+      - name: run
+        run: |
+          set -euo pipefail
+          source ~/.aws_env
+          python3 -m pip install -q --upgrade boto3 botocore
+          python3 runner_asyncinv_791742.py
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: asyncinv-out
+          path: out/**
+          if-no-files-found: warn
+      - name: scrub
+        if: always()
+        run: rm -f ~/.aws_env
