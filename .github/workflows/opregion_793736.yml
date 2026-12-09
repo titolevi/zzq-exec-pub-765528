@@ -1,0 +1,56 @@
+name: opregion_793736
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: 't0 epoch'
+        required: false
+        default: '0'
+permissions:
+  contents: read
+concurrency:
+  group: opregion-793736
+  cancel-in-progress: false
+jobs:
+  opregion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    environment: opscale
+    strategy:
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        include:
+          - {tag: "R10", acct: "339712832095"}
+    env:
+      QTAG: ${{ matrix.tag }}
+      OPREGION_TAG: ${{ matrix.tag }}
+      OPREGION_ACCT: ${{ matrix.acct }}
+      OPREGION_T0: ${{ inputs.t0_epoch }}
+      OPREGION_SILENCE_UNTIL: '1796834736'
+      OPREGION_OUT: opregion_out
+      OPREGION_FIRED_CAP: '1500'
+      OPREGION_WALL_S: '2400'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: opregion/793736
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: deps
+        run: pip install -q boto3==1.43.116
+      - name: run
+        env:
+          OPREGION_KEYS: ${{ secrets.OPREGION_KEYS }}
+        run: |
+          set -o pipefail
+          mkdir -p "$OPREGION_OUT"
+          python3 runner_opregion_793736.py 2>&1 | tee "$OPREGION_OUT/run.log"
+      - name: artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: opregion-793736-${{ matrix.tag }}
+          path: opregion_out/
+          if-no-files-found: warn
