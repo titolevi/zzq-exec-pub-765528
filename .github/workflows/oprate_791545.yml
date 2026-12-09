@@ -1,0 +1,41 @@
+name: oprate-791545
+on:
+  workflow_dispatch:
+    inputs:
+      t0:
+        description: "scan target epoch"
+        required: true
+        default: "0"
+permissions:
+  contents: read
+jobs:
+  main:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    environment: opscale
+    env:
+      OPRATE_KEYS: ${{ secrets.OPRATE_KEYS }}
+      OPRATE_T0: ${{ inputs.t0 }}
+      OPRATE_OUT: .oprate_out
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: oprate/791545
+      - name: deps
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet "boto3==1.43.110" "botocore==1.43.110"
+          python3 -c "import boto3,botocore;print('boto3',boto3.__version__)"
+      - name: run
+        run: |
+          set -euo pipefail
+          mkdir -p .oprate_out
+          python3 runner_oprate_791545.py
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: oprate-out
+          path: .oprate_out/
+          if-no-files-found: warn
