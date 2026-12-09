@@ -18,7 +18,7 @@ jobs:
     environment: opscale
     strategy:
       fail-fast: false
-      max-parallel: 7
+      max-parallel: 8
       matrix:
         include:
           - { job: J00, acct: 'STATIC', klass: STATIC }
@@ -28,6 +28,7 @@ jobs:
           - { job: J04, acct: '980413424150', klass: FLEET }
           - { job: J05, acct: '847644790717', klass: FLEET }
           - { job: J06, acct: '178493510573', klass: CTRL }
+          - { job: J07, acct: '304708116601', klass: QUAR_V3 }
     steps:
       - name: checkout
         uses: actions/checkout@v4
