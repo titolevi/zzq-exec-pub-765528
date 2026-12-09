@@ -1,0 +1,67 @@
+name: mergefleet4h_793952
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: 't0 epoch'
+        required: false
+        default: '0'
+permissions:
+  contents: read
+concurrency:
+  group: mergefleet4h-793952
+  cancel-in-progress: false
+jobs:
+  mergefleet4h:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    environment: opscale
+    strategy:
+      max-parallel: 3
+      fail-fast: false
+      matrix:
+        include:
+          - {tag: "A_A02", acct: "207004411027"}
+          - {tag: "A_A03", acct: "918296739024"}
+          - {tag: "A_A04", acct: "329332896618"}
+    env:
+      QTAG: ${{ matrix.tag }}
+      MERGEFLEET4H_ACCT: ${{ matrix.acct }}
+      MERGEFLEET4H_T0: ${{ inputs.t0_epoch }}
+      MERGEFLEET4H_SILENCE_UNTIL: '0'
+      MERGEFLEET4H_OUT: mergefleet4h_out
+      MERGEFLEET4H_FIRED_CAP: '1500'
+      MERGEFLEET4H_WALL_S: '8100'
+      MERGEFLEET4H_ROUNDS: '2'
+      MERGEFLEET4H_FIRE_S: '80'
+      MERGEFLEET4H_COOL_S: '30'
+      MERGEFLEET4H_RATE: '6.5'
+      MERGEFLEET4H_RATE_OPUS_DUAL: '4.0'
+      MERGEFLEET4H_RATE_FABLE_DUAL: '2.5'
+      MERGEFLEET4H_GATE_RETRY: '6'
+      MERGEFLEET4H_GATE_RETRY_WAIT: '60'
+      MERGEFLEET4H_PRESCREEN_S: '60'
+      MERGEFLEET4H_PRESCREEN_RATE: '2.5'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: mergefleet4h/793952
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: deps
+        run: pip install -q boto3==1.43.116
+      - name: run
+        env:
+          MERGEFLEET4H_KEYS: ${{ secrets.MERGEFLEET4H_KEYS }}
+        run: |
+          set -o pipefail
+          mkdir -p "$MERGEFLEET4H_OUT"
+          python3 runner_mergefleet4h_793952.py 2>&1 | tee "$MERGEFLEET4H_OUT/run.log"
+      - name: artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mergefleet4h-793952-${{ matrix.tag }}
+          path: mergefleet4h_out/
+          if-no-files-found: warn
