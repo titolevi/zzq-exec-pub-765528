@@ -1,0 +1,65 @@
+name: opalias_793640
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: 'dispatch t0 epoch'
+        required: false
+        default: '0'
+permissions:
+  contents: read
+concurrency:
+  group: opalias-793640
+  cancel-in-progress: false
+jobs:
+  opalias:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    environment: opscale
+    strategy:
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        include:
+          - tag: X_X33
+            acct: "877983139349"
+            cls: "TIERA"
+            silence_until: "1796827180"
+    env:
+      OPALIAS_TAG: ${{ matrix.tag }}
+      OPALIAS_ACCT: ${{ matrix.acct }}
+      OPALIAS_T0: ${{ inputs.t0_epoch }}
+      OPALIAS_SILENCE_UNTIL: ${{ matrix.silence_until }}
+      OPALIAS_OUT: opalias_out
+      OPALIAS_FIRED_CAP: '400'
+      OPALIAS_MAX_WAIT: '600'
+      OPALIAS_WALL_S: '2400'
+    steps:
+      - name: checkout runner branch
+        uses: actions/checkout@v4
+        with:
+          ref: opalias/793640
+          fetch-depth: 1
+      - name: setup python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: deps
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet --disable-pip-version-check 'boto3==1.43.116'
+      - name: run opalias unit
+        env:
+          OPALIAS_KEYS: ${{ secrets.OPALIAS_KEYS }}
+        run: |
+          set -o pipefail
+          mkdir -p "$OPALIAS_OUT"
+          python3 runner_opalias_793640.py 2>&1 | tee "$OPALIAS_OUT/run.log"
+      - name: artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: opalias-793640-X_X33
+          path: opalias_out/
+          if-no-files-found: warn
+          retention-days: 3
