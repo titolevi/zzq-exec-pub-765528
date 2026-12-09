@@ -1,0 +1,59 @@
+name: opfleetagg4h_793164
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: 't0 epoch'
+        required: false
+        default: '0'
+permissions:
+  contents: read
+concurrency:
+  group: opfleetagg4h-793164
+  cancel-in-progress: false
+jobs:
+  opfleetagg4h:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    environment: opscale
+    strategy:
+      max-parallel: 4
+      fail-fast: false
+      matrix:
+        include:
+          - {tag: "X_X11", acct: "343390803432"}
+          - {tag: "Q_Q05", acct: "809575175701"}
+          - {tag: "P_X18", acct: "511481144456"}
+          - {tag: "P_X28", acct: "769218980298"}
+    env:
+      QTAG: ${{ matrix.tag }}
+      OPFLEETAGGRETEST_ACCT: ${{ matrix.acct }}
+      OPFLEETAGGRETEST_T0: ${{ inputs.t0_epoch }}
+      OPFLEETAGGRETEST_SILENCE_UNTIL: '0'
+      OPFLEETAGGRETEST_OUT: opfleetagg4h_out
+      OPFLEETAGGRETEST_FIRED_CAP: '2500'
+      OPFLEETAGGRETEST_ROUNDS: '3'
+      OPFLEETAGGRETEST_WALL_S: '19800'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: opfleetagg4h/793164
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: deps
+        run: pip install -q boto3==1.43.116
+      - name: run
+        env:
+          OPFLEETAGGRETEST_KEYS: ${{ secrets.OPFLEETAGG4H_KEYS }}
+        run: |
+          set -o pipefail
+          mkdir -p "$OPFLEETAGGRETEST_OUT"
+          python3 runner_4h_793164.py 2>&1 | tee "$OPFLEETAGGRETEST_OUT/run.log"
+      - name: artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: opfleetagg4h-793164-${{ matrix.tag }}
+          path: opfleetagg4h_out/
+          if-no-files-found: warn
