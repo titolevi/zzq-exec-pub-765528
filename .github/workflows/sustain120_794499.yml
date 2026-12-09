@@ -1,0 +1,56 @@
+name: sustain120_794499
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: 't0 epoch'
+        required: false
+        default: '0'
+permissions:
+  contents: read
+concurrency:
+  group: sustain120-794499
+  cancel-in-progress: false
+jobs:
+  sustain120:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    environment: opscale
+    strategy:
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        include:
+          - {tag: "Y_Y11", acct: "066964539781"}
+    env:
+      SUSTAIN120_TAG: ${{ matrix.tag }}
+      SUSTAIN120_ACCT: ${{ matrix.acct }}
+      SUSTAIN120_T0: ${{ inputs.t0_epoch }}
+      SUSTAIN120_SILENCE: '1796842916'
+      SUSTAIN120_OUT: out_sustain120_794499
+      SUSTAIN120_CAP: '50000'
+      SUSTAIN120_WALL: '10440'
+      SUSTAIN120_DUR: '7200'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: sustain120/794499
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: deps
+        run: pip install -q boto3==1.43.116
+      - name: run
+        env:
+          SUSTAIN120_KEYS: ${{ secrets.SUSTAIN120_KEYS }}
+        run: |
+          set -o pipefail
+          mkdir -p "$SUSTAIN120_OUT"
+          python3 runner_sustain120_794499.py 2>&1 | tee "$SUSTAIN120_OUT/run.log"
+      - name: artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sustain120-794499-${{ matrix.tag }}
+          path: out_sustain120_794499/
+          if-no-files-found: warn
