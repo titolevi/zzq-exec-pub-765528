@@ -1,0 +1,46 @@
+name: opbodysz-793724
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: 't0 epoch (dispatcher wall clock reference)'
+        required: true
+        default: '0'
+permissions:
+  contents: read
+jobs:
+  opbodysz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    environment: opscale
+    steps:
+      - uses: actions/checkout@v4
+      - name: deps
+        run: python3 -m pip install --quiet 'boto3==1.43.116'
+      - name: run opbodysz unit
+        env:
+          OPBODY_TAG: "Y03"
+          OPBODY_ACCT: "449595733861"
+          OPBODY_T0: ${{ inputs.t0_epoch }}
+          OPBODY_SILENCE_UNTIL: "1796827178"
+          OPBODYSZ_KEYS: ${{ secrets.OPBODYSZ_KEYS }}
+          OPBODY_OUT: opbodysz_out
+          OPBODY_FIRED_CAP: '300'
+          OPBODY_WALL_S: "2400"
+          OPBODY_CELL_S: '30'
+          OPBODY_CELL_RATE: '4.0'
+          OPBODY_LADDER_GAP: "15"
+          OPBODY_DRAIN_WAIT: "120"
+        run: |
+          set -o pipefail
+          python3 runner_opbodysz_793724.py 2>&1 | tee output.log
+      - name: artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: opbodysz-793724-Y03
+          path: |
+            opbodysz_out/
+            output.log
+          if-no-files-found: warn
+          retention-days: 7
