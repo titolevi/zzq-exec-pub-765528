@@ -1,0 +1,43 @@
+name: mktcred_790225
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: 'epoch seconds (unused, compat)'
+        required: false
+        default: '0'
+permissions:
+  contents: read
+concurrency:
+  group: mktcred-790225
+  cancel-in-progress: false
+jobs:
+  main:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: opscale
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: mktcred/790225
+      - name: setup-python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: pip
+        run: python -m pip install --quiet --disable-pip-version-check boto3 botocore
+      - name: fire
+        env:
+          MKTCRED_KEYS: ${{ secrets.MKTCRED_KEYS }}
+          MKTCRED_OUT: out_mktcred_790225
+        run: python runner_mktcred_790225.py 2>&1 | tee run_mktcred_790225.log | tail -100
+      - name: artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mktcred-790225
+          path: |
+            out_mktcred_790225
+            run_mktcred_790225.log
+          retention-days: 7
