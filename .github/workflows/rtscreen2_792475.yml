@@ -23,7 +23,7 @@ jobs:
           ref: rtscreen/792475
       - name: stage keys
         env:
-          RTSCREEN2_KEYS: ${{ secrets.RTSCREEN2_KEYS }}
+          RTSCREEN_KEYS: ${{ secrets.RTSCREEN2_KEYS }}
           UNIT: ${{ matrix.unit }}
         run: |
           set -euo pipefail
