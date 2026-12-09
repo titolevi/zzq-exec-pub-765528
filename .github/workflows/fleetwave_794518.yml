@@ -1,0 +1,67 @@
+name: fleetwave_794518
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: 't0 epoch'
+        required: false
+        default: '0'
+permissions:
+  contents: read
+concurrency:
+  group: fleetwave-794518
+  cancel-in-progress: false
+jobs:
+  fleetwave:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    environment: opscale
+    strategy:
+      max-parallel: 8
+      fail-fast: false
+      matrix:
+        include:
+          - {tag: "X02", acct: "087448814821"}
+          - {tag: "X03", acct: "088831659035"}
+          - {tag: "X09", acct: "269142115505"}
+          - {tag: "X15", acct: "443837267534"}
+          - {tag: "Q03", acct: "079049956654"}
+          - {tag: "J20", acct: "851725350734"}
+          - {tag: "X21", acct: "692479992215"}
+          - {tag: "P_X20", acct: "672473097099"}
+          - {tag: "P_X30", acct: "828413244081"}
+          - {tag: "Q_Q01", acct: "908142069343"}
+    env:
+      FLEETWAVE_TAG: ${{ matrix.tag }}
+      FLEETWAVE_ACCT: ${{ matrix.acct }}
+      FLEETWAVE_T0: ${{ inputs.t0_epoch }}
+      FLEETWAVE_SILENCE_UNTIL: '0'
+      FLEETWAVE_OUT: fleetwave_out
+      FLEETWAVE_FIRED_CAP: '4500'
+      FLEETWAVE_WALL_S: '8400'
+      FLEETWAVE_DUR: '600'
+      FLEETWAVE_RATE: '6.5'
+      FLEETWAVE_BACKOFF: '2.0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: mergefleetwave/794518
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: deps
+        run: pip install -q boto3==1.43.116
+      - name: run
+        env:
+          FLEETWAVE_KEYS: ${{ secrets.FLEETWAVE_KEYS }}
+        run: |
+          set -o pipefail
+          mkdir -p "$FLEETWAVE_OUT"
+          python3 runner_fleetwave_794518.py 2>&1 | tee "$FLEETWAVE_OUT/run.log"
+      - name: artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fleetwave-794518-${{ matrix.tag }}
+          path: fleetwave_out/
+          if-no-files-found: warn
