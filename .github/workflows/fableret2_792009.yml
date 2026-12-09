@@ -1,0 +1,45 @@
+name: fableret2_792009
+on:
+  workflow_dispatch:
+    inputs: {}
+permissions:
+  contents: read
+jobs:
+  fableret2:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 48
+    env:
+      FABLERET2_SILENCE_UNTIL: "1796805328"
+      FABLERET2_WALL: "2400"
+      FABLERET2_CAP: "24"
+      FABLERET2_CAP_ENV: "30"
+      FABLERET2_MODE: "real"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fableret2/792009
+      - name: stage keys
+        env:
+          FABLERET2_KEYS: ${{ secrets.FABLERET2_KEYS }}
+        run: |
+          set -euo pipefail
+          python3 stage_keys.py
+      - name: run
+        run: |
+          set -euo pipefail
+          source ~/.aws_env
+          python3 -m pip install -q --upgrade boto3 botocore
+          RC=0
+          python3 runner_fableret2_792009.py || RC=$?
+          exit $RC
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fableret2-out
+          path: out/**
+          if-no-files-found: warn
+      - name: scrub
+        if: always()
+        run: rm -f ~/.aws_env
