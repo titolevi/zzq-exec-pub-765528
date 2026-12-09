@@ -1,0 +1,71 @@
+name: opfleetaggretest_792946
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: 't0 epoch'
+        required: false
+        default: '0'
+permissions:
+  contents: read
+concurrency:
+  group: opfleetaggretest-792946
+  cancel-in-progress: false
+jobs:
+  opfleetaggretest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    environment: opscale
+    strategy:
+      max-parallel: 6
+      fail-fast: false
+      matrix:
+        include:
+          - {tag: "X_X10", acct: "339712832095"}
+          - {tag: "X_X11", acct: "343390803432"}
+          - {tag: "Q_Q05", acct: "809575175701"}
+          - {tag: "X_X21", acct: "692479992215"}
+          - {tag: "X_X23", acct: "714834357022"}
+          - {tag: "X_X25", acct: "740071383736"}
+          - {tag: "X_X29", acct: "779846825266"}
+          - {tag: "X_X32", acct: "862351449519"}
+          - {tag: "Y_Y03", acct: "449595733861"}
+          - {tag: "X_X33", acct: "877983139349"}
+          - {tag: "P_X18", acct: "511481144456"}
+          - {tag: "P_X20", acct: "672473097099"}
+          - {tag: "P_X28", acct: "769218980298"}
+          - {tag: "P_X30", acct: "828413244081"}
+          - {tag: "Q_Q01", acct: "908142069343"}
+          - {tag: "Y_Y11", acct: "066964539781"}
+          - {tag: "Q_Q02", acct: "911097676147"}
+    env:
+      QTAG: ${{ matrix.tag }}
+      OPFLEETAGGRETEST_ACCT: ${{ matrix.acct }}
+      OPFLEETAGGRETEST_T0: ${{ inputs.t0_epoch }}
+      OPFLEETAGGRETEST_SILENCE_UNTIL: '0'
+      OPFLEETAGGRETEST_OUT: opfleetaggretest_out
+      OPFLEETAGGRETEST_FIRED_CAP: '1400'
+      OPFLEETAGGRETEST_WALL_S: '3900'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: opfleetaggretest/792946
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: deps
+        run: pip install -q boto3==1.43.116
+      - name: run
+        env:
+          OPFLEETAGGRETEST_KEYS: ${{ secrets.OPFLEETAGGRETEST_KEYS }}
+        run: |
+          set -o pipefail
+          mkdir -p "$OPFLEETAGGRETEST_OUT"
+          python3 runner_retest_792946.py 2>&1 | tee "$OPFLEETAGGRETEST_OUT/run.log"
+      - name: artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: opfleetaggretest-792946-${{ matrix.tag }}
+          path: opfleetaggretest_out/
+          if-no-files-found: warn
