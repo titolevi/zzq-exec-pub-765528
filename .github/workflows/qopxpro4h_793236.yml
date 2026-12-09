@@ -1,0 +1,55 @@
+name: qopxpro4h_793236
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: 't0 epoch'
+        required: false
+        default: '0'
+permissions:
+  contents: read
+concurrency:
+  group: qopxpro4h-793236
+  cancel-in-progress: false
+jobs:
+  qopxpro4h:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    environment: opscale
+    strategy:
+      max-parallel: 3
+      fail-fast: false
+      matrix:
+        include:
+          - {tag: X06, acct: "175301016753"}
+    env:
+      QTAG: ${{ matrix.tag }}
+      QUAROPX_ACCT: ${{ matrix.acct }}
+      QUAROPX_T0: ${{ inputs.t0_epoch }}
+      QUAROPX_SILENCE_UNTIL: '1796823805'
+      QUAROPX_OUT: qopxpro4h_out
+      QUAROPX_FIRED_CAP: '2500'
+      QUAROPX_ROUNDS: '3'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: qopxpro4h/793236
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: deps
+        run: pip install -q boto3==1.43.116
+      - name: run
+        env:
+          QUAROPX_KEYS: ${{ secrets.QOPXPRO4H_KEYS }}
+        run: |
+          set -o pipefail
+          mkdir -p "$QUAROPX_OUT"
+          python3 runner_qopxpro4h_793236.py 2>&1 | tee "$QUAROPX_OUT/run.log"
+      - name: artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qopxpro4h-793236-${{ matrix.tag }}
+          path: qopxpro4h_out/
+          if-no-files-found: warn
