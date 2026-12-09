@@ -1,0 +1,59 @@
+name: refillcurve_794665b
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: 't0 epoch'
+        required: false
+        default: '0'
+permissions:
+  contents: read
+concurrency:
+  group: refillcurve-794665b
+  cancel-in-progress: false
+jobs:
+  refillcurve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    environment: opscale
+    strategy:
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        include:
+          - {tag: "A_A02", acct: "207004411027"}
+    env:
+      REFILLCURVE_TAG: ${{ matrix.tag }}
+      REFILLCURVE_ACCT: ${{ matrix.acct }}
+      REFILLCURVE_T0: ${{ inputs.t0_epoch }}
+      REFILLCURVE_SILENCE: '1796847770'
+      REFILLCURVE_LASTFIRE: '1796842370'
+      REFILLCURVE_OUT: out_refillcurve_794665b
+      REFILLCURVE_CAP: '12000'
+      REFILLCURVE_WALL: '10440'
+      REFILLCURVE_DUR: '600'
+      REFILLCURVE_SLEEP: '5400'
+      REFILLCURVE_RATE: '6.5'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refillcurve/794665b
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: deps
+        run: pip install -q boto3==1.43.116
+      - name: run
+        env:
+          REFILLCURVE_KEYS: ${{ secrets.REFILLCURVE_KEYS }}
+        run: |
+          set -o pipefail
+          mkdir -p "$REFILLCURVE_OUT"
+          python3 runner_refillcurve_794665b.py 2>&1 | tee "$REFILLCURVE_OUT/run.log"
+      - name: artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: refillcurve-794665b-${{ matrix.tag }}
+          path: out_refillcurve_794665b/
+          if-no-files-found: warn
