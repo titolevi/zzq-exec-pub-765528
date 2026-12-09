@@ -1,0 +1,46 @@
+name: fableshare_795246
+on:
+  workflow_dispatch:
+    inputs:
+      t0:
+        description: "dispatch t0 epoch (informational)"
+        required: false
+        default: "0"
+jobs:
+  fableshare:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: fableshare/795246
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check boto3
+      - name: run
+        env:
+          FABLESHARE_KEYS: ${{ secrets.FABLESHARE_KEYS }}
+          FABLESHARE_OUT: out
+          FABLESHARE_WALL: "12000"
+          FABLESHARE_DUR: "120"
+          FABLESHARE_RATE: "6.5"
+          FABLESHARE_COOLDOWN: "300"
+          FABLESHARE_FABLE_N: "3"
+          FABLESHARE_FABLE_QUAL: "4"
+          FABLESHARE_OPUS_N: "6"
+          FABLESHARE_P1_OPUS: "4"
+          FABLESHARE_S_DUR: "1800"
+          FABLESHARE_S_COOLDOWN: "600"
+          FABLESHARE_CAP: "20000"
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 runner_fableshare_795246.py 2>&1 | tee out/run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fableshare-795246
+          path: out/
+          if-no-files-found: warn
