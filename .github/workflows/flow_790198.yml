@@ -13,8 +13,13 @@ concurrency:
   cancel-in-progress: false
 jobs:
   main:
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        tag: [J22, J24]
     runs-on: ubuntu-latest
-    timeout-minutes: 88
+    timeout-minutes: 45
     environment: opscale
     steps:
       - name: checkout
@@ -30,13 +35,14 @@ jobs:
       - name: fire
         env:
           FLOWKEYS: ${{ secrets.FLOWKEYS }}
-        run: python3 runner_flow_790198.py 2>&1 | tee run_flow.log | tail -140
+          FLOW_TAG: ${{ matrix.tag }}
+        run: python3 runner_flow_790198.py 2>&1 | tee run_flow_${{ matrix.tag }}.log | tail -140
       - name: artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: flow-790198
+          name: flow-790198-${{ matrix.tag }}
           path: |
             art_790198
-            run_flow.log
+            run_flow_${{ matrix.tag }}.log
           retention-days: 7
