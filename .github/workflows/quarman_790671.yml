@@ -26,12 +26,14 @@ jobs:
         with:
           python-version: '3.11'
       - name: pip
-        run: python -m pip install --quiet --disable-pip-version-check boto3 botocore
+        run: python -m pip install --quiet --disable-pip-version-check boto3 botocore requests
       - name: fire
         env:
           QUARMAN_KEYS: ${{ secrets.QUARMAN_KEYS }}
           QUARMAN_TAG: quarman/790671
-        run: python runner_quarman_790671.py 2>&1 | tee run_quarman.log | tail -200
+        run: |
+          set -o pipefail
+          python runner_quarman_790671.py 2>&1 | tee run_quarman.log | tail -200
       - name: artifact
         if: always()
         uses: actions/upload-artifact@v4
