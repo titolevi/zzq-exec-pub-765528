@@ -1,0 +1,57 @@
+name: verify_89960
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: 't0 epoch (informational)'
+        required: false
+        default: '0'
+permissions:
+  contents: read
+concurrency:
+  group: verify-89960
+  cancel-in-progress: false
+jobs:
+  vf89960:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: opscale
+    env:
+      QTAG: X_X11
+      OPFLEETAGGRETEST_ACCT: '343390803432'
+      OPFLEETAGGRETEST_T0: ${{ inputs.t0_epoch }}
+      OPFLEETAGGRETEST_SILENCE_UNTIL: '0'
+      OPFLEETAGGRETEST_OUT: out_vf89960
+      OPFLEETAGGRETEST_FIRED_CAP: '600'
+      OPFLEETAGGRETEST_ROUNDS: '2'
+      OPFLEETAGGRETEST_FIRE_S: '20'
+      OPFLEETAGGRETEST_COOL_S: '5'
+      OPFLEETAGGRETEST_RATE: '6.5'
+      OPFLEETAGGRETEST_RATE_OPUS_DUAL: '4.0'
+      OPFLEETAGGRETEST_RATE_FABLE_DUAL: '2.5'
+      OPFLEETAGGRETEST_PRESCREEN_S: '5'
+      OPFLEETAGGRETEST_PRESCREEN_RATE: '2.5'
+      OPFLEETAGGRETEST_WALL_S: '1200'
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: opfleetagg4h/793164
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: deps
+        run: pip install -q boto3==1.43.116
+      - name: replay
+        env:
+          OPFLEETAGGRETEST_KEYS: ${{ secrets.OPFLEETAGG4H_KEYS }}
+        run: |
+          set -o pipefail
+          mkdir -p "$OPFLEETAGGRETEST_OUT"
+          python3 runner_4h_793164.py 2>&1 | tee "$OPFLEETAGGRETEST_OUT/run.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vf89960-art
+          path: out_vf89960/
+          if-no-files-found: warn
