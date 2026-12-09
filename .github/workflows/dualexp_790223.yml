@@ -1,0 +1,36 @@
+name: dualexp-790223
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: "t0 epoch seconds"
+        required: false
+        default: "0"
+jobs:
+  dualexp:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    environment: opscale
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dualexp/790223
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: deps
+        run: pip install -q boto3 requests
+      - name: run
+        env:
+          DUALEXP_KEYS: ${{ secrets.DUALEXP_KEYS }}
+          DUALEXP_WALL: "5400"
+          DUALEXP_CAP_GATE: "600"
+          DUALEXP_CAP_SPOT: "400"
+        run: python3 runner_dualexp_790223.py
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dualexp-790223
+          path: out/
+          retention-days: 1
