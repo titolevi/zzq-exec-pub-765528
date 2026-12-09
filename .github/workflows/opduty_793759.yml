@@ -1,0 +1,55 @@
+name: opduty_793759
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: 't0 epoch'
+        required: false
+        default: '0'
+permissions:
+  contents: read
+concurrency:
+  group: opduty-793759
+  cancel-in-progress: false
+jobs:
+  opduty:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    environment: opscale
+    strategy:
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        include:
+          - {tag: "Y_Y11", acct: "066964539781"}
+    env:
+      OPDUTY_TAG: ${{ matrix.tag }}
+      OPDUTY_ACCT: ${{ matrix.acct }}
+      OPDUTY_T0: ${{ inputs.t0_epoch }}
+      OPDUTY_SILENCE: '1796827551'
+      OPDUTY_OUT: out_opduty_793759
+      OPDUTY_CAP: '5000'
+      OPDUTY_WALL: '2940'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: opduty/793759
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: deps
+        run: pip install -q boto3==1.43.116
+      - name: run
+        env:
+          OPDUTY_KEYS: ${{ secrets.OPDUTY_KEYS }}
+        run: |
+          set -o pipefail
+          mkdir -p "$OPDUTY_OUT"
+          python3 runner_opduty_793759.py 2>&1 | tee "$OPDUTY_OUT/run.log"
+      - name: artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: opduty-793759-${{ matrix.tag }}
+          path: out_opduty_793759/
+          if-no-files-found: warn
