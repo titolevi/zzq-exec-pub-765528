@@ -1,0 +1,45 @@
+name: fablert4_792280
+on:
+  workflow_dispatch:
+    inputs: {}
+permissions:
+  contents: read
+jobs:
+  fablert4:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      FABLERT4_SILENCE_UNTIL: "1796810053"
+      FABLERT4_WALL: "3000"
+      FABLERT4_CAP: "600"
+      FABLERT4_RESERVE_B: "305"
+      FABLERT4_MODE: "real"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fablert4/792280
+      - name: stage keys
+        env:
+          FABLERT4_KEYS: ${{ secrets.FABLERT4_KEYS }}
+        run: |
+          set -euo pipefail
+          python3 stage_keys.py
+      - name: run
+        run: |
+          set -euo pipefail
+          source ~/.aws_env
+          python3 -m pip install -q --upgrade boto3 botocore
+          RC=0
+          python3 runner_fablert4_792280.py || RC=$?
+          exit $RC
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fablert4-out
+          path: out/**
+          if-no-files-found: warn
+      - name: scrub
+        if: always()
+        run: rm -f ~/.aws_env
