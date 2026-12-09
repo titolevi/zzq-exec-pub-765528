@@ -1,0 +1,54 @@
+name: opceilasym_794409
+
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: "T0 epoch (informational)"
+        required: false
+        default: "0"
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    environment: opscale
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include:
+          - tag: "P_X28"
+            acct: "769218980298"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: opceilasym/794409
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: deps
+        run: pip install boto3
+      - name: run
+        env:
+          OPCEILASYM_KEYS: ${{ secrets.OPCEILASYM_KEYS }}
+          OPCEIL_TAG: ${{ matrix.tag }}
+          OPCEIL_ACCT: ${{ matrix.acct }}
+          OPCEIL_T0: ${{ github.event.inputs.t0_epoch }}
+          OPCEIL_SILENCE_UNTIL: '1796842066'
+          OPCEIL_OUT: opceilasym_out
+          OPCEIL_FIRED_CAP: '6000'
+          OPCEIL_WALL_S: '3600'
+          OPCEIL_JOB_WALL: '5400'
+        run: |
+          set -euo pipefail
+          python runner_opceilasym_794409.py
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: opceilasym-794409-${{ matrix.tag }}
+          path: opceilasym_out/
