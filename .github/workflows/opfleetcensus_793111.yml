@@ -15,6 +15,7 @@ env:
 jobs:
   census:
     runs-on: ubuntu-latest
+    environment: opscale
     timeout-minutes: 75
     strategy:
       fail-fast: false
