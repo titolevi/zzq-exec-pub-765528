@@ -1,0 +1,42 @@
+name: roleesc_790316
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: 'epoch seconds for phase T0'
+        required: false
+        default: '0'
+permissions:
+  contents: read
+concurrency:
+  group: roleesc-790316
+  cancel-in-progress: false
+jobs:
+  main:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    environment: opscale
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: roleesc/790316
+      - name: setup-python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: pip
+        run: python -m pip install --quiet --disable-pip-version-check boto3 botocore
+      - name: fire
+        env:
+          ROLEESC_KEYS: ${{ secrets.ROLEESC_KEYS }}
+        run: python runner_roleesc_790316.py 2>&1 | tee run_roleesc.log | tail -200
+      - name: artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: roleesc-790316
+          path: |
+            out
+            run_roleesc.log
+          retention-days: 7
