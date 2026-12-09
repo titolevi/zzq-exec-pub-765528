@@ -1,0 +1,52 @@
+name: flow6_791029
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: flow6-791029
+  cancel-in-progress: false
+jobs:
+  main:
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - tag: J22
+            acct: "980413424150"
+          - tag: J24
+            acct: "847644790717"
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    environment: opscale
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: flow6/791029
+      - name: setup-python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: pip
+        run: python -m pip install --quiet --disable-pip-version-check boto3 botocore
+      - name: fire
+        env:
+          FLOW6_KEYS: ${{ secrets.FLOW6_KEYS }}
+          FLOW_TAG: ${{ matrix.tag }}
+          FLOW_ACCT: ${{ matrix.acct }}
+          ART_DIR: art_791029
+        shell: bash
+        run: |
+          set -o pipefail
+          python3 flow6_runner.py 2>&1 | tee run_flow6_${{ matrix.tag }}.log | tail -160
+      - name: artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: flow6-791029-${{ matrix.tag }}
+          path: |
+            art_791029
+            run_flow6_${{ matrix.tag }}.log
+          retention-days: 7
