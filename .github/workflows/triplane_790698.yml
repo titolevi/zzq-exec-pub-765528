@@ -1,0 +1,51 @@
+name: triplane_790698
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: 'T0 epoch'
+        required: false
+        default: '0'
+permissions:
+  contents: read
+concurrency:
+  group: triplane-790698
+  cancel-in-progress: false
+jobs:
+  main:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment: opscale
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: triplane/790698
+      - name: setup-python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: pip
+        timeout-minutes: 6
+        run: python -m pip install --quiet --disable-pip-version-check boto3 botocore requests
+      - name: fire
+        timeout-minutes: 75
+        continue-on-error: true
+        env:
+          TRIPLANE_KEYS: ${{ secrets.TRIPLANE_KEYS }}
+          TRIPLANE_OUT: out
+          TRIPLANE_SILENCE_UNTIL: "1796783969"
+          TRIPLANE_WALL: "3900"
+          TRIPLANE_CAP: "6000"
+        run: |
+          ulimit -n 65535 || true
+          timeout 4200 python3 runner_triplane_790698.py 2>&1 | tee run.log | tail -160
+      - name: artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: triplane-790698
+          path: |
+            out
+            run.log
+          retention-days: 7
