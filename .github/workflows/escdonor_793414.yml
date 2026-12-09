@@ -1,0 +1,43 @@
+name: escdonor-793414
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: t0 epoch
+        required: false
+        default: "0"
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - {tag: "ORIG_TREDELLA", acct: "211125406571"}
+    env:
+      QTAG: ${{ matrix.tag }}
+      QACCT: ${{ matrix.acct }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: escdonor/793414
+      - name: run esc-donor unit
+        env:
+          ESCDONOR_KEYS: ${{ secrets.ESCDONOR_KEYS }}
+          ESCDONOR_RUN: ${{ github.run_id }}
+          ESCDONOR_OUT: escdonor_out
+          ESCDONOR_FIRED_CAP: "2000"
+          ESCDONOR_WALL_S: "2400"
+          ESCDONOR_SILENCE_UNTIL: "0"
+        run: |
+          set -euo pipefail
+          python3 runner_escdonor_793414.py
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: escdonor-793414-${{ matrix.tag }}
+          path: escdonor_out/**
+          if-no-files-found: ignore
