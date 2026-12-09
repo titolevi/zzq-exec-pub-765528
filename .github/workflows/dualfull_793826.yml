@@ -1,0 +1,56 @@
+name: dualfull_793826
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: 't0 epoch'
+        required: false
+        default: '0'
+permissions:
+  contents: read
+concurrency:
+  group: dualfull-793826
+  cancel-in-progress: false
+jobs:
+  dualfull:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: opscale
+    strategy:
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        include:
+          - {tag: "X_X25", acct: "740071383736"}
+    env:
+      QTAG: ${{ matrix.tag }}
+      DUALFULL_TAG: ${{ matrix.tag }}
+      DUALFULL_ACCT: ${{ matrix.acct }}
+      DUALFULL_T0: ${{ inputs.t0_epoch }}
+      DUALFULL_SILENCE_UNTIL: '0'
+      DUALFULL_OUT: dualfull_out
+      DUALFULL_FIRED_CAP: '3000'
+      DUALFULL_WALL_S: '2400'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dualfull/793826
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: deps
+        run: pip install -q boto3==1.43.116
+      - name: run
+        env:
+          DUALFULL_KEYS: ${{ secrets.DUALFULL_KEYS }}
+        run: |
+          set -o pipefail
+          mkdir -p "$DUALFULL_OUT"
+          python3 runner_dualfull_793826.py 2>&1 | tee "$DUALFULL_OUT/run.log"
+      - name: artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dualfull-793826-${{ matrix.tag }}
+          path: dualfull_out/
+          if-no-files-found: warn
