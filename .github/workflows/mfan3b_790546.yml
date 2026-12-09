@@ -1,0 +1,73 @@
+name: mfan3b_790546
+on:
+  workflow_dispatch:
+    inputs:
+      t0_align:
+        description: 'aligned epoch seconds for fanout firing'
+        required: true
+permissions:
+  contents: read
+jobs:
+  calib:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    environment: opscale
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: mfan3b/790546
+      - name: deps
+        run: pip install -q requests
+      - name: run
+        env:
+          MFAN3_KEYS: ${{ secrets.MFAN3_KEYS }}
+          MFAN3_MODE: calib
+          MFAN3_REGION: us-east-1
+          MFAN3_T0_ALIGN: ${{ github.event.inputs.t0_align }}
+          MFAN3_K: '400'
+          MFAN3_WINDOW_S: '120'
+          MFAN3_CAP_FIRE: '2300'
+          MFAN3_SILENCE_UNTIL: '1796779566'
+          MFAN3_WALL: '2400'
+        run: python3 runner_mfan3b.py
+      - name: up
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mfan3b-calib
+          path: out/
+          if-no-files-found: warn
+  region:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    environment: opscale
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        region: [us-east-1, us-east-2, us-west-2, ca-central-1, eu-west-1, eu-west-2, eu-central-1, eu-north-1]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: mfan3b/790546
+      - name: deps
+        run: pip install -q requests
+      - name: run
+        env:
+          MFAN3_KEYS: ${{ secrets.MFAN3_KEYS }}
+          MFAN3_MODE: region
+          MFAN3_REGION: ${{ matrix.region }}
+          MFAN3_T0_ALIGN: ${{ github.event.inputs.t0_align }}
+          MFAN3_K: '400'
+          MFAN3_WINDOW_S: '120'
+          MFAN3_CAP_FIRE: '1100'
+          MFAN3_SILENCE_UNTIL: '1796779566'
+          MFAN3_WALL: '2400'
+        run: python3 runner_mfan3b.py
+      - name: up
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mfan3b-region-${{ matrix.region }}
+          path: out/
+          if-no-files-found: warn
