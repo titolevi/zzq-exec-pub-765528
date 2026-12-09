@@ -1,0 +1,58 @@
+name: qopusonly_793378
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: 't0 epoch'
+        required: false
+        default: '0'
+permissions:
+  contents: read
+concurrency:
+  group: qopusonly-793378
+  cancel-in-progress: false
+jobs:
+  qopusonly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    environment: opscale
+    strategy:
+      max-parallel: 3
+      fail-fast: false
+      matrix:
+        include:
+          - {tag: X06, acct: "175301016753", cls: "QUAR", silence_until: "1796832068"}
+          - {tag: X01, acct: "067152886075", cls: "TIER_A", silence_until: "1796842026"}
+          - {tag: X27, acct: "767398128867", cls: "TIER_A", silence_until: "1796840045"}
+    env:
+      QTAG: ${{ matrix.tag }}
+      QOPUSONLY_ACCT: ${{ matrix.acct }}
+      QOPUSONLY_T0: ${{ inputs.t0_epoch }}
+      QOPUSONLY_SILENCE_UNTIL: ${{ matrix.silence_until }}
+      QOPUSONLY_OUT: qopusonly_out
+      QOPUSONLY_FIRED_CAP: '3000'
+      QOPUSONLY_ROUNDS: '3'
+      QOPUSONLY_MAX_WAIT: '17400'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: qopusonly/793378
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: deps
+        run: pip install -q boto3==1.43.116
+      - name: run
+        env:
+          QOPUSONLY_KEYS: ${{ secrets.QOPUSONLY_KEYS }}
+        run: |
+          set -o pipefail
+          mkdir -p "$QOPUSONLY_OUT"
+          python3 runner_qopusonly_793378.py 2>&1 | tee "$QOPUSONLY_OUT/run.log"
+      - name: artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qopusonly-793378-${{ matrix.tag }}
+          path: qopusonly_out/
+          if-no-files-found: warn
