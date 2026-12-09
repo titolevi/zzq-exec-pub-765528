@@ -16,7 +16,7 @@ jobs:
     env:
       OPRATE_KEYS: ${{ secrets.OPRATE_KEYS }}
       OPRATE_T0: ${{ inputs.t0 }}
-      OPRATE_OUT: .oprate_out
+      OPRATE_OUT: oprate_out
     steps:
       - name: checkout
         uses: actions/checkout@v4
@@ -30,12 +30,17 @@ jobs:
       - name: run
         run: |
           set -euo pipefail
-          mkdir -p .oprate_out
+          mkdir -p oprate_out
           python3 runner_oprate_791545.py
+      - name: shape
+        if: always()
+        run: |
+          cat oprate_out/shape.txt 2>/dev/null || true
+          head -c 600 oprate_out/summary.json 2>/dev/null || true
       - name: upload
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: oprate-out
-          path: .oprate_out/
+          path: oprate_out/
           if-no-files-found: warn
