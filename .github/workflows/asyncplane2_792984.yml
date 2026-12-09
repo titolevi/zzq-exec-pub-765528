@@ -27,7 +27,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 stage_keys.py
-      - name: run async plane probe (sigfix: signing name bedrock)
+      - name: run async plane probe - sigfix signing name bedrock
         env:
           UNIT: ${{ matrix.unit }}
           CAP_FIRE: "6"
