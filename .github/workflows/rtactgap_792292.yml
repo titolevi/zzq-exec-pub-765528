@@ -1,0 +1,62 @@
+name: rtactgap_792292
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: 't0 epoch'
+        required: false
+        default: '0'
+permissions:
+  contents: read
+concurrency:
+  group: rtactgap-792292
+  cancel-in-progress: false
+jobs:
+  rtactgap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: opscale
+    strategy:
+      max-parallel: 5
+      fail-fast: false
+      matrix:
+        include:
+          - {tag: G01, acct: "908142069343"}
+          - {tag: G02, acct: "911097676147"}
+          - {tag: G03, acct: "791299146659"}
+          - {tag: G04, acct: "407445494438"}
+          - {tag: G05, acct: "066964539781"}
+    env:
+      QTAG: ${{ matrix.tag }}
+      RTACTGAP_ACCT: ${{ matrix.acct }}
+      RTACTGAP_T0: ${{ inputs.t0_epoch }}
+      RTACTGAP_SILENCE_UNTIL: '1796810379'
+      RTACTGAP_OUT: rtactgap_out
+      RTACTGAP_FIRED_CAP: '16'
+      RTACTGAP_UNIT_SOFT: '16'
+      RTACTGAP_ENVELOPE_MAX: '40'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: rtactgap/792292
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: deps
+        run: pip install -q boto3==1.43.116
+      - name: run
+        env:
+          RTACTGAP_KEYS: ${{ secrets.RTACTGAP_KEYS }}
+        run: |
+          set -o pipefail
+          mkdir -p "$RTACTGAP_OUT"
+          python3 runner_rtactgap_792292.py 2>&1 | tee "$RTACTGAP_OUT/run.log"
+      - name: artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rtactgap-${{ matrix.tag }}
+          path: |
+            rtactgap_out/**
+          if-no-files-found: warn
+          retention-days: 7
