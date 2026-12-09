@@ -1,0 +1,42 @@
+name: regshare_794962
+on:
+  workflow_dispatch:
+    inputs:
+      t0:
+        description: "dispatch t0 epoch (informational)"
+        required: false
+        default: "0"
+jobs:
+  regshare:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: regshare/794962
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check boto3
+      - name: run
+        env:
+          REGSHARE_KEYS: ${{ secrets.REGSHARE_KEYS }}
+          REGSHARE_OUT: out
+          REGSHARE_WALL: "12000"
+          REGSHARE_LEVELS: "2,4,6,7,8"
+          REGSHARE_DUR: "120"
+          REGSHARE_RATE: "6.5"
+          REGSHARE_COOLDOWN: "300"
+          REGSHARE_QUALIFY: "8"
+          REGSHARE_CAP: "26000"
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 runner_regshare_794962.py 2>&1 | tee out/run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: regshare-794962
+          path: out/
+          if-no-files-found: warn
