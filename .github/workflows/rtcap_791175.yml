@@ -1,0 +1,53 @@
+name: rtcap_791175
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: 'T0 epoch'
+        required: false
+        default: '0'
+permissions:
+  contents: read
+concurrency:
+  group: rtcap-791175
+  cancel-in-progress: false
+jobs:
+  main:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment: opscale
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: rtcap/791175
+      - name: setup-python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: pip
+        timeout-minutes: 6
+        run: python -m pip install --quiet --disable-pip-version-check boto3 botocore
+      - name: fire
+        timeout-minutes: 80
+        continue-on-error: true
+        env:
+          RTCAP_KEYS: ${{ secrets.RTCAP_KEYS }}
+          RTCAP_OUT: out
+          RTCAP_SILENCE_UNTIL: "1796791710"
+          RTCAP_WALL: "3720"
+          RTCAP_CAP: "6000"
+          RTCAP_WAVES: "800,1000,1200"
+        run: |
+          set -o pipefail
+          ulimit -n 65535 || true
+          timeout 4500 python3 runner_rtcap_791175.py 2>&1 | tee run.log | tail -260
+      - name: artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rtcap-791175
+          path: |
+            out
+            run.log
+          retention-days: 7
