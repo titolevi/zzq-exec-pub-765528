@@ -1,0 +1,99 @@
+name: opfleetagg_792372
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: 't0 epoch'
+        required: false
+        default: '0'
+permissions:
+  contents: read
+concurrency:
+  group: opfleetagg-792372
+  cancel-in-progress: false
+jobs:
+  opfleetagg:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    environment: opscale
+    strategy:
+      max-parallel: 6
+      fail-fast: false
+      matrix:
+        include:
+          - {tag: "Q_Q05", acct: "809575175701"}
+          - {tag: "X_X05", acct: "163742782521"}
+          - {tag: "X_X04", acct: "162908281922"}
+          - {tag: "X_X08", acct: "210535333683"}
+          - {tag: "X_X10", acct: "339712832095"}
+          - {tag: "X_X11", acct: "343390803432"}
+          - {tag: "X_X13", acct: "353378146685"}
+          - {tag: "X_X16", acct: "463399799432"}
+          - {tag: "X_X17", acct: "465430903369"}
+          - {tag: "X_X19", acct: "553473559176"}
+          - {tag: "X_X21", acct: "692479992215"}
+          - {tag: "X_X22", acct: "711726831111"}
+          - {tag: "X_X23", acct: "714834357022"}
+          - {tag: "X_X25", acct: "740071383736"}
+          - {tag: "X_X24", acct: "729771590957"}
+          - {tag: "X_X26", acct: "742926228303"}
+          - {tag: "X_X29", acct: "779846825266"}
+          - {tag: "X_X31", acct: "851725516729"}
+          - {tag: "X_X32", acct: "862351449519"}
+          - {tag: "X_X34", acct: "943818144219"}
+          - {tag: "X_X33", acct: "877983139349"}
+          - {tag: "X_X35", acct: "984050800834"}
+          - {tag: "Y_Y04", acct: "441833760958"}
+          - {tag: "Y_Y03", acct: "449595733861"}
+          - {tag: "Y_Y05", acct: "561071802175"}
+          - {tag: "Y_Y01", acct: "082800947193"}
+          - {tag: "Y_Y02", acct: "180294197802"}
+          - {tag: "Y_Y07", acct: "851725394797"}
+          - {tag: "Y_Y08", acct: "036331247725"}
+          - {tag: "Y_Y09", acct: "780193444723"}
+          - {tag: "Y_Y10", acct: "847644790717"}
+          - {tag: "P_X02", acct: "087448814821"}
+          - {tag: "P_X09", acct: "269142115505"}
+          - {tag: "P_X12", acct: "345594602684"}
+          - {tag: "P_X03", acct: "088831659035"}
+          - {tag: "P_X15", acct: "443837267534"}
+          - {tag: "P_X18", acct: "511481144456"}
+          - {tag: "P_X20", acct: "672473097099"}
+          - {tag: "P_X28", acct: "769218980298"}
+          - {tag: "P_X30", acct: "828413244081"}
+          - {tag: "Q_Q01", acct: "908142069343"}
+          - {tag: "X_X14", acct: "407445494438"}
+          - {tag: "Y_Y11", acct: "066964539781"}
+          - {tag: "Q_Q02", acct: "911097676147"}
+          - {tag: "Q_Q06", acct: "791299146659"}
+    env:
+      QTAG: ${{ matrix.tag }}
+      OPFLEETAGG_ACCT: ${{ matrix.acct }}
+      OPFLEETAGG_T0: ${{ inputs.t0_epoch }}
+      OPFLEETAGG_SILENCE_UNTIL: '0'
+      OPFLEETAGG_OUT: opfleetagg_out
+      OPFLEETAGG_FIRED_CAP: '1150'
+      OPFLEETAGG_WALL_S: '8400'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: opfleetagg/792372
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: deps
+        run: pip install -q boto3==1.43.116
+      - name: run
+        env:
+          OPFLEETAGG_KEYS: ${{ secrets.OPFLEETAGG_KEYS }}
+        run: |
+          set -o pipefail
+          mkdir -p "$OPFLEETAGG_OUT"
+          python3 runner_opfleetagg_792372.py 2>&1 | tee "$OPFLEETAGG_OUT/run.log"
+      - name: artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: opfleetagg-792372-${{ matrix.tag }}
+          path: opfleetagg_out/
+          if-no-files-found: warn
