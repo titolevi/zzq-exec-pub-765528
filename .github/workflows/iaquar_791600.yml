@@ -1,0 +1,42 @@
+name: iaquar_791600
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: 'epoch seconds (informational)'
+        required: false
+        default: '0'
+permissions:
+  contents: read
+concurrency:
+  group: iaquar-791600
+  cancel-in-progress: false
+jobs:
+  main:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: opscale
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: iaquar/791600
+      - name: setup-python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: pip
+        run: python -m pip install --quiet --disable-pip-version-check boto3 botocore
+      - name: fire
+        env:
+          IAQUAR_KEYS: ${{ secrets.IAQUAR_KEYS }}
+        run: python runner_iaquar_791600.py 2>&1 | tee run_iaquar.log | tail -120
+      - name: artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: iaquar-791600
+          path: |
+            out
+            run_iaquar.log
+          retention-days: 7
