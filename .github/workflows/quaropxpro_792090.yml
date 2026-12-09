@@ -1,0 +1,65 @@
+name: quaropxpro_792090
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: 't0 epoch'
+        required: false
+        default: '0'
+permissions:
+  contents: read
+concurrency:
+  group: quaropxpro-792090
+  cancel-in-progress: false
+jobs:
+  quaropxpro:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: opscale
+    strategy:
+      max-parallel: 6
+      fail-fast: false
+      matrix:
+        include:
+          - {tag: X01, acct: "067152886075"}
+          - {tag: X02, acct: "087448814821"}
+          - {tag: X03, acct: "088831659035"}
+          - {tag: X06, acct: "175301016753"}
+          - {tag: X09, acct: "269142115505"}
+          - {tag: X12, acct: "345594602684"}
+          - {tag: X15, acct: "443837267534"}
+          - {tag: X18, acct: "511481144456"}
+          - {tag: X20, acct: "672473097099"}
+          - {tag: X27, acct: "767398128867"}
+          - {tag: X28, acct: "769218980298"}
+          - {tag: X30, acct: "828413244081"}
+    env:
+      QTAG: ${{ matrix.tag }}
+      QUAROPX_ACCT: ${{ matrix.acct }}
+      QUAROPX_T0: ${{ inputs.t0_epoch }}
+      QUAROPX_SILENCE_UNTIL: '1796809002'
+      QUAROPX_OUT: quaropxpro_out
+      QUAROPX_FIRED_CAP: '1400'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: quaropxpro/792090
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: deps
+        run: pip install -q boto3==1.43.116
+      - name: run
+        env:
+          QUAROPX_KEYS: ${{ secrets.QUAROPXPRO_KEYS }}
+        run: |
+          set -o pipefail
+          mkdir -p "$QUAROPX_OUT"
+          python3 runner_quaropxpro_792090.py 2>&1 | tee "$QUAROPX_OUT/run.log"
+      - name: artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quaropxpro-792090-${{ matrix.tag }}
+          path: quaropxpro_out/
+          if-no-files-found: warn
