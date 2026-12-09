@@ -1,0 +1,193 @@
+name: mpace3lift2-791721
+on:
+  workflow_dispatch:
+    inputs:
+      t0_align:
+        description: t0 epoch
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: mpace3lift2-791721
+  cancel-in-progress: false
+jobs:
+  discover:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: mpace3lift2/791721
+      - name: run
+        env:
+          MPACELIFT2_KEYS: ${{ secrets.MPACELIFT2_KEYS }}
+          MPACELIFT2_MODE: "discover"
+          MPACELIFT2_REGION: "us-east-1"
+          MPACELIFT2_MODEL: "anthropic.claude-opus-5"
+          MPACELIFT2_BASE_RATE: "30800"
+          MPACELIFT2_X_RATE: "33600"
+          MPACELIFT2_CAP_FIRE: "40"
+          MPACELIFT2_INFLIGHT: "8"
+          MPACELIFT2_WALL: "4200"
+          MPACELIFT2_T0_ALIGN: ${{ inputs.t0_align }}
+          MPACELIFT2_SILENCE_UNTIL: "1796800851"
+          MPACELIFT2_MAIN_S: "900"
+          MPACELIFT2_EXT_S: "300"
+          MPACELIFT2_COLD_LEAD: "420"
+        run: |
+          set -o pipefail
+          cd runner && python3 runner_mpace3lift2.py 2>&1 | tee run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mpace3lift2-discover-${{ github.run_id }}
+          path: |
+            runner/out/**
+            runner/run.log
+          if-no-files-found: warn
+  eu-west-1:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: mpace3lift2/791721
+      - name: run
+        env:
+          MPACELIFT2_KEYS: ${{ secrets.MPACELIFT2_KEYS }}
+          MPACELIFT2_MODE: "region"
+          MPACELIFT2_REGION: "eu-west-1"
+          MPACELIFT2_MODEL: "anthropic.claude-opus-5"
+          MPACELIFT2_BASE_RATE: "30800"
+          MPACELIFT2_X_RATE: "33600"
+          MPACELIFT2_CAP_FIRE: "4800"
+          MPACELIFT2_INFLIGHT: "300"
+          MPACELIFT2_WALL: "4200"
+          MPACELIFT2_T0_ALIGN: ${{ inputs.t0_align }}
+          MPACELIFT2_SILENCE_UNTIL: "1796800851"
+          MPACELIFT2_MAIN_S: "900"
+          MPACELIFT2_EXT_S: "300"
+          MPACELIFT2_COLD_LEAD: "420"
+        run: |
+          set -o pipefail
+          cd runner && python3 runner_mpace3lift2.py 2>&1 | tee run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mpace3lift2-eu-west-1-${{ github.run_id }}
+          path: |
+            runner/out/**
+            runner/run.log
+          if-no-files-found: warn
+  eu-north-1:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: mpace3lift2/791721
+      - name: run
+        env:
+          MPACELIFT2_KEYS: ${{ secrets.MPACELIFT2_KEYS }}
+          MPACELIFT2_MODE: "region"
+          MPACELIFT2_REGION: "eu-north-1"
+          MPACELIFT2_MODEL: "anthropic.claude-opus-5"
+          MPACELIFT2_BASE_RATE: "30800"
+          MPACELIFT2_X_RATE: "33600"
+          MPACELIFT2_CAP_FIRE: "4800"
+          MPACELIFT2_INFLIGHT: "300"
+          MPACELIFT2_WALL: "4200"
+          MPACELIFT2_T0_ALIGN: ${{ inputs.t0_align }}
+          MPACELIFT2_SILENCE_UNTIL: "1796800851"
+          MPACELIFT2_MAIN_S: "900"
+          MPACELIFT2_EXT_S: "300"
+          MPACELIFT2_COLD_LEAD: "420"
+        run: |
+          set -o pipefail
+          cd runner && python3 runner_mpace3lift2.py 2>&1 | tee run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mpace3lift2-eu-north-1-${{ github.run_id }}
+          path: |
+            runner/out/**
+            runner/run.log
+          if-no-files-found: warn
+  us-east-1-o5:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: mpace3lift2/791721
+      - name: run
+        env:
+          MPACELIFT2_KEYS: ${{ secrets.MPACELIFT2_KEYS }}
+          MPACELIFT2_MODE: "region"
+          MPACELIFT2_REGION: "us-east-1"
+          MPACELIFT2_MODEL: "anthropic.claude-opus-5"
+          MPACELIFT2_BASE_RATE: "30800"
+          MPACELIFT2_X_RATE: "33600"
+          MPACELIFT2_CAP_FIRE: "4800"
+          MPACELIFT2_INFLIGHT: "300"
+          MPACELIFT2_WALL: "4200"
+          MPACELIFT2_T0_ALIGN: ${{ inputs.t0_align }}
+          MPACELIFT2_SILENCE_UNTIL: "1796800851"
+          MPACELIFT2_MAIN_S: "900"
+          MPACELIFT2_EXT_S: "300"
+          MPACELIFT2_COLD_LEAD: "420"
+        run: |
+          set -o pipefail
+          cd runner && python3 runner_mpace3lift2.py 2>&1 | tee run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mpace3lift2-us-east-1-o5-${{ github.run_id }}
+          path: |
+            runner/out/**
+            runner/run.log
+          if-no-files-found: warn
+  us-east-1-o55:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: mpace3lift2/791721
+      - name: run
+        env:
+          MPACELIFT2_KEYS: ${{ secrets.MPACELIFT2_KEYS }}
+          MPACELIFT2_MODE: "branchC"
+          MPACELIFT2_REGION: "us-east-1"
+          MPACELIFT2_MODEL: "anthropic.claude-opus-5-5"
+          MPACELIFT2_BASE_RATE: "30800"
+          MPACELIFT2_X_RATE: "33600"
+          MPACELIFT2_CAP_FIRE: "2600"
+          MPACELIFT2_INFLIGHT: "300"
+          MPACELIFT2_WALL: "4200"
+          MPACELIFT2_T0_ALIGN: ${{ inputs.t0_align }}
+          MPACELIFT2_SILENCE_UNTIL: "1796800851"
+          MPACELIFT2_MAIN_S: "900"
+          MPACELIFT2_EXT_S: "300"
+          MPACELIFT2_COLD_LEAD: "420"
+        run: |
+          set -o pipefail
+          cd runner && python3 runner_mpace3lift2.py 2>&1 | tee run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mpace3lift2-us-east-1-o55-${{ github.run_id }}
+          path: |
+            runner/out/**
+            runner/run.log
+          if-no-files-found: warn
