@@ -1,0 +1,62 @@
+name: mpace2_790908
+on:
+  workflow_dispatch:
+    inputs:
+      t0_align:
+        description: main-phase T0 epoch seconds (UTC)
+        required: true
+        default: '0'
+env:
+  MPACE2_KEYS: ${{ secrets.MPACE2_KEYS }}
+  MPACE2_SILENCE_UNTIL: '1796787100'
+  MPACE2_WALL: '3900'
+  MPACE2_INFLIGHT_MAX: '200'
+  MPACE2_COLD_S: '30'
+  MPACE2_COLD_RATE: '16384'
+  MPACE2_COLD_LEAD: '260'
+  MPACE2_MAIN_S: '600'
+  MPACE2_EXT_S: '300'
+jobs:
+  region:
+    runs-on: ubuntu-latest
+    environment: opscale
+    timeout-minutes: 70
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - region: us-east-1
+            model: anthropic.claude-opus-5-5
+            base: '28000'
+            cap: '11500'
+          - region: eu-west-1
+            model: anthropic.claude-opus-5
+            base: '27900'
+            cap: '9500'
+          - region: eu-north-1
+            model: anthropic.claude-opus-5
+            base: '27800'
+            cap: '9000'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: mpace2/790908
+      - name: run-mpace2-region
+        env:
+          MPACE2_REGION: ${{ matrix.region }}
+          MPACE2_MODEL: ${{ matrix.model }}
+          MPACE2_BASE_RATE: ${{ matrix.base }}
+          MPACE2_CAP_FIRE: ${{ matrix.cap }}
+          MPACE2_T0_ALIGN: ${{ github.event.inputs.t0_align }}
+        run: |
+          python3 -m pip -q install requests
+          cd runner
+          python3 runner_mpace2.py
+      - name: upload-artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mpace2-${{ matrix.region }}-${{ github.run_id }}
+          path: runner/out/
+          if-no-files-found: warn
