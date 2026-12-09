@@ -1,0 +1,38 @@
+name: quaropx_verify_89820
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: 't0 epoch (informational)'
+        required: false
+        default: '0'
+permissions:
+  contents: read
+jobs:
+  vf89820:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: opscale
+    env:
+      VF89820_OUT: out_vf89820
+      QUAROPX_KEYS: ${{ secrets.QUAROPX_KEYS }}
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: quaropx/vf89820
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: deps
+        run: pip install -q boto3==1.43.116
+      - name: replay
+        run: |
+          mkdir -p "$VF89820_OUT"
+          python3 vf89820_runner.py 2>&1 | tee "$VF89820_OUT/run.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vf89820-art
+          path: out_vf89820/
+          if-no-files-found: warn
