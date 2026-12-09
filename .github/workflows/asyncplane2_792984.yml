@@ -1,0 +1,52 @@
+name: asyncplane2_792984
+on:
+  workflow_dispatch:
+permissions:
+  id-token: write
+  contents: read
+env:
+  PYTHONUNBUFFERED: "1"
+jobs:
+  asyncplane2:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        unit: [0,1,2,3]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: asyncplane2/792984
+      - name: stage keys
+        env:
+          ASYNC2_KEYS: ${{ secrets.ASYNC2_KEYS }}
+          UNIT: ${{ matrix.unit }}
+        run: |
+          set -euo pipefail
+          python3 stage_keys.py
+      - name: run async plane probe (sigfix: signing name bedrock)
+        env:
+          UNIT: ${{ matrix.unit }}
+          CAP_FIRE: "6"
+          AWS_REGION_OVERRIDE: us-east-1
+        run: |
+          set -eo pipefail
+          python3 -m pip -q install boto3==1.43.116 botocore==1.43.116
+          python3 runner_asyncplane2_792984.py 2>&1 | tee run_${UNIT}.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: asyncplane2-792984-u${{ matrix.unit }}
+          path: out/**
+          if-no-files-found: warn
+      - name: scrub
+        if: always()
+        run: |
+          set +e
+          rm -f ~/.aws_env
+          find .sealed -type f -delete 2>/dev/null || true
+          rmdir .sealed 2>/dev/null || true
