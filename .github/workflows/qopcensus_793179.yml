@@ -1,0 +1,69 @@
+name: qopcensus_793179
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: fleet T0 epoch (s)
+        default: "0"
+permissions:
+  contents: read
+concurrency:
+  group: qopcensus-793179
+  cancel-in-progress: false
+env:
+  QOPCENSUS_KEYS: ${{ secrets.QOPCENSUS_KEYS }}
+jobs:
+  census:
+    runs-on: ubuntu-latest
+    environment: opscale
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        include:
+          - tag: Q01
+            acct: "225771712480"
+          - tag: Q02
+            acct: "502429379437"
+          - tag: Q03
+            acct: "512816643300"
+          - tag: Q04
+            acct: "153700999651"
+          - tag: Q05
+            acct: "211125474531"
+          - tag: Q06
+            acct: "037668284132"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: qopcensus/793179
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: deps
+        run: pip install -q boto3==1.43.116 requests==2.32.3
+      - name: run
+        shell: bash
+        run: |
+          set -o pipefail
+          python3 runner_qopcensus_793179.py
+        env:
+          QOPCENSUS_T0: ${{ github.event.inputs.t0_epoch }}
+          QTAG: ${{ matrix.tag }}
+          QOPCENSUS_ACCT: ${{ matrix.acct }}
+          QOPCENSUS_SILENCE_UNTIL: "0"
+          QOPCENSUS_OUT: qopcensus_out
+          QOPCENSUS_FIRED_CAP: "1400"
+          QOPCENSUS_ROUNDS: "2"
+          QOPCENSUS_FIRE_S: "80"
+          QOPCENSUS_COOL_S: "30"
+          QOPCENSUS_RATE: "6.5"
+          QOPCENSUS_WALL_S: "4200"
+      - name: artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qopcensus-793179-${{ matrix.tag }}
+          path: qopcensus_out/
+          if-no-files-found: warn
