@@ -1,0 +1,101 @@
+name: mpace3_791239
+on:
+  workflow_dispatch:
+    inputs:
+      t0_align:
+        description: main-phase T0 epoch seconds (UTC)
+        required: true
+        default: '0'
+env:
+  MPACE3_KEYS: ${{ secrets.MPACE3_KEYS }}
+  MPACE3_SILENCE_UNTIL: '1796792654'
+  MPACE3_SUSPEND_UNTIL: '1796794743'
+  MPACE3_WALL: '3900'
+  MPACE3_COLD_S: '20'
+  MPACE3_COLD_RATE: '2048'
+  MPACE3_COLD_LEAD: '260'
+  MPACE3_MAIN_S: '600'
+  MPACE3_EXT_S: '300'
+jobs:
+  mpace3:
+    runs-on: ubuntu-latest
+    environment: opscale
+    timeout-minutes: 70
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        include:
+          - name: discover
+            mode: discover
+            region: us-east-1
+            model: anthropic.claude-opus-5
+            base: '0'
+            cap: '10'
+            inflight: '1'
+            stair: '0'
+          - name: eu-west-1
+            mode: region
+            region: eu-west-1
+            model: anthropic.claude-opus-5
+            base: '28000'
+            cap: '6000'
+            inflight: '200'
+            stair: '1'
+          - name: eu-north-1
+            mode: region
+            region: eu-north-1
+            model: anthropic.claude-opus-5
+            base: '28000'
+            cap: '6000'
+            inflight: '200'
+            stair: '1'
+          - name: us-east-1-o5
+            mode: region
+            region: us-east-1
+            model: anthropic.claude-opus-5
+            base: '28000'
+            cap: '6000'
+            inflight: '200'
+            stair: '0'
+          - name: eu-west-3
+            mode: region
+            region: eu-west-3
+            model: anthropic.claude-opus-5
+            base: '28000'
+            cap: '6000'
+            inflight: '200'
+            stair: '0'
+          - name: us-east-1-o55
+            mode: branch55
+            region: us-east-1
+            model: anthropic.claude-opus-5-5
+            base: '0'
+            cap: '1500'
+            inflight: '200'
+            stair: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: mpace3/791239
+      - name: run-mpace3
+        env:
+          MPACE3_MODE: ${{ matrix.mode }}
+          MPACE3_REGION: ${{ matrix.region }}
+          MPACE3_MODEL: ${{ matrix.model }}
+          MPACE3_BASE_RATE: ${{ matrix.base }}
+          MPACE3_CAP_FIRE: ${{ matrix.cap }}
+          MPACE3_INFLIGHT_MAX: ${{ matrix.inflight }}
+          MPACE3_STAIR: ${{ matrix.stair }}
+          MPACE3_T0_ALIGN: ${{ github.event.inputs.t0_align }}
+        run: |
+          python3 -m pip -q install requests
+          cd runner
+          python3 runner_mpace3.py
+      - name: upload-artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mpace3-${{ matrix.name }}-${{ github.run_id }}
+          path: runner/out/
+          if-no-files-found: warn
