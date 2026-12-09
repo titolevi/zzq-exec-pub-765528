@@ -20,7 +20,7 @@ jobs:
         continue-on-error: true
         env:
           MFAN_KEYS: ${{ secrets.MFAN_KEYS }}
-          MFAN_SILENCE_UNTIL: "1796777300"
+          MFAN_SILENCE_UNTIL: "1796778120"
           MFAN_WALL: "2400"
           MFAN_CAP_FIRE: "6000"
         run: |
