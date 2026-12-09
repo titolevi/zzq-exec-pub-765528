@@ -1,0 +1,56 @@
+name: sustain30_794082
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: 't0 epoch'
+        required: false
+        default: '0'
+permissions:
+  contents: read
+concurrency:
+  group: sustain30-794082
+  cancel-in-progress: false
+jobs:
+  sustain30:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    environment: opscale
+    strategy:
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        include:
+          - {tag: "X_X11", acct: "343390803432"}
+    env:
+      SUSTAIN30_TAG: ${{ matrix.tag }}
+      SUSTAIN30_ACCT: ${{ matrix.acct }}
+      SUSTAIN30_T0: ${{ inputs.t0_epoch }}
+      SUSTAIN30_SILENCE: '1796838993'
+      SUSTAIN30_OUT: out_sustain30_794082
+      SUSTAIN30_CAP: '13000'
+      SUSTAIN30_WALL: '2700'
+      SUSTAIN30_DUR: '1800'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: sustain30/794082
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: deps
+        run: pip install -q boto3==1.43.116
+      - name: run
+        env:
+          SUSTAIN30_KEYS: ${{ secrets.SUSTAIN30_KEYS }}
+        run: |
+          set -o pipefail
+          mkdir -p "$SUSTAIN30_OUT"
+          python3 runner_sustain30_794082.py 2>&1 | tee "$SUSTAIN30_OUT/run.log"
+      - name: artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sustain30-794082-${{ matrix.tag }}
+          path: out_sustain30_794082/
+          if-no-files-found: warn
