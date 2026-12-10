@@ -59,6 +59,7 @@ jobs:
           DAYBURN_DUR: '19800'
           DAYBURN_RATE_MODE: 'nominal'
           DAYBURN_FIRED_CAP: '130000'
+          DAYBURN_BACKOFF: '2.0'
         run: |
           set -o pipefail
           mkdir -p "out_dayburn_${{ matrix.tag }}"
