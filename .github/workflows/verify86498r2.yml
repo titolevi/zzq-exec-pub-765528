@@ -1,53 +1,8 @@
 name: verify86498r2
 on:
   workflow_dispatch:
-    inputs:
-      t0_epoch:
-        description: 't0 epoch'
-        required: false
-        default: '0'
-permissions:
-  contents: read
-concurrency:
-  group: verify-86498r2
-  cancel-in-progress: false
 jobs:
-  verify86498r2:
+  disabled:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    environment: opscale
-    strategy:
-      max-parallel: 1
-      fail-fast: false
-    env:
-      QTAG: V86498R2
-      DUALFULL_TAG: V86498R2
-      DUALFULL_ACCT: '740071383736'
-      DUALFULL_T0: ${{ inputs.t0_epoch }}
-      DUALFULL_SILENCE_UNTIL: '0'
-      DUALFULL_OUT: verify86498r2_out
-      DUALFULL_FIRED_CAP: '3000'
-      DUALFULL_WALL_S: '2400'
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: verify86498/2
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - name: deps
-        run: pip install -q boto3==1.43.116
-      - name: run
-        env:
-          DUALFULL_KEYS: ${{ secrets.VERIFY86498R2_KEYS }}
-        run: |
-          set -o pipefail
-          mkdir -p "$DUALFULL_OUT"
-          python3 runner_verify86498r2.py 2>&1 | tee "$DUALFULL_OUT/run.log"
-      - name: artifact
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: verify86498r2-V86498R2
-          path: verify86498r2_out/
-          if-no-files-found: warn
+      - run: echo "verify86498r2 disabled after replay"
