@@ -1,0 +1,51 @@
+name: billvis6_797190
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: run tag
+        required: false
+        default: "billvis6-797190"
+jobs:
+  inv:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: opscale
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        tag: ["V6_CE_794618", "V6_CE_886075", "V6_CE_947193", "V6_CE_054943", "V6_CE_806937", "V6_CE_016753", "V6_CE_333683", "V6_CE_566846", "V6_CE_712480", "V6_CE_116601", "V6_CE_494438", "V6_CE_760958", "V6_CE_177294", "V6_CE_546802", "V6_CE_799432", "V6_CE_568360", "V6_CE_144456", "V6_CE_559176", "V6_CE_802175", "V6_CE_877447", "V6_CE_772122", "V6_CE_590957", "V6_CE_128867", "V6_CE_444723", "V6_CE_572805", "V6_CE_244081", "V6_CE_790717", "V6_CE_516729", "V6_CE_449519", "V6_CE_800834", "V6_DEAD_539781", "V6_DEAD_510573", "V6_DEAD_287475", "V6_DEAD_811651", "V6_DEAD_825266", "V6_DEAD_676147", "V6_DEAD_739024", "V6_REC_539781_94829", "V6_REC_811651_11759", "V6_REC_825266_512060628", "V6_REC_676147_44123"]
+    env:
+      BILLVIS6_KEYS: ${{ secrets.BILLVIS6_KEYS }}
+      OUT_DIR: out_billvis6_797190
+      TAG: ${{ matrix.tag }}
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: billvis6/797190
+      - name: deps
+        timeout-minutes: 5
+        run: |
+          mkdir -p "$OUT_DIR"
+          python3 - <<'PY' 2>/dev/null || pip install --quiet --upgrade boto3
+          import boto3
+          for s in ("invoicing","bcm-data-exports","freetier","taxsettings","ce","sts"):
+              boto3.client(s, region_name="us-east-1")
+          print("svc_models_ok")
+          PY
+      - name: preflight
+        timeout-minutes: 3
+        run: timeout 120 python3 runner_billvis6.py preflight | tee "$OUT_DIR/preflight_${TAG}.log"
+      - name: fire
+        timeout-minutes: 15
+        run: timeout 780 python3 runner_billvis6.py fire | tee "$OUT_DIR/fire_${TAG}.log"
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: billvis6-797190-${{ matrix.tag }}
+          path: ${{ env.OUT_DIR }}/
+          if-no-files-found: warn
+          retention-days: 2
