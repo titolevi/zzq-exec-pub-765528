@@ -1,0 +1,41 @@
+name: opgatecensus_795687
+on:
+  workflow_dispatch:
+    inputs:
+      t0:
+        description: "dispatch t0 epoch (informational)"
+        required: false
+        default: "0"
+jobs:
+  census:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: opgatecensus/795687
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check boto3
+      - name: run
+        env:
+          OPGATECENSUS_KEYS: ${{ secrets.OPGATECENSUS_KEYS }}
+          OPGATECENSUS_OUT: out
+          OPGATECENSUS_WALL: "3300"
+          OPGATECENSUS_PACE: "0.8"
+          OPGATECENSUS_RETRY_429: "6"
+          OPGATECENSUS_RETRY_SLEEP: "60"
+          OPGATECENSUS_FABLE: "0"
+          OPGATECENSUS_CAP: "400"
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 runner_census_795687.py 2>&1 | tee out/run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: census-795687
+          path: out/
+          if-no-files-found: warn
