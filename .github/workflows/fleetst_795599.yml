@@ -1,0 +1,92 @@
+name: fst_795599
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: dispatch epoch anchor
+        required: true
+        default: "0"
+concurrency:
+  group: fleetst-795599
+  cancel-in-progress: false
+jobs:
+  burn:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    environment: opscale
+    strategy:
+      fail-fast: false
+      max-parallel: 7
+      matrix:
+        include:
+        - {tag: "X15", acct: "443837267534", silence: "1796861864", role: "burn"}
+        - {tag: "Q03", acct: "079049956654", silence: "1796861867", role: "burn"}
+        - {tag: "J20", acct: "851725350734", silence: "1796861863", role: "burn"}
+        - {tag: "X21", acct: "692479992215", silence: "1796861865", role: "burn"}
+        - {tag: "Q_Q01", acct: "908142069343", silence: "1796861885", role: "burn"}
+        - {tag: "P_X28", acct: "769218980298", silence: "1796858449", role: "burn"}
+        - {tag: "Y_Y11", acct: "066964539781", silence: "1796866778", role: "burn"}
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: fleetst/795599
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.11"
+    - name: deps
+      run: python -m pip install --quiet boto3
+    - name: run
+      shell: bash
+      env:
+        FLEETST_KEYS: ${{ secrets.FLEETST_KEYS }}
+        FLEETST_TAG: ${{ matrix.tag }}
+        FLEETST_ACCT: ${{ matrix.acct }}
+        FLEETST_ROLE: ${{ matrix.role }}
+        FLEETST_SILENCE_UNTIL: ${{ matrix.silence }}
+        FLEETST_T0: ${{ github.event.inputs.t0_epoch }}
+        FLEETST_OUT: fleetst_out
+      run: |
+        set -o pipefail
+        python runner_fleetst_795599.py 2>&1 | tee run.log
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: fleetst-795599-${{ matrix.tag }}
+        path: |
+          fleetst_out/**
+          run.log
+        if-no-files-found: warn
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    environment: opscale
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: fleetst/795599
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.11"
+    - name: deps
+      run: python -m pip install --quiet boto3
+    - name: run
+      shell: bash
+      env:
+        FLEETST_KEYS: ${{ secrets.FLEETST_KEYS }}
+        FLEETST_TAG: "X02"
+        FLEETST_ACCT: "087448814821"
+        FLEETST_ROLE: "probe"
+        FLEETST_SILENCE_UNTIL: "1796877392"
+        FLEETST_T0: ${{ github.event.inputs.t0_epoch }}
+        FLEETST_OUT: fleetst_out
+      run: |
+        set -o pipefail
+        python runner_fleetst_795599.py 2>&1 | tee run.log
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: fleetst-795599-X02
+        path: |
+          fleetst_out/**
+          run.log
+        if-no-files-found: warn
