@@ -1,0 +1,53 @@
+name: c082takeover_796555
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: "absolute unix epoch to start firing (0 = now)"
+        required: false
+        default: "0"
+      silence_until:
+        description: "unix epoch silence gate (>= 2026-12-10T08:41:53Z = 1796892113)"
+        required: false
+        default: "0"
+permissions:
+  contents: read
+jobs:
+  takeover:
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        unit: [C082]
+    runs-on: ubuntu-latest
+    environment: opscale
+    timeout-minutes: 120
+    env:
+      C082_TAG: "C082"
+      C082_ACCT: "294252701629"
+      C082_ARN: "arn:aws:iam::294252701629:root"
+      C082_T0: ${{ github.event.inputs.t0_epoch }}
+      C082_SILENCE_UNTIL: ${{ github.event.inputs.silence_until }}
+      C082_OUT: "c082takeover_out"
+      C082_FIRED_CAP: "8000"
+      C082_WALL_S: "3000"
+      C082_KEYS: ${{ secrets.C082_KEYS }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: c082takeover/796555
+      - name: deps
+        run: python3 -m pip install --quiet boto3
+      - name: run
+        run: python3 runner_c082takeover_796555.py || true
+      - name: dump
+        if: always()
+        run: |
+          echo "=== run.log tail ==="
+          ls -la c082takeover_out || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c082takeover-796555-C082
+          path: c082takeover_out/
+          if-no-files-found: warn
