@@ -1,0 +1,87 @@
+name: dayburn2_798479
+
+# B2-DAYBURN-SEG2 (intent 798479 prep package) -- day-scale segment 2.
+# Geometry: 7 units x 8 regions x 0.8125 att/s/region = 5.6875 att/s/region
+# (REGSHARE max_clean_N=7 full bucket). dur=19800s. AWS calls only here.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dayburn2-798479
+  cancel-in-progress: false
+
+jobs:
+  burn:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    environment: opscale
+    strategy:
+      fail-fast: false
+      max-parallel: 7
+      matrix:
+        include:
+        - {tag: C082, acct: "294252701629", silence: 1796917066}
+        - {tag: X15, acct: "443837267534", silence: 1796917066}
+        - {tag: Q03, acct: "079049956654", silence: 1796917066}
+        - {tag: J20, acct: "851725350734", silence: 1796917066}
+        - {tag: X21, acct: "692479992215", silence: 1796917066}
+        - {tag: Q_Q01, acct: "908142069343", silence: 1796917066}
+        - {tag: P_X28, acct: "769218980298", silence: 1796917066}
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: dayburn2/798479
+          fetch-depth: 1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: deps
+        run: pip install -q boto3==1.43.116
+
+      - name: device assert
+        shell: bash
+        env:
+          DAYBURN_KEYS: ${{ secrets.DAYBURN2_KEYS }}
+          EXPECT_TAG: ${{ matrix.tag }}
+          EXPECT_ACCT: ${{ matrix.acct }}
+        run: python3 device_assert_dayburn_seg2_798479.py
+
+      - name: dayburn
+        shell: bash
+        env:
+          DAYBURN_KEYS: ${{ secrets.DAYBURN2_KEYS }}
+          DAYBURN_TAG: ${{ matrix.tag }}
+          DAYBURN_ACCT: ${{ matrix.acct }}
+          DAYBURN_SILENCE: ${{ matrix.silence }}
+          DAYBURN_DUR: '19800'
+          DAYBURN_RATE_MODE: 'nominal'
+          DAYBURN_FIRED_CAP: '130000'
+          DAYBURN_BACKOFF: '2.0'
+        run: |
+          set -o pipefail
+          mkdir -p "out_dayburn_${{ matrix.tag }}"
+          python3 runner_dayburn.py 2>&1 | tee "out_dayburn_${{ matrix.tag }}/run.log"
+
+      - name: upload artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dayburn2-${{ matrix.tag }}
+          path: out_dayburn_${{ matrix.tag }}/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: upload run log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dayburn2-log-${{ matrix.tag }}
+          path: out_dayburn_${{ matrix.tag }}/run.log
+          if-no-files-found: ignore
+          retention-days: 14
