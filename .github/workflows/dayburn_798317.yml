@@ -1,0 +1,127 @@
+name: dayburn
+
+# B2-PRODPKG-1 day-scale 生产波模板（单次 dispatch、零 re-fire）。
+# 约定：
+#  - job 级 environment: opscale（sealed DAYBURN_KEYS 必须挂在该 environment 上）
+#  - 所有 AWS 调用只在本 workflow 的自有 runner 内发起；平台侧零 AWS 直连、零 relay
+#  - 凭据只经 sealed secret 注入（占位 DAYBURN_KEYS，部署时由 libsodium sealed box 写入）
+#  - matrix 由 roster_builder + scheduler_plan 生成后经 inputs.matrix 传入
+#  - artifact if: always()，job timeout 由 inputs.job_timeout 控制
+
+on:
+  workflow_dispatch:
+    inputs:
+      matrix:
+        description: 'JSON: {"include":[{"tag":"P_X20","acct":"672473097099","silence":"epoch"}]}'
+        required: true
+        default: '{"include":[{"tag":"SELF","acct":"000000000000"}]}'
+      dur:
+        description: 'burn seconds per unit'
+        required: false
+        default: '3600'
+      rate_mode:
+        description: 'nominal | durable'
+        required: false
+        default: 'nominal'
+      cap_fire:
+        description: 'hard fire cap per unit'
+        required: false
+        default: '8000'
+      job_timeout:
+        description: 'job timeout-minutes (integer)'
+        required: false
+        default: '200'
+      max_parallel:
+        description: 'matrix max-parallel (<=7 for one region pool)'
+        required: false
+        default: '7'
+      t0:
+        description: 'optional absolute epoch to align all units'
+        required: false
+        default: ''
+      stagger_step:
+        description: 'seconds of per-unit start stagger'
+        required: false
+        default: '1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dayburn-${{ github.ref_name }}-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  burn:
+    runs-on: ubuntu-latest
+    environment: opscale
+    timeout-minutes: ${{ fromJSON(inputs.job_timeout) }}
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ fromJSON(inputs.max_parallel) }}
+      matrix: ${{ fromJSON(inputs.matrix) }}
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: dayburn/798317
+          fetch-depth: 1
+
+      - name: device assert
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, json, os
+          INSTR = ("Optimize the following text. Keep every line, preserve meaning, "
+                   "and return the optimized text only. Task marker ZZQOPBILLAMP2. ")
+          LOREM = ("lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod "
+                   "tempor incididunt ut labore et dolore magna aliqua. ")
+          need = 16000 - len(INSTR)
+          body = INSTR + (LOREM * (need // len(LOREM) + 1))[:need]
+          assert len(body) == 16000
+          assert hashlib.sha256(body.encode()).hexdigest() == \
+              "8119a90a5e84492e4f13fe81f4454cc05b5ea2752b3c6c622a021273351eeb44"
+          assert os.environ.get("DAYBURN_KEYS"), "DAYBURN_KEYS sealed secret missing"
+          m = json.loads(os.environ["DAYBURN_MATRIX"])
+          assert m.get("include"), "empty matrix"
+          assert len(m["include"]) <= 7, "fleet cap: <=7 units per wave (region-level shared threshold)"
+          print("DEVICE_ASSERT_OK n_units=%d" % len(m["include"]))
+          PY
+        env:
+          DAYBURN_KEYS: ${{ secrets.DAYBURN_KEYS }}
+          DAYBURN_MATRIX: ${{ inputs.matrix }}
+
+      - name: dayburn
+        shell: bash
+        env:
+          DAYBURN_KEYS: ${{ secrets.DAYBURN_KEYS }}
+          DAYBURN_TAG: ${{ matrix.tag }}
+          DAYBURN_ACCT: ${{ matrix.acct }}
+          DAYBURN_SILENCE: ${{ matrix.silence }}
+          DAYBURN_DUR: ${{ inputs.dur }}
+          DAYBURN_RATE_MODE: ${{ inputs.rate_mode }}
+          DAYBURN_FIRED_CAP: ${{ inputs.cap_fire }}
+          DAYBURN_T0: ${{ inputs.t0 }}
+          DAYBURN_STAGGER: ${{ strategy.job-index * fromJSON(inputs.stagger_step) }}
+        run: |
+          set -euo pipefail
+          python3 runner_dayburn.py
+
+      - name: upload artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dayburn-${{ matrix.tag }}
+          path: out_dayburn_${{ matrix.tag }}/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: upload run log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dayburn-log-${{ matrix.tag }}
+          path: out_dayburn_${{ matrix.tag }}/run.log
+          if-no-files-found: ignore
+          retention-days: 14
