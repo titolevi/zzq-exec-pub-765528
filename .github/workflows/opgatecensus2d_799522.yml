@@ -1,0 +1,97 @@
+name: opgatecensus2d_799522
+on:
+  workflow_dispatch:
+    inputs:
+      t0:
+        description: "dispatch t0 epoch (informational)"
+        required: false
+        default: "0"
+jobs:
+  census:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        unit: 
+          - "R101"
+          - "R102"
+          - "R103"
+          - "R104"
+          - "R105"
+          - "R106"
+          - "R107"
+          - "R108"
+          - "R109"
+          - "R110"
+          - "R111"
+          - "R112"
+          - "R113"
+          - "R114"
+          - "R115"
+          - "R116"
+          - "R117"
+          - "R118"
+          - "R119"
+          - "R120"
+          - "R121"
+          - "R122"
+          - "R123"
+          - "R124"
+          - "R125"
+          - "R126"
+          - "R127"
+          - "R128"
+          - "R129"
+          - "R130"
+          - "R131"
+          - "R132"
+          - "R133"
+          - "R134"
+          - "R135"
+          - "R136"
+          - "R137"
+          - "R138"
+          - "R139"
+          - "R140"
+          - "R141"
+          - "R142"
+          - "R143"
+          - "R144"
+          - "R145"
+          - "R146"
+          - "R147"
+          - "R148"
+          - "R149"
+          - "R150"
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: opgatecensus2d/799522
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check boto3
+      - name: run
+        env:
+          OPGATECENSUS2_KEYS: ${{ secrets.OPGATECENSUS2_KEYS }}
+          OPGATECENSUS2_TAG: ${{ matrix.unit }}
+          OPGATECENSUS2_OUT: out
+          OPGATECENSUS2_WALL: "1200"
+          OPGATECENSUS2_PACE: "0.8"
+          OPGATECENSUS2_RETRY_429: "6"
+          OPGATECENSUS2_RETRY_SLEEP: "60"
+          OPGATECENSUS2_CAP: "50"
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 runner_census5_798624.py 2>&1 | tee out/run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: census2-${{ matrix.unit }}
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
