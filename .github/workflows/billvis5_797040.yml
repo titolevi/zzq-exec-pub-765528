@@ -1,0 +1,47 @@
+name: billvis5_797040
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: run tag
+        required: false
+        default: "billvis5-797040"
+jobs:
+  attr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: opscale
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        tag: ["V5_CE_794618", "V5_CE_886075", "V5_CE_947193", "V5_CE_054943", "V5_CE_806937", "V5_CE_016753", "V5_CE_333683", "V5_CE_566846", "V5_CE_712480", "V5_CE_116601", "V5_CE_494438", "V5_CE_760958", "V5_CE_177294", "V5_CE_546802", "V5_CE_799432", "V5_CE_568360", "V5_CE_144456", "V5_CE_559176", "V5_CE_802175", "V5_CE_877447", "V5_CE_772122", "V5_CE_590957", "V5_CE_128867", "V5_CE_444723", "V5_CE_572805", "V5_CE_244081", "V5_CE_790717", "V5_CE_516729", "V5_CE_449519", "V5_CE_800834", "V5_DEAD_539781", "V5_DEAD_510573", "V5_DEAD_287475", "V5_DEAD_733861", "V5_DEAD_811651", "V5_DEAD_825266", "V5_DEAD_676147", "V5_DEAD_739024", "V5_REC_539781_94829", "V5_REC_733861_256184", "V5_REC_811651_11759", "V5_REC_825266_512060628", "V5_REC_676147_44123"]
+    env:
+      BILLVIS5_KEYS: ${{ secrets.BILLVIS5_KEYS }}
+      OUT_DIR: out_billvis5_797040
+      TAG: ${{ matrix.tag }}
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: billvis5/797040
+      - name: deps
+        timeout-minutes: 5
+        run: mkdir -p "$OUT_DIR" && (python3 -c "import boto3, botocore" 2>/dev/null || pip install --quiet boto3)
+      - name: preflight
+        timeout-minutes: 3
+        run: timeout 120 python3 runner_billvis5.py preflight | tee "$OUT_DIR/preflight_${TAG}.log"
+      - name: selftest
+        timeout-minutes: 3
+        run: timeout 120 python3 runner_billvis5.py selftest | tee "$OUT_DIR/selftest_${TAG}.log"
+      - name: fire
+        timeout-minutes: 10
+        run: timeout 540 python3 runner_billvis5.py fire | tee "$OUT_DIR/fire_${TAG}.log"
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ce5-${{ matrix.tag }}
+          path: ${{ env.OUT_DIR }}/
+          if-no-files-found: warn
+          retention-days: 2
