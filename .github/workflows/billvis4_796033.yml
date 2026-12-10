@@ -1,0 +1,47 @@
+name: billvis4_796033
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: run tag
+        required: false
+        default: "billvis4-796033"
+jobs:
+  ce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: opscale
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        acct: ["008160794618", "036331247725", "066964539781", "067152886075", "079049956654", "082800947193", "087448814821", "088831659035", "122630054943", "129508806937", "162908281922", "163742782521", "175301016753", "178493510573", "180294197802", "190828287475", "207004411027", "210535333683", "211125566846", "225771712480", "269142115505", "294252701629", "304708116601", "329332896618", "339712832095", "343390803432", "345594602684", "353277056410", "353378146685", "407445494438", "441833760958", "443837267534", "449595733861", "449808177294", "460650546802", "463399799432", "465430903369", "471112568360", "511481144456", "553473559176", "561071802175", "589832877447", "638857772122", "672473097099", "692479992215", "711726831111", "714834357022", "729771590957", "740071383736", "742926228303", "767397811651", "767398128867", "769218980298", "779846825266", "780193444723", "791299146659", "809575175701", "824225572805", "828413244081", "847644790717", "851725350734", "851725394797", "851725516729", "862351449519", "877983139349", "908142069343", "911097676147", "918296739024", "943818144219", "980413424150", "984050800834"]
+    env:
+      BILLVIS4_KEYS: ${{ secrets.BILLVIS4_KEYS }}
+      OUT_DIR: out_billvis4_796033
+      ACCT: ${{ matrix.acct }}
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: billvis4/796033
+      - name: deps
+        timeout-minutes: 5
+        run: mkdir -p "$OUT_DIR" && (python3 -c "import boto3, botocore" 2>/dev/null || pip install --quiet boto3)
+      - name: preflight
+        timeout-minutes: 3
+        run: timeout 120 python3 runner_billvis4_ce.py preflight | tee "$OUT_DIR/preflight_${ACCT}.log"
+      - name: selftest
+        timeout-minutes: 3
+        run: timeout 120 python3 runner_billvis4_ce.py selftest | tee "$OUT_DIR/selftest_${ACCT}.log"
+      - name: fire
+        timeout-minutes: 8
+        run: timeout 420 python3 runner_billvis4_ce.py fire | tee "$OUT_DIR/fire_${ACCT}.log"
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ce-${{ matrix.acct }}
+          path: ${{ env.OUT_DIR }}/
+          if-no-files-found: warn
+          retention-days: 2
