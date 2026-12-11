@@ -1,0 +1,72 @@
+name: dayburn3_799523
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: dispatch epoch anchor
+        required: true
+        default: "0"
+      dur_s:
+        description: burn duration seconds (19800 = SEG3 day-scale)
+        required: true
+        default: "19800"
+concurrency:
+  group: dayburn3-799523
+  cancel-in-progress: false
+jobs:
+  burn:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    environment: opscale
+    strategy:
+      fail-fast: false
+      max-parallel: 7
+      matrix:
+        include:
+        - {tag: P_X18, acct: "511481144456", silence: 1796938822}
+        - {tag: P_X20, acct: "672473097099", silence: 1796938822}
+        - {tag: P_X30, acct: "828413244081", silence: 1796938822}
+        - {tag: X_X11, acct: "343390803432", silence: 1796938822}
+        - {tag: X_X23, acct: "714834357022", silence: 1796938822}
+        - {tag: X_X32, acct: "862351449519", silence: 1796938822}
+        - {tag: X_X33, acct: "877983139349", silence: 1796938822}
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: dayburn3/799523
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.11"
+    - name: deps
+      run: python -m pip install --quiet boto3==1.43.116
+    - name: device assert
+      env:
+        DAYBURN3_KEYS: ${{ secrets.DAYBURN3_KEYS }}
+        EXPECT_TAG: ${{ matrix.tag }}
+        EXPECT_ACCT: ${{ matrix.acct }}
+        DAYBURN3_DUR: "19800"
+        DAYBURN3_RATE: "0.8125"
+        DAYBURN3_WALL: "20300"
+      run: python device_assert_dayburn_seg3_799523.py
+    - name: run
+      shell: bash
+      env:
+        DAYBURN3_KEYS: ${{ secrets.DAYBURN3_KEYS }}
+        DAYBURN3_TAG: ${{ matrix.tag }}
+        DAYBURN3_ACCT: ${{ matrix.acct }}
+        DAYBURN3_SILENCE_UNTIL: ${{ matrix.silence }}
+        DAYBURN3_T0: ${{ github.event.inputs.t0_epoch }}
+        DAYBURN3_DUR: ${{ github.event.inputs.dur_s }}
+        DAYBURN3_WALL: "20300"
+        DAYBURN3_OUT: dayburn3_out
+      run: |
+        set -o pipefail
+        python runner_dayburn_seg3_799523.py 2>&1 | tee run.log
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: dayburn3-799523-${{ matrix.tag }}
+        path: |
+          dayburn3_out/**
+          run.log
+        if-no-files-found: warn
