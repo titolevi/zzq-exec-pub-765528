@@ -1,0 +1,430 @@
+{
+ "built_ts_utc": "2026-12-11T04:41:45Z",
+ "intent": 801353,
+ "sources": {
+  "census5": "i798624/census5_known_channels.json (27 accounts)",
+  "lastfire": "i801353/lastfire_table_801353.json (local fire scan + arm windows + in-flight projection)"
+ },
+ "counts": {
+  "usable": 24,
+  "excluded": 4,
+  "seg3_actual_filled": 6,
+  "seg4_actives_projected": 6,
+  "seg4_dead": [
+   "X06"
+  ]
+ },
+ "gate_snapshot": {
+  "2026-12-11T05:00:00Z": {
+   "eligible": 19,
+   "pending": [
+    "P_X20",
+    "P_X30",
+    "X_X11",
+    "X_X23",
+    "X_X32",
+    "X_X33"
+   ],
+   "eligible_tags": [
+    "X02",
+    "X03",
+    "X09",
+    "X15",
+    "Q03",
+    "J20",
+    "X21",
+    "Q_Q01",
+    "P_X28",
+    "C082",
+    "X_X10",
+    "X06",
+    "X01",
+    "X27",
+    "A_A02",
+    "A_A04",
+    "X_X25",
+    "C004",
+    "Q_Q05"
+   ]
+  },
+  "2026-12-11T09:45:00Z": {
+   "eligible": 25,
+   "pending": [],
+   "eligible_tags": [
+    "P_X20",
+    "P_X30",
+    "X_X11",
+    "X_X23",
+    "X_X32",
+    "X_X33",
+    "X02",
+    "X03",
+    "X09",
+    "X15",
+    "Q03",
+    "J20",
+    "X21",
+    "Q_Q01",
+    "P_X28",
+    "C082",
+    "X_X10",
+    "X06",
+    "X01",
+    "X27",
+    "A_A02",
+    "A_A04",
+    "X_X25",
+    "C004",
+    "Q_Q05"
+   ]
+  },
+  "2026-12-11T12:00:00Z": {
+   "eligible": 25,
+   "pending": [],
+   "eligible_tags": [
+    "P_X20",
+    "P_X30",
+    "X_X11",
+    "X_X23",
+    "X_X32",
+    "X_X33",
+    "X02",
+    "X03",
+    "X09",
+    "X15",
+    "Q03",
+    "J20",
+    "X21",
+    "Q_Q01",
+    "P_X28",
+    "C082",
+    "X_X10",
+    "X06",
+    "X01",
+    "X27",
+    "A_A02",
+    "A_A04",
+    "X_X25",
+    "C004",
+    "Q_Q05"
+   ]
+  }
+ },
+ "usable": [
+  {
+   "tag": "P_X20",
+   "acct": "672473097099",
+   "kp": "256189",
+   "last_fire_utc": "2026-12-11T05:38:14Z",
+   "last_fire_source": "seg3_harvest_summary(started_utc+burn.span_s)",
+   "in_flight": false,
+   "gate_open_utc": "2026-12-11T09:44:14Z",
+   "status": "usable",
+   "gate_formula": "last_fire + 360s margin + 14400s heavy"
+  },
+  {
+   "tag": "P_X30",
+   "acct": "828413244081",
+   "kp": "256165",
+   "last_fire_utc": "2026-12-11T05:36:51Z",
+   "last_fire_source": "seg3_harvest_summary(started_utc+burn.span_s)",
+   "in_flight": false,
+   "gate_open_utc": "2026-12-11T09:42:51Z",
+   "status": "usable",
+   "gate_formula": "last_fire + 360s margin + 14400s heavy"
+  },
+  {
+   "tag": "X_X11",
+   "acct": "343390803432",
+   "kp": "188232",
+   "last_fire_utc": "2026-12-11T05:37:47Z",
+   "last_fire_source": "seg3_harvest_summary(started_utc+burn.span_s)",
+   "in_flight": false,
+   "gate_open_utc": "2026-12-11T09:43:47Z",
+   "status": "usable",
+   "gate_formula": "last_fire + 360s margin + 14400s heavy"
+  },
+  {
+   "tag": "X_X23",
+   "acct": "714834357022",
+   "kp": "512043142",
+   "last_fire_utc": "2026-12-11T05:36:50Z",
+   "last_fire_source": "seg3_harvest_summary(started_utc+burn.span_s)",
+   "in_flight": false,
+   "gate_open_utc": "2026-12-11T09:42:50Z",
+   "status": "usable",
+   "gate_formula": "last_fire + 360s margin + 14400s heavy"
+  },
+  {
+   "tag": "X_X32",
+   "acct": "862351449519",
+   "kp": "32862",
+   "last_fire_utc": "2026-12-11T05:36:46Z",
+   "last_fire_source": "seg3_harvest_summary(started_utc+burn.span_s)",
+   "in_flight": false,
+   "gate_open_utc": "2026-12-11T09:42:46Z",
+   "status": "usable",
+   "gate_formula": "last_fire + 360s margin + 14400s heavy"
+  },
+  {
+   "tag": "X_X33",
+   "acct": "877983139349",
+   "kp": "95410",
+   "last_fire_utc": "2026-12-11T05:36:53Z",
+   "last_fire_source": "seg3_harvest_summary(started_utc+burn.span_s)",
+   "in_flight": false,
+   "gate_open_utc": "2026-12-11T09:42:53Z",
+   "status": "usable",
+   "gate_formula": "last_fire + 360s margin + 14400s heavy"
+  },
+  {
+   "tag": "X02",
+   "acct": "087448814821",
+   "kp": "97604",
+   "last_fire_utc": "2026-12-11T11:46:17Z",
+   "last_fire_source": "seg4_eta_projection",
+   "in_flight": true,
+   "gate_open_utc": "2026-12-11T15:52:17Z",
+   "status": "usable",
+   "gate_formula": "seg4_end + 360s margin + 14400s heavy",
+   "seg4_result": "DAYBURN4_6_0"
+  },
+  {
+   "tag": "X03",
+   "acct": "088831659035",
+   "kp": "95419",
+   "last_fire_utc": "2026-12-11T11:46:17Z",
+   "last_fire_source": "seg4_eta_projection",
+   "in_flight": true,
+   "gate_open_utc": "2026-12-11T15:52:17Z",
+   "status": "usable",
+   "gate_formula": "seg4_end + 360s margin + 14400s heavy",
+   "seg4_result": "DAYBURN4_6_0"
+  },
+  {
+   "tag": "X09",
+   "acct": "269142115505",
+   "kp": "95420",
+   "last_fire_utc": "2026-12-11T11:46:17Z",
+   "last_fire_source": "seg4_eta_projection",
+   "in_flight": true,
+   "gate_open_utc": "2026-12-11T15:52:17Z",
+   "status": "usable",
+   "gate_formula": "seg4_end + 360s margin + 14400s heavy",
+   "seg4_result": "DAYBURN4_6_0"
+  },
+  {
+   "tag": "X15",
+   "acct": "443837267534",
+   "kp": null,
+   "last_fire_utc": "2026-12-10T23:41:25Z",
+   "last_fire_source": "DAYBURN2 window end (ledger_1210)",
+   "in_flight": false,
+   "gate_open_utc": "2026-12-11T03:41:25Z",
+   "status": "usable"
+  },
+  {
+   "tag": "Q03",
+   "acct": "079049956654",
+   "kp": null,
+   "last_fire_utc": "2026-12-10T23:41:25Z",
+   "last_fire_source": "DAYBURN2 window end (ledger_1210)",
+   "in_flight": false,
+   "gate_open_utc": "2026-12-11T03:41:25Z",
+   "status": "usable"
+  },
+  {
+   "tag": "J20",
+   "acct": "851725350734",
+   "kp": null,
+   "last_fire_utc": "2026-12-10T23:41:25Z",
+   "last_fire_source": "DAYBURN2 window end (ledger_1210)",
+   "in_flight": false,
+   "gate_open_utc": "2026-12-11T03:41:25Z",
+   "status": "usable"
+  },
+  {
+   "tag": "X21",
+   "acct": "692479992215",
+   "kp": null,
+   "last_fire_utc": "2026-12-10T23:41:25Z",
+   "last_fire_source": "DAYBURN2 window end (ledger_1210)",
+   "in_flight": false,
+   "gate_open_utc": "2026-12-11T03:41:25Z",
+   "status": "usable"
+  },
+  {
+   "tag": "Q_Q01",
+   "acct": "908142069343",
+   "kp": null,
+   "last_fire_utc": "2026-12-10T23:41:25Z",
+   "last_fire_source": "DAYBURN2 window end (ledger_1210)",
+   "in_flight": false,
+   "gate_open_utc": "2026-12-11T03:41:25Z",
+   "status": "usable"
+  },
+  {
+   "tag": "P_X28",
+   "acct": "769218980298",
+   "kp": null,
+   "last_fire_utc": "2026-12-10T23:41:25Z",
+   "last_fire_source": "DAYBURN2 window end (ledger_1210)",
+   "in_flight": false,
+   "gate_open_utc": "2026-12-11T03:41:25Z",
+   "status": "usable"
+  },
+  {
+   "tag": "C082",
+   "acct": "294252701629",
+   "kp": "97700",
+   "last_fire_utc": "2026-12-10T23:41:25Z",
+   "last_fire_source": "DAYBURN2 window end (ledger_1210)",
+   "in_flight": false,
+   "gate_open_utc": "2026-12-12T02:45:00Z",
+   "status": "usable",
+   "gate_formula": "smoke_805090 2026-12-11T22:34:21Z + 360 + 14400 -> 2026-12-12T02:40:21Z ceil5min; zero-fire by design"
+  },
+  {
+   "tag": "X_X10",
+   "acct": "339712832095",
+   "kp": null,
+   "last_fire_utc": "2026-12-10T00:36:31Z",
+   "last_fire_source": "local fire scan i801353 (FABLESHARE 12-10)",
+   "in_flight": false,
+   "gate_open_utc": "2026-12-10T04:36:31Z",
+   "status": "usable"
+  },
+  {
+   "tag": "X01",
+   "acct": "067152886075",
+   "kp": "95416",
+   "last_fire_utc": "2026-12-11T11:46:17Z",
+   "last_fire_source": "seg4_eta_projection",
+   "in_flight": true,
+   "gate_open_utc": "2026-12-11T15:52:17Z",
+   "status": "usable",
+   "gate_formula": "seg4_end + 360s margin + 14400s heavy",
+   "seg4_result": "DAYBURN4_6_0"
+  },
+  {
+   "tag": "X27",
+   "acct": "767398128867",
+   "kp": "95437",
+   "last_fire_utc": "2026-12-11T11:46:17Z",
+   "last_fire_source": "seg4_eta_projection",
+   "in_flight": true,
+   "gate_open_utc": "2026-12-11T15:52:17Z",
+   "status": "usable",
+   "gate_formula": "seg4_end + 360s margin + 14400s heavy",
+   "seg4_result": "DAYBURN4_6_0"
+  },
+  {
+   "tag": "A_A02",
+   "acct": "207004411027",
+   "kp": null,
+   "last_fire_utc": "2026-12-10T00:36:44Z",
+   "last_fire_source": "local fire scan i801353 (FABLESHARE 12-10)",
+   "in_flight": false,
+   "gate_open_utc": "2026-12-10T04:36:44Z",
+   "status": "usable"
+  },
+  {
+   "tag": "A_A04",
+   "acct": "329332896618",
+   "kp": "512063513",
+   "last_fire_utc": "2026-12-10T12:03:04Z",
+   "last_fire_source": "local fire scan i801353 (QOPUSONLY27 end)",
+   "in_flight": false,
+   "gate_open_utc": "2026-12-10T16:03:04Z",
+   "status": "usable"
+  },
+  {
+   "tag": "X_X25",
+   "acct": "740071383736",
+   "kp": null,
+   "last_fire_utc": "2026-12-09T22:53:55Z",
+   "last_fire_source": "local fire scan i801353 (DUALFULL 12-09)",
+   "in_flight": false,
+   "gate_open_utc": "2026-12-10T02:53:55Z",
+   "status": "usable"
+  },
+  {
+   "tag": "C004",
+   "acct": "561071802175",
+   "kp": "256117",
+   "last_fire_utc": "2026-12-10T19:06:54Z",
+   "last_fire_source": "C004 TAKEOVER run end (fact#793960)",
+   "in_flight": false,
+   "gate_open_utc": "2026-12-10T23:06:54Z",
+   "status": "usable"
+  },
+  {
+   "tag": "Q_Q05",
+   "acct": "809575175701",
+   "kp": "256168",
+   "last_fire_utc": "2026-12-11T11:46:17Z",
+   "last_fire_source": "seg4_eta_projection",
+   "in_flight": true,
+   "gate_open_utc": "2026-12-11T15:52:17Z",
+   "status": "usable",
+   "note": "not in census5 27-list; converted by QOPUSONLY27 (fact#798352), appended as 25th usable",
+   "gate_formula": "seg4_end + 360s margin + 14400s heavy",
+   "seg4_result": "DAYBURN4_6_0"
+  }
+ ],
+ "excluded": [
+  {
+   "tag": "P_X18",
+   "acct": "511481144456",
+   "kp": "118398",
+   "last_fire_utc": "2026-12-11T02:55:11Z",
+   "last_fire_source": "DAYBURN3 burn aborted AUTH_403 (fact#801099/#801229)",
+   "in_flight": false,
+   "gate_open_utc": null,
+   "status": "excluded",
+   "excluded_reason": "ACCOUNT_REVOKED: primary+alt AK both dead (relay probe 403 token invalid, fact#801229)"
+  },
+  {
+   "tag": "Y_Y11",
+   "acct": "066964539781",
+   "kp": null,
+   "last_fire_utc": "2026-12-10T03:11:23Z",
+   "last_fire_source": "local fire scan i801353",
+   "in_flight": false,
+   "gate_open_utc": null,
+   "status": "excluded",
+   "excluded_reason": "STS dead since 2026-12-10T08:55Z (403 InvalidClientTokenId, FLEETSTFR); rekey required"
+  },
+  {
+   "tag": "A_A03",
+   "acct": "918296739024",
+   "kp": null,
+   "last_fire_utc": "2026-12-09T18:52:56Z",
+   "last_fire_source": "local fire scan i801353 (MERGEFLEET4H reading only)",
+   "in_flight": false,
+   "gate_open_utc": null,
+   "status": "excluded",
+   "excluded_reason": "owner account: read-only by doctrine, never burn"
+  },
+  {
+   "tag": "X06",
+   "acct": "175301016753",
+   "kp": "512055855",
+   "reason": "SEG4_DEAD(DAYBURN4_6_0) STS_MISMATCH/zero-or-partial-fire per i801737 judge formula",
+   "seg4_result": "DAYBURN4_6_0",
+   "prior_last_fire_utc": "2026-12-11T11:46:17Z"
+  }
+ ],
+ "adapt": {
+  "intent": 801793,
+  "mode": "6_0",
+  "label": "DAYBURN4_6_0",
+  "seg4_end_utc": "2026-12-11T11:46:17Z",
+  "seg4_source": "seg4_eta_projection",
+  "seg3_margin_s": 360,
+  "seg4_margin_s": 360,
+  "heavy_reentry_s": 14400,
+  "base_roster_sha12": "862c8bc2b245",
+  "note": "ROSTER_CAPSTONE24.json in i801353 stays frozen; this is an adapted copy."
+ }
+}
