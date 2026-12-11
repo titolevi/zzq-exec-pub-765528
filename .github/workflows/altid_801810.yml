@@ -1,0 +1,49 @@
+name: altid_801810
+on:
+  workflow_dispatch:
+    inputs:
+      t0:
+        description: "dispatch t0 epoch (informational)"
+        required: false
+        default: "0"
+jobs:
+  altid:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        unit:
+          - "C040-01"
+          - "C040-02"
+          - "C040-03"
+          - "R015-01"
+          - "R047-01"
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: altid/801810
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check boto3
+      - name: run
+        env:
+          ALTID_KEYS: ${{ secrets.ALTID_KEYS }}
+          ALTID_UID: ${{ matrix.unit }}
+          ALTID_OUT: out
+          ALTID_WALL: "900"
+          ALTID_PACE: "0.8"
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 runner_altid_801810.py 2>&1 | tee out/run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: altid-${{ matrix.unit }}
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
