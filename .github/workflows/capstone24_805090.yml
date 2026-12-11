@@ -68,7 +68,7 @@ jobs:
           CAPSTONE_PLAN: plan_capstone24_${{ github.event.inputs.plan_kind }}.json
           CAPSTONE_ROSTER: ROSTER_CAPSTONE24_ADAPTED.json
           CAPSTONE_LANE: ${{ matrix.lane }}
-          CAPSTONE_SLICE: ${{ github.event.inputs.plan_kind }}:${{ github.event.inputs.slice_id }}
+          CAPSTONE_SLICE: ${{ github.event.inputs.plan_kind == 'A' && 'block' || 'wave' }}:${{ github.event.inputs.slice_id }}
           CAPSTONE_ART: capstone_art/lane_${{ matrix.lane }}
           T0_UTC: ${{ github.event.inputs.t0_utc }}
         run: |
