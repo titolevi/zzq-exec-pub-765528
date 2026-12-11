@@ -1,0 +1,36 @@
+name: ce1210_802858
+on:
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  ce:
+    runs-on: ubuntu-latest
+    environment: opscale
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 7
+      matrix:
+        chunk: ["c00","c01","c02","c03","c04","c05","c06"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ce1210/802858
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: deps
+        run: pip install --quiet "boto3>=1.34,<2"
+      - name: ce-read
+        env:
+          CHUNK: ${{ matrix.chunk }}
+          CE1210_KEYS: ${{ secrets.CE1210_KEYS }}
+        run: python runner_ce_1210.py fire
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ce1210-802858-${{ matrix.chunk }}
+          path: out/fire_*.json
+          if-no-files-found: warn
