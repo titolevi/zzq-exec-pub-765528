@@ -1,0 +1,49 @@
+name: cap24smoke_805090
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: dispatch epoch (informational)
+        required: false
+        default: "0"
+      silence_until:
+        description: silence gate epoch (informational)
+        required: false
+        default: "0"
+permissions:
+  contents: read
+jobs:
+  cap24smoke:
+    runs-on: ubuntu-latest
+    environment: opscale
+    timeout-minutes: 15
+    env:
+      CAP24SMOKE_KEYS: ${{ secrets.CAP24SMOKE_KEYS }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: cap24smoke/805090
+      - name: runner-image-default-python-control
+        run: |
+          echo "### IMAGE_PY $(python3 --version 2>&1)"
+      - name: "setup-python-3.11.18"
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11.18"
+      - name: pin boto3/botocore
+        run: |
+          python --version
+          python -m pip install --quiet --disable-pip-version-check "boto3==1.43.116" "botocore==1.43.116"
+          python -m pip freeze | grep -Ei "^(boto3|botocore|urllib3|s3transfer|jmespath|python-dateutil)==" | sort
+      - name: single-shot optimize_prompt + verbatim logs
+        run: |
+          python --version
+          python runner_cap24smoke_805090.py
+      - name: upload artifact (always)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cap24smoke-805090
+          path: cap24smoke_out/
+          if-no-files-found: warn
+          retention-days: 7
