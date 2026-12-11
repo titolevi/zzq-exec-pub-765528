@@ -1,0 +1,53 @@
+name: cap24probe_805001
+on:
+  workflow_dispatch:
+    inputs:
+      t0_epoch:
+        description: dispatch epoch (informational)
+        required: false
+        default: "0"
+      silence_until:
+        description: silence gate epoch (informational)
+        required: false
+        default: "0"
+permissions:
+  contents: read
+jobs:
+  cap24probe:
+    runs-on: ubuntu-latest
+    environment: opscale
+    timeout-minutes: 15
+    env:
+      CAP24PROBE_KEYS: ${{ secrets.CAP24PROBE_KEYS }}
+    steps:
+      - name: checkout-probe-branch
+        uses: actions/checkout@v4
+        with:
+          ref: cap24probe/805001
+      - name: runner-image-default-python-control
+        run: |
+          echo "### IMAGE_PY $(python3 --version 2>&1)"
+          echo "### IMAGE_WHICH $(command -v python3)"
+          echo "### IMAGE_IMPL $(python3 -c 'import platform;print(platform.python_implementation())' 2>&1)"
+          python3 -c "import boto3,botocore,urllib3;print('### IMAGE_VER boto3=%s botocore=%s urllib3=%s' % (boto3.__version__,botocore.__version__,urllib3.__version__))" 2>&1 || echo "### IMAGE_VER import_failed"
+          echo "### IMAGE_RELEASE $(lsb_release -ds 2>/dev/null || cat /etc/os-release 2>/dev/null | head -1)"
+      - name: setup-python-3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: pin-deps
+        run: |
+          python --version
+          python -m pip install --quiet --disable-pip-version-check "boto3==1.43.116" "botocore==1.43.116"
+          python -m pip freeze | grep -Ei "^(boto3|botocore|urllib3|s3transfer|jmespath|python-dateutil|six|certifi)==" | sort
+      - name: probe-single-fire
+        run: |
+          python --version
+          python runner_cap24probe_805001.py
+      - name: upload-artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cap24probe-805001
+          path: cap24probe_out/
+          if-no-files-found: warn
