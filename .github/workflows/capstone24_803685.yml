@@ -1,0 +1,74 @@
+# CAPSTONE24 workflow template — POST-SEG4 ADAPTED (intent 801793)
+# Base: i801353/wf_capstone24.template.yml. Changes:
+#   - plan_kind input A|B and slice_id (block 1..4 for A, wave 1..12 for B)
+#   - plan sha12 verified for the chosen plan file
+#   - env CAPSTONE_SLICE drives the adapted runner's slice filter (A2)
+#   - CAPSTONE_ROSTER points at ROSTER_CAPSTONE24_ADAPTED.json (gate precheck A3)
+# Instantiation ONLY after the post-SEG4 P0 checklist is green (see
+# POST_SEG4_DISPATCH_RUNBOOK_801793.md). Single dispatch per slice, zero re-fire.
+name: capstone24_803685
+on:
+  workflow_dispatch:
+    inputs:
+      plan_kind:
+        description: "A (4x6h blocks) or B (12x2h waves)"
+        required: true
+        default: "A"
+      slice_id:
+        description: "block id 1..4 (plan A) or wave id 1..12 (plan B)"
+        required: true
+      t0_utc:
+        description: "plan T0 (ISO, e.g. 2026-12-11T16:15:00Z)"
+        required: true
+      plan_sha12:
+        description: "sha256[:12] of the chosen plan file"
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: capstone24_803685_${{ github.event.inputs.plan_kind }}_${{ github.event.inputs.slice_id }}
+  cancel-in-progress: false
+jobs:
+  capstone_lane:
+    strategy:
+      fail-fast: false
+      max-parallel: 7
+      matrix:
+        lane: [1, 2, 3, 4, 5, 6, 7]
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 380
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: capstone24/803685
+      - name: verify plan sha12
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          kind = "${{ github.event.inputs.plan_kind }}"
+          path = "plan_capstone24_%s.json" % kind
+          got = hashlib.sha256(open(path, "rb").read()).hexdigest()[:12]
+          want = "${{ github.event.inputs.plan_sha12 }}"
+          assert got == want, (path, got, want)
+          print("PLAN_OK", path, got)
+          PY
+      - name: run lane (slice filter, gate precheck, 429 backoff 2s, 403 hot-swap)
+        env:
+          CAPSTONE_KEYS: ${{ secrets.CAPSTONE24_KEYS }}
+          CAPSTONE_PLAN: plan_capstone24_${{ github.event.inputs.plan_kind }}.json
+          CAPSTONE_ROSTER: ROSTER_CAPSTONE24_ADAPTED.json
+          CAPSTONE_LANE: ${{ matrix.lane }}
+          CAPSTONE_SLICE: ${{ github.event.inputs.plan_kind == 'A' && 'block' || 'wave' }}:${{ github.event.inputs.slice_id }}
+          CAPSTONE_ART: capstone_art/lane_${{ matrix.lane }}
+          T0_UTC: ${{ github.event.inputs.t0_utc }}
+        run: |
+          python3 runner_capstone24_801793.py
+      - name: upload artifacts (always)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: capstone24-803685-${{ github.event.inputs.plan_kind }}${{ github.event.inputs.slice_id }}-lane${{ matrix.lane }}
+          path: capstone_art/
+          if-no-files-found: warn
+          retention-days: 14
