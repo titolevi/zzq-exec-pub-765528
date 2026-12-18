@@ -1,0 +1,48 @@
+name: postoutage3p_823239
+on:
+  workflow_dispatch:
+    inputs:
+      t0:
+        description: "shared phase1 start epoch (UTC seconds)"
+        required: true
+        default: "0"
+jobs:
+  postoutage3p:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        unit: 
+          - "C004"
+          - "X01"
+          - "X02"
+          - "X03"
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: postoutage3p/823239
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check boto3
+      - name: run
+        env:
+          POSTOUTAGE3P_KEYS: ${{ secrets.POSTOUTAGE3P_KEYS }}
+          PO3P_TAG: ${{ matrix.unit }}
+          PO3P_OUT: out
+          PO3P_WALL_S: "1500"
+          PO3P_T0: ${{ inputs.t0 }}
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 runner_postoutage3p_823239.py 2>&1 | tee out/run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: postoutage3p-823239-${{ matrix.unit }}
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
