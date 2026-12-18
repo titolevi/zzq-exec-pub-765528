@@ -1,0 +1,79 @@
+name: verify_86944_90181
+on:
+  workflow_dispatch:
+    inputs:
+      t0:
+        description: "dispatch t0 epoch (informational)"
+        required: false
+        default: "0"
+jobs:
+  vf86944:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        tag:
+          - "C004"
+          - "P_X28"
+          - "P_X30"
+          - "Q_Q05"
+          - "X01"
+          - "X02"
+          - "X03"
+          - "X09"
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: verify86944/90181
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check boto3
+      - name: run
+        env:
+          VERIFY86944_KEYS: ${{ secrets.VERIFY86944_KEYS }}
+          VF_TAG: ${{ matrix.tag }}
+          VF_OUT: out
+          VF_WALL_S: "600"
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 runner_verify_86944.py 2>&1 | tee out/run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vf86944-90181-${{ matrix.tag }}
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
+  ctrl:
+    needs: vf86944
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: verify86944/90181
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check boto3
+      - name: run
+        env:
+          VERIFY86944_KEYS: ${{ secrets.VERIFY86944_KEYS }}
+          VF_OUT: out
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 runner_verify_86944_ctrl.py 2>&1 | tee out/run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vf86944-90181-ctrl
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
