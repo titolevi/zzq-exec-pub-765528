@@ -6,6 +6,14 @@ on:
         description: "dispatch t0 epoch (informational)"
         required: false
         default: "0"
+      sync_epoch:
+        description: "epoch (unix) to start fanout synchronously; 0 = off"
+        required: false
+        default: "0"
+      fanout_s:
+        description: "fanout seconds"
+        required: false
+        default: "20"
 jobs:
   vf86944:
     environment: opscale
@@ -37,6 +45,8 @@ jobs:
           VF_TAG: ${{ matrix.tag }}
           VF_OUT: out
           VF_WALL_S: "600"
+          VF_SYNC_EPOCH: ${{ inputs.sync_epoch }}
+          VF_FANOUT_S: ${{ inputs.fanout_s }}
         run: |
           set -euo pipefail
           mkdir -p out
