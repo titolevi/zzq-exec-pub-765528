@@ -1,0 +1,51 @@
+name: postoutage3l_823011
+on:
+  workflow_dispatch:
+    inputs:
+      t0:
+        description: "dispatch t0 epoch (informational)"
+        required: false
+        default: "0"
+jobs:
+  postoutage3l:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        unit: 
+          - "C004"
+          - "P_X28"
+          - "P_X30"
+          - "Q_Q05"
+          - "X01"
+          - "X02"
+          - "X03"
+          - "X09"
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: postoutage3l/823011
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check boto3
+      - name: run
+        env:
+          POSTOUTAGE3L_KEYS: ${{ secrets.POSTOUTAGE3L_KEYS }}
+          PO3L_TAG: ${{ matrix.unit }}
+          PO3L_OUT: out
+          PO3L_WALL_S: "900"
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 runner_postoutage3l_823011.py 2>&1 | tee out/run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: postoutage3l-823011-${{ matrix.unit }}
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
