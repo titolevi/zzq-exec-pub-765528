@@ -1,0 +1,33 @@
+name: postoutage5c_824514
+on:
+  workflow_dispatch:
+jobs:
+  postoutage5c:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: postoutage5c/824514
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check boto3
+      - name: run
+        env:
+          POSTOUTAGE5C_KEYS: ${{ secrets.POSTOUTAGE5C_KEYS }}
+          PO5C_OUT: out
+          PO5C_WALL_S: "1800"
+          PO5C_FLEET_S: "300"
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 runner_postoutage5c_824514.py 2>&1 | tee out/run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: postoutage5c-824514-out
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
