@@ -1,0 +1,32 @@
+name: postoutage3s_823734
+on:
+  workflow_dispatch:
+jobs:
+  postoutage3s:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: postoutage3s/823734
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check boto3
+      - name: run
+        env:
+          POSTOUTAGE3S_KEYS: ${{ secrets.POSTOUTAGE3S_KEYS }}
+          PO3S_OUT: out
+          PO3S_WALL_S: "2400"
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 runner_postoutage3s_823734.py 2>&1 | tee out/run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: postoutage3s-823734-out
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
