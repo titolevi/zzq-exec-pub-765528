@@ -1,0 +1,44 @@
+name: postoutage3e_822866
+on:
+  workflow_dispatch:
+    inputs:
+      t0:
+        description: "dispatch t0 epoch (informational)"
+        required: false
+        default: "0"
+jobs:
+  postoutage3e:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        unit: 
+          - "Q_Q01"
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: postoutage3e/822866
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check boto3
+      - name: run
+        env:
+          POSTOUTAGE3E_KEYS: ${{ secrets.POSTOUTAGE3E_KEYS }}
+          PO3E_TAG: ${{ matrix.unit }}
+          PO3E_OUT: out
+          PO3E_WALL_S: "1200"
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 runner_postoutage3e_822866.py 2>&1 | tee out/run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: postoutage3e-822866-${{ matrix.unit }}
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
