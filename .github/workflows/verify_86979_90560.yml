@@ -1,0 +1,32 @@
+name: verify_86979_90560
+on:
+  workflow_dispatch:
+jobs:
+  vf86979:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: verify86979/90560
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check boto3
+      - name: run
+        env:
+          POSTOUTAGE5A_KEYS: ${{ secrets.POSTOUTAGE5A_KEYS }}
+          VF_OUT: out
+          VF_BURST_S: "10"
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 runner_verify_86979.py 2>&1 | tee out/run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vf86979-art
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
