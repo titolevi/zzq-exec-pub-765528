@@ -1,0 +1,13 @@
+name: po2bis_v2
+on:
+  workflow_dispatch:
+    inputs:
+      t0:
+        description: "dispatch t0 epoch (informational)"
+        required: false
+        default: "0"
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo hi
