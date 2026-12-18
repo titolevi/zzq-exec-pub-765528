@@ -1,0 +1,64 @@
+name: postoutage3b_822741
+on:
+  workflow_dispatch:
+    inputs:
+      t0:
+        description: "dispatch t0 epoch (informational)"
+        required: false
+        default: "0"
+jobs:
+  postoutage3b:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 7
+      matrix:
+        unit: 
+          - "A_A02"
+          - "A_A04"
+          - "C004"
+          - "C082"
+          - "J20"
+          - "P_X28"
+          - "P_X30"
+          - "Q_Q01"
+          - "Q_Q05"
+          - "X01"
+          - "X02"
+          - "X03"
+          - "X09"
+          - "X15"
+          - "X21"
+          - "X27"
+          - "X_X10"
+          - "X_X11"
+          - "X_X23"
+          - "X_X25"
+          - "X_X32"
+          - "X_X33"
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: postoutage3b/822741
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check boto3
+      - name: run
+        env:
+          POSTOUTAGE3B_KEYS: ${{ secrets.POSTOUTAGE3B_KEYS }}
+          PO3B_TAG: ${{ matrix.unit }}
+          PO3B_OUT: out
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 runner_postoutage3b_822741.py 2>&1 | tee out/run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: postoutage3b-822741-${{ matrix.unit }}
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
