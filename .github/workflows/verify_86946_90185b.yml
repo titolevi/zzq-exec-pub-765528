@@ -1,0 +1,33 @@
+name: verify_86946_90185b
+on:
+  workflow_dispatch: {}
+jobs:
+  verify86946b:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: verify86946/90185
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check boto3
+      - name: run
+        env:
+          VERIFY86946B_KEYS: ${{ secrets.VERIFY86946_90185_KEYS }}
+          VF86946B_TAG: C004
+          VF86946B_OUT: out
+          VF86946B_WALL_S: "600"
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 runner_verify_86946_90185b.py 2>&1 | tee out/run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vf86946b-C004
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
