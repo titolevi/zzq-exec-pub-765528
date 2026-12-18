@@ -1,0 +1,42 @@
+name: postoutage3o_823238
+on:
+  workflow_dispatch:
+    inputs:
+      t0:
+        description: "dispatch t0 epoch (informational)"
+        required: false
+        default: "0"
+      tag:
+        description: "unit tag (Q_Q01 main; A_A02 backup only)"
+        required: false
+        default: "Q_Q01"
+jobs:
+  postoutage3o:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: postoutage3o/823238
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check boto3
+      - name: run
+        env:
+          POSTOUTAGE3O_KEYS: ${{ secrets.POSTOUTAGE3O_KEYS }}
+          PO3O_TAG: ${{ inputs.tag }}
+          PO3O_OUT: out
+          PO3O_WALL_S: "1500"
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 runner_postoutage3o_823238.py 2>&1 | tee out/run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: postoutage3o-823238-${{ inputs.tag }}
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
