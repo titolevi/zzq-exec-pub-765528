@@ -1,0 +1,72 @@
+name: postoutage_822199
+on:
+  workflow_dispatch:
+    inputs:
+      t0:
+        description: "dispatch t0 epoch (informational)"
+        required: false
+        default: "0"
+jobs:
+  postoutage:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 7
+      matrix:
+        unit: 
+          - "A_A02"
+          - "A_A03"
+          - "A_A04"
+          - "C004"
+          - "C082"
+          - "J20"
+          - "P_X18"
+          - "P_X20"
+          - "P_X28"
+          - "P_X30"
+          - "Q03"
+          - "Q_Q01"
+          - "Q_Q05"
+          - "X01"
+          - "X02"
+          - "X03"
+          - "X06"
+          - "X09"
+          - "X15"
+          - "X21"
+          - "X27"
+          - "X_X10"
+          - "X_X11"
+          - "X_X23"
+          - "X_X25"
+          - "X_X32"
+          - "X_X33"
+          - "Y_Y11"
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: postoutage/822199
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check boto3
+      - name: run
+        env:
+          POSTOUTAGE_KEYS: ${{ secrets.POSTOUTAGE_KEYS }}
+          POSTOUTAGE_TAG: ${{ matrix.unit }}
+          POSTOUTAGE_OUT: out
+          POSTOUTAGE_WALL_S: "1200"
+          POSTOUTAGE_FIRED_CAP: "4000"
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 runner_postoutage_822199.py 2>&1 | tee out/run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: postoutage-822199-${{ matrix.unit }}
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
