@@ -1,0 +1,59 @@
+name: verify_86938_90174
+on:
+  workflow_dispatch:
+    inputs:
+      t0:
+        description: "informational dispatch epoch"
+        required: false
+        default: "0"
+jobs:
+  vf86938:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        include:
+          - unit: "C082"
+            acct: "294252701629"
+            mode: "map"
+          - unit: "X27"
+            acct: "767398128867"
+            mode: "map"
+          - unit: "X_X11"
+            acct: "343390803432"
+            mode: "map"
+          - unit: "X01"
+            acct: "067152886075"
+            mode: "ew1"
+          - unit: "Q_Q01"
+            acct: "908142069343"
+            mode: "ew1"
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: verify86938/90174
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check boto3
+      - name: run
+        env:
+          POSTOUTAGE3B_KEYS: ${{ secrets.POSTOUTAGE3B_KEYS }}
+          VF_TAG: ${{ matrix.unit }}
+          VF_ACCT: ${{ matrix.acct }}
+          VF_MODE: ${{ matrix.mode }}
+          VF_OUT: out
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 runner_verify_86938.py 2>&1 | tee out/run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vf86938-90174-${{ matrix.unit }}
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
