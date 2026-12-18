@@ -1,0 +1,34 @@
+name: postoutage6a_824562
+on:
+  workflow_dispatch:
+jobs:
+  postoutage6a:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: postoutage6a/824562
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check boto3
+      - name: run
+        env:
+          POSTOUTAGE6A_KEYS: ${{ secrets.POSTOUTAGE6A_KEYS }}
+          PO6A_OUT: out
+          PO6A_WALL_S: "2100"
+          PO6A_VERIFY_S: "60"
+          PO6A_FLEET_S: "300"
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 runner_postoutage6a_824562.py 2>&1 | tee out/run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: postoutage6a-824562-out
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
