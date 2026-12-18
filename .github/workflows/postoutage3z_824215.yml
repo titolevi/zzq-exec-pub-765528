@@ -1,0 +1,32 @@
+name: postoutage3z_824215
+on:
+  workflow_dispatch:
+jobs:
+  postoutage3z:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 32
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: postoutage3z/824215
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check boto3
+      - name: run
+        env:
+          POSTOUTAGE3Z_KEYS: ${{ secrets.POSTOUTAGE3Z_KEYS }}
+          PO3Z_OUT: out
+          PO3Z_WALL_S: "1500"
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 runner_postoutage3z_824215.py 2>&1 | tee out/run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: postoutage3z-824215-out
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
