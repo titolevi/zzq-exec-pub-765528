@@ -1,0 +1,32 @@
+name: postoutage5a_long_824424
+on:
+  workflow_dispatch:
+jobs:
+  postoutage5a_long:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: postoutage5a/824424
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check boto3
+      - name: run
+        env:
+          POSTOUTAGE5A_KEYS: ${{ secrets.POSTOUTAGE5A_KEYS }}
+          PO5A_OUT: out
+          PO5A_WALL_S: "1200"
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 runner_postoutage5a_long_824424.py 2>&1 | tee out/run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: postoutage5a-long-824424-out
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
