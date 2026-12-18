@@ -1,0 +1,38 @@
+name: verify_86962_90544
+on:
+  workflow_dispatch:
+jobs:
+  vf86962:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: verify86962/90544
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check boto3
+      - name: run
+        env:
+          POSTOUTAGE3W_KEYS: ${{ secrets.POSTOUTAGE3W_KEYS }}
+          POSTOUTAGE3Z_KEYS: ${{ secrets.POSTOUTAGE3Z_KEYS }}
+          VF_OUT: out
+          VF_EW1_SHORT_S: "60"
+          VF_EW1_LONG_S: "180"
+          VF_SAE1_S: "60"
+          VF_COOLDOWN_S: "60"
+          VF_WALL_S: "1200"
+          VF_FIRE_CAP: "2500"
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 runner_verify_86962_90544.py 2>&1 | tee out/run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vf86962-90544-art
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
