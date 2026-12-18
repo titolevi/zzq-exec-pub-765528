@@ -1,0 +1,36 @@
+name: verify_86937_90172
+on:
+  workflow_dispatch:
+    inputs:
+      t0:
+        description: "informational dispatch epoch"
+        required: false
+        default: "0"
+jobs:
+  vf86937:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: verify86937/90172
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check boto3
+      - name: run
+        env:
+          POSTOUTAGE2_KEYS: ${{ secrets.POSTOUTAGE2_KEYS }}
+          VF_OUT: out
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 runner_verify_86937.py 2>&1 | tee out/run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vf86937-art
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
