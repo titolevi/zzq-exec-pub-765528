@@ -1,0 +1,32 @@
+name: postoutage4a_824266
+on:
+  workflow_dispatch:
+jobs:
+  postoutage4a:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: postoutage4a/824266
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check boto3
+      - name: run
+        env:
+          POSTOUTAGE4A_KEYS: ${{ secrets.POSTOUTAGE4A_KEYS }}
+          PO4A_OUT: out
+          PO4A_WALL_S: "1800"
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 runner_postoutage4a_824266.py 2>&1 | tee out/run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: postoutage4a-824266-out
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
