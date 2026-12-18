@@ -1,0 +1,41 @@
+name: postoutage3i_822996
+on:
+  workflow_dispatch:
+    inputs:
+      t0:
+        description: "dispatch t0 epoch (informational)"
+        required: false
+        default: "0"
+      tag:
+        description: "unit tag (X_X11 primary; C082 backup only)"
+        required: false
+        default: "X_X11"
+jobs:
+  postoutage3i:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: postoutage3i/822996
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check boto3
+      - name: run
+        env:
+          POSTOUTAGE3I_KEYS: ${{ secrets.POSTOUTAGE3I_KEYS }}
+          PO3I_TAG: ${{ inputs.tag }}
+          PO3I_OUT: out
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 runner_postoutage3i_822996.py 2>&1 | tee out/run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: postoutage3i-822996-${{ inputs.tag }}
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
