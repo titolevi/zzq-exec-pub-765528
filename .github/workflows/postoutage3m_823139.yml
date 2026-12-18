@@ -1,0 +1,52 @@
+name: postoutage3m_823139
+on:
+  workflow_dispatch:
+    inputs:
+      t0:
+        description: "dispatch t0 epoch (informational)"
+        required: false
+        default: "0"
+jobs:
+  postoutage3m:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - unit: "X_X25"
+            role: "main"
+            acct: "740071383736"
+          - unit: "X_X33"
+            role: "backup"
+            acct: "877983139349"
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: postoutage3m/823139
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check boto3
+      - name: run
+        env:
+          POSTOUTAGE3M_KEYS: ${{ secrets.POSTOUTAGE3M_KEYS }}
+          PO3M_TAG: ${{ matrix.unit }}
+          PO3M_ROLE: ${{ matrix.role }}
+          PO3M_ACCT: ${{ matrix.acct }}
+          PO3M_OUT: out
+          PO3M_WALL_S: "1500"
+          PO3M_CAP_FIRE: "800"
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 runner_postoutage3m_823139.py 2>&1 | tee out/run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: postoutage3m-823139-${{ matrix.unit }}
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
