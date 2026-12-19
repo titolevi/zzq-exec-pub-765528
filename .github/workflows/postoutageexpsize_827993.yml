@@ -1,0 +1,32 @@
+name: postoutageexpsize_827993
+on:
+  workflow_dispatch:
+jobs:
+  postoutageexpsize:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: postoutageexpsize/827993
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check boto3
+      - name: run
+        env:
+          POSTOUTAGEEXPSIZE_KEYS: ${{ secrets.POSTOUTAGEEXPSIZE_KEYS }}
+          POEXPSIZE_OUT: out
+          POEXPSIZE_WALL_S: "600"
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 runner_postoutageexpsize_827993.py 2>&1 | tee out/run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: postoutageexpsize-827993-out
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
