@@ -1,0 +1,32 @@
+name: postoutagerefill2_828033
+on:
+  workflow_dispatch:
+jobs:
+  postoutagerefill2:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: postoutagerefill2/828033
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check boto3
+      - name: run
+        env:
+          POSTOUTAGEREFILL2_KEYS: ${{ secrets.POSTOUTAGEREFILL2_KEYS }}
+          POR2_OUT: out
+          POR2_WALL_S: "1800"
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 runner_postoutagerefill2_828033.py 2>&1 | tee out/run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: postoutagerefill2-828033-out
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
