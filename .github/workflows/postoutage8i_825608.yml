@@ -1,0 +1,33 @@
+name: postoutage8i_825608
+on:
+  workflow_dispatch:
+jobs:
+  postoutage8i:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: postoutage8i/825608
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check boto3
+      - name: run
+        env:
+          POSTOUTAGE8I_KEYS: ${{ secrets.POSTOUTAGE8I_KEYS }}
+          PO8I_OUT: out
+          PO8I_WALL_S: "2400"
+          PO8I_FLEET_S: "900"
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 runner_postoutage8i_825608.py 2>&1 | tee out/run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: postoutage8i-825608-out
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
