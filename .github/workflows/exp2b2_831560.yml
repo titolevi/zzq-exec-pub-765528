@@ -1,0 +1,36 @@
+name: exp2b2_831560
+on:
+  workflow_dispatch:
+jobs:
+  exp2b2:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: exp2b2/831560
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check boto3
+      - name: run
+        env:
+          EXP2B2_KEYS: ${{ secrets.EXP2B2_KEYS }}
+          POEXP2B2_OUT: out
+          POEXP2B2_WALL_S: "1500"
+          POEXP2B2_WORKERS: "21"
+          POEXP2B2_STS_WORKERS: "8"
+          POEXP2B2_FIRE_CAP: "420"
+          POEXP2B2_PACE_S: "0.25"
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 runner_exp2b2_831560.py 2>&1 | tee out/run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exp2b2-831560-out
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
