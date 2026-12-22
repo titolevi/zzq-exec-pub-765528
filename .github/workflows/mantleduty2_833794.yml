@@ -1,0 +1,33 @@
+name: mantleduty2_833794
+on:
+  workflow_dispatch:
+jobs:
+  mantleduty2:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: mantleduty2/833794
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check requests
+      - name: run
+        env:
+          MANTLEDUTY2_KEYS: ${{ secrets.MANTLEDUTY2_KEYS }}
+          MD2_OUT: out
+          MD2_WALL_S: "1800"
+          MD2_FIRE_CAP: "6500"
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 runner_mantleduty2_833794.py 2>&1 | tee out/run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mantleduty2-833794-out
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
