@@ -1,0 +1,33 @@
+name: abskrtdimsweep_833958
+on:
+  workflow_dispatch:
+jobs:
+  abskrtdimsweep:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: abskrtdimsweep/833958
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check requests
+      - name: run
+        env:
+          ABSKRTDIMSWEEP_KEYS: ${{ secrets.ABSKRTDIMSWEEP_KEYS }}
+          ABSKRTDIMSWEEP_OUT: out
+          ABSKRTDIMSWEEP_WALL_S: "600"
+          ABSKRTDIMSWEEP_FIRE_CAP: "120"
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 runner_abskrtdimsweep_833958.py 2>&1 | tee out/run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: abskrtdimsweep-833958-out
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
