@@ -1,0 +1,34 @@
+name: capfullcac1_832791
+on:
+  workflow_dispatch:
+jobs:
+  capfullcac1:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: capfullcac1/832791
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check boto3
+      - name: run
+        env:
+          CAPFULLCAC1_KEYS: ${{ secrets.CAPFULLCAC1_KEYS }}
+          CAPFULLCAC1_OUT: out
+          CAPFULLCAC1_QUALIFY_S: "300"
+          CAPFULLCAC1_FULL_S: "3000"
+          CAPFULLCAC1_WALL_S: "4500"
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 capfullcac1_832791_runner.py 2>&1 | tee out/run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: capfullcac1-832791-out
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
