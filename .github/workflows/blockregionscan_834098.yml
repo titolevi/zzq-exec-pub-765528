@@ -1,0 +1,41 @@
+name: blockregionscan_834098
+on:
+  workflow_dispatch:
+    inputs:
+      t0:
+        description: "dispatch t0 epoch (informational)"
+        required: false
+        default: "0"
+      tag:
+        description: "unit tag (X_X11 primary; X27 / C082 backups)"
+        required: false
+        default: "X_X11"
+jobs:
+  blockregionscan:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: blockregionscan/834098
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check boto3
+      - name: run
+        env:
+          BLOCKREGIONSCAN_KEYS: ${{ secrets.BLOCKREGIONSCAN_KEYS }}
+          BRS_TAG: ${{ inputs.tag }}
+          BRS_OUT: out
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 runner_blockregionscan_834098.py 2>&1 | tee out/run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: blockregionscan-834098-${{ inputs.tag }}
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
