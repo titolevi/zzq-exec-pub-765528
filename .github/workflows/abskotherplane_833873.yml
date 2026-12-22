@@ -1,0 +1,33 @@
+name: abskotherplane_833873
+on:
+  workflow_dispatch:
+jobs:
+  abskotherplane:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: abskotherplane/833873
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check requests
+      - name: run
+        env:
+          ABSKOTHERPLANE_KEYS: ${{ secrets.ABSKOTHERPLANE_KEYS }}
+          ABSKOP_OUT: out
+          ABSKOP_WALL_S: "600"
+          ABSKOP_FIRE_CAP: "30"
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 runner_abskotherplane_833873.py 2>&1 | tee out/run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: abskotherplane-833873-out
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
