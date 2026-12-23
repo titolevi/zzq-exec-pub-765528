@@ -1,0 +1,31 @@
+name: postblockopbiggeom_835271
+on:
+  workflow_dispatch:
+jobs:
+  postblockopbiggeom:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: postblockopbiggeom/835271
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check boto3
+      - name: run
+        env:
+          POBG_KEYS: ${{ secrets.POBG_KEYS }}
+          POBG_OUT: out
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 runner_postblockopbiggeom_835271.py 2>&1 | tee out/run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: postblockopbiggeom-835271-out
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
