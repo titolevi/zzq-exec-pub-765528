@@ -1,0 +1,34 @@
+name: tranche3stsaudit_835176
+on:
+  workflow_dispatch:
+jobs:
+  tranche3stsaudit:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: tranche3stsaudit/835176
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check boto3
+      - name: run
+        env:
+          TRANCHE3STSAUDIT_KEYS: ${{ secrets.TRANCHE3STSAUDIT_KEYS }}
+          TRANCHE3STS_OUT: out
+          TRANCHE3STS_WALL_S: "600"
+          TRANCHE3STS_CAP: "60"
+          TRANCHE3STS_SLEEP: "0.55"
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 runner_tranche3stsaudit_835176.py 2>&1 | tee out/run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tranche3stsaudit-835176-out
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
