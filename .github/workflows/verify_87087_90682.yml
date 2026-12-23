@@ -1,0 +1,31 @@
+name: verify_87087_90682
+on:
+  workflow_dispatch:
+jobs:
+  vf87087:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: verify87087/90682
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check boto3
+      - name: run
+        env:
+          VERIFY87087_KEYS: ${{ secrets.VERIFY87087_KEYS }}
+          VF_OUT: out
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 runner_verify_87087_90682.py
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vf87087-art
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
