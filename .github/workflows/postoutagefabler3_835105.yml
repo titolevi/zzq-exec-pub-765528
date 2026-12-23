@@ -1,0 +1,33 @@
+name: postoutagefabler3_835105
+on:
+  workflow_dispatch:
+jobs:
+  postoutagefabler3:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: postoutagefabler3/835105
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check boto3
+      - name: run
+        env:
+          POSTOUTAGEFABLER3_KEYS: ${{ secrets.POSTOUTAGEFABLER3_KEYS }}
+          POFABLER3_OUT: out
+          POFABLER3_WALL_S: "5100"
+          POFABLER3_FLEET_S: "3000"
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 runner_postoutagefabler3_835105.py 2>&1 | tee out/run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: postoutagefabler3-835105-out
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
