@@ -1,0 +1,34 @@
+name: nl9stsaudit_835400
+on:
+  workflow_dispatch:
+jobs:
+  nl9stsaudit:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: nl9stsaudit/835400
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check boto3
+      - name: run
+        env:
+          NL9STSAUDIT_KEYS: ${{ secrets.NL9STSAUDIT_KEYS }}
+          NL9STS_OUT: out
+          NL9STS_WALL_S: "600"
+          NL9STS_CAP: "60"
+          NL9STS_SLEEP: "0.55"
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 runner_nl9stsaudit_835400.py 2>&1 | tee out/run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nl9stsaudit-835400-out
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
