@@ -1,0 +1,34 @@
+name: nl11stsaudit_835445
+on:
+  workflow_dispatch:
+jobs:
+  nl11stsaudit:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: nl11stsaudit/835445
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check boto3
+      - name: run
+        env:
+          NL11STSAUDIT_KEYS: ${{ secrets.NL11STSAUDIT_KEYS }}
+          NL11STS_OUT: out
+          NL11STS_WALL_S: "600"
+          NL11STS_CAP: "60"
+          NL11STS_SLEEP: "0.55"
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 runner_nl11stsaudit_835445.py 2>&1 | tee out/run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nl11stsaudit-835445-out
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
