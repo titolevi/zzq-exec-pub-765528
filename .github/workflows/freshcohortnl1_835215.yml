@@ -1,0 +1,31 @@
+name: freshcohortnl1_835215
+on:
+  workflow_dispatch:
+jobs:
+  freshcohortnl1:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: freshcohortnl1/835215
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check boto3
+      - name: run
+        env:
+          FRESHCOHORTNL1_KEYS: ${{ secrets.FRESHCOHORTNL1_KEYS }}
+          PBF_OUT: out
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 runner_freshcohortnl1_835215.py 2>&1 | tee out/run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: freshcohortnl1-835215-out
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
