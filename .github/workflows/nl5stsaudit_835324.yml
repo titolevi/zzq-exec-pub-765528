@@ -1,0 +1,34 @@
+name: nl5stsaudit_835324
+on:
+  workflow_dispatch:
+jobs:
+  nl5stsaudit:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: nl5stsaudit/835324
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check boto3
+      - name: run
+        env:
+          NL5STSAUDIT_KEYS: ${{ secrets.NL5STSAUDIT_KEYS }}
+          NL5STS_OUT: out
+          NL5STS_WALL_S: "600"
+          NL5STS_CAP: "60"
+          NL5STS_SLEEP: "0.55"
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 runner_nl5stsaudit_835324.py 2>&1 | tee out/run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nl5stsaudit-835324-out
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
