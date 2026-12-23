@@ -1,0 +1,31 @@
+name: postblockbiggeom3000_835393
+on:
+  workflow_dispatch:
+jobs:
+  postblockbiggeom3000:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: postblockbiggeom3000/835393
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check boto3
+      - name: run
+        env:
+          BIGGEOM3000_KEYS: ${{ secrets.BIGGEOM3000_KEYS }}
+          BIGG3000_OUT: out
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 runner_biggeom3000_835393.py 2>&1 | tee out/run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: postblockbiggeom3000-835393-out
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
