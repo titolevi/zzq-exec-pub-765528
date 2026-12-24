@@ -1,0 +1,33 @@
+name: postoutage8blr3_835115
+on:
+  workflow_dispatch:
+jobs:
+  postoutage8blr3:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: postoutage8blr3/835115
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check boto3
+      - name: run
+        env:
+          POSTOUTAGE8BLR3_KEYS: ${{ secrets.POSTOUTAGE8BLR3_KEYS }}
+          PO8BLR3_OUT: out
+          PO8BLR3_WALL_S: "1500"
+          PO8BLR3_FIRE_CAP: "30"
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 runner_postoutage8blr3_835115.py 2>&1 | tee out/run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: postoutage8blr3-835115-out
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
