@@ -1,0 +1,31 @@
+name: abskdaily_834068
+on:
+  workflow_dispatch:
+jobs:
+  abskdaily:
+    environment: opscale
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: abskdaily/834068
+      - name: deps
+        run: python3 -m pip install --quiet --disable-pip-version-check requests
+      - name: run
+        env:
+          ABSKDAILY_KEYS: ${{ secrets.ABSKDAILY_KEYS }}
+          ABSKDAILY_OUT: out
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          python3 runner_abskdaily_834068.py 2>&1 | tee out/run.log
+      - name: upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: abskdaily-834068-out
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14
